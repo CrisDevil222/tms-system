@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+
+export async function GET(req: NextRequest) {
+  try {
+    const vaiTros = await prisma.vaiTro.findMany({
+      orderBy: { createdAt: 'asc' }
+    });
+    return NextResponse.json(vaiTros);
+  } catch (error) {
+    return NextResponse.json({ error: "Lỗi lấy danh sách vai trò" }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const { tenVaiTro, moTa } = await req.json();
+    if (!tenVaiTro) return NextResponse.json({ error: "Tên vai trò không được để trống" }, { status: 400 });
+
+    const newVaiTro = await prisma.vaiTro.create({
+      data: { tenVaiTro, moTa }
+    });
+
+    // Auto-create PhanQuyen rows with false for all ChucNang
+    const chucNangs = await prisma.chucNang.findMany();
+    if (chucNangs.length > 0) {
+      await prisma.phanQuyen.createMany({
+        data: chucNangs.map(cn => ({
+          vaiTroId: newVaiTro.id,
+          chucNangId: cn.id,
+        }))
+      });
+    }
+
+    return NextResponse.json(newVaiTro);
+  } catch (error: any) {
+    if (error.code === 'P2002') {
+      return NextResponse.json({ error: "Tên vai trò đã tồn tại" }, { status: 400 });
+    }
+    return NextResponse.json({ error: "Lỗi tạo vai trò mới" }, { status: 500 });
+  }
+}

@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model LoHang {
+  id              Int               @id @default(autoincrement())
+  maLo            String            @unique
+  saleId          Int?
+  saleName        String?
+  maKhachHang     String?
+  tenKhachHang    String?
+  ngayDongTraHang DateTime?
+  ngayKeoVe       DateTime?
+  gioHenLay       String?
+  maChuyenGhep    String?
+  trangThai       String            @default("chua_gan_xe") // "chua_gan_xe" | "da_gan_xe" | "dang_van_chuyen" | "cat_mooc_ha_cont" | "hoan_tat" | "huy"
+  tenHangHoa      String
+  soBookBill      String?
+  soToKhai        String?
+  soChi           String?
+  daiLy           String?
+  loaiCont        String?
+  loaiHangHoa     String?
+  loaiHang        String?
+  isHangChiDinh   Boolean           @default(false)
+  soLuongCont20   Int?              @default(0)
+  soLuongCont40   Int?              @default(0)
+  soLuongCont45   Int?              @default(0)
+  baiNang         String?
+  hangTauId       Int?
+  hangTau         HangTau?          @relation(fields: [hangTauId], references: [id])
+  cangNangId      Int?
+  cangNang        CangDepot?        @relation("CangNang", fields: [cangNangId], references: [id])
+  cangHaId        Int?
+  cangHa          CangDepot?        @relation("CangHa", fields: [cangHaId], references: [id])
+  diemDongTraHang String?
+  xeId            Int?
+  laiXeId         Int?
+  laiXeName       String?
+  romoocId        Int?
+  thoiGianHaCont  DateTime?
+  diaDiemHaCont   String?
+  anhBienBanUrl   String?
+  ghiChu          String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  deletedAt       DateTime?
+  lichSuTrangThai LichSuTrangThai[]
+}
+
+model LichSuTrangThai {
+  id            Int      @id @default(autoincrement())
+  loHangId      Int
+  loHang        LoHang   @relation(fields: [loHangId], references: [id])
+  trangThaiCu   String?
+  trangThaiMoi  String
+  nguoiThucHien String?
+  ghiChu        String?
+  createdAt     DateTime @default(now())
+}
+
+model MauDonPhieu {
+  id                Int                  @id @default(autoincrement())
+  tenMau            String
+  loaiMau           String
+  trangThaiKichHoat Boolean              @default(true)
+  currentVersion    Int                  @default(1)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  deletedAt         DateTime?
+  versions          MauDonPhieuVersion[]
+}
+
+model MauDonPhieuVersion {
+  id                   Int         @id @default(autoincrement())
+  mauDonPhieuId        Int
+  mauDonPhieu          MauDonPhieu @relation(fields: [mauDonPhieuId], references: [id])
+  version              Int
+  noiDungTemplate      String
+  danhSachBienDongDuoc String
+  createdAt            DateTime    @default(now())
+}
+
+model LichSuXuatPhieu {
+  id         Int      @id @default(autoincrement())
+  entityType String
+  entityId   Int
+  nguoiXuat  String?
+  fileLink   String?
+  createdAt  DateTime @default(now())
+}
+
+model Xe {
+  id         Int       @id @default(autoincrement())
+  bienSoXe   String    @unique
+  loaiXe     String?
+  trongTai   Float?
+  namSanXuat Int?
+  trangThai  String    @default("hoat_dong") // "hoat_dong" | "sua_chua" | "ngung_hoat_dong"
+  ghiChu     String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+}
+
+model RoMooc {
+  id           Int       @id @default(autoincrement())
+  bienSoRoMooc String    @unique
+  loaiRoMooc   String?
+  trongTai     Float?
+  trangThai    String    @default("hoat_dong")
+  ghiChu       String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+}
+
+model TaiXe {
+  id             Int       @id @default(autoincrement())
+  hoTen          String
+  soDienThoai    String?
+  soCCCD         String?
+  soGPLX         String?
+  hangGPLX       String?
+  ngayHetHanGPLX DateTime?
+  diaChi         String?
+  trangThai      String    @default("dang_lam_viec") // "dang_lam_viec" | "nghi_viec"
+  ghiChu         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+}
+
+model KhachHang {
+  id               Int       @id @default(autoincrement())
+  maKhachHang      String    @unique
+  tenKhachHang     String
+  sdt              String?
+  email            String?
+  diaChi           String?
+  maSoThue         String?
+  tenXuatHoaDon    String?
+  diaChiXuatHoaDon String?
+  emailHoaDon      String?
+  ghiChu           String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+}
+
+model CangDepot {
+  id          Int       @id @default(autoincrement())
+  tenCang     String
+  loai        String?
+  diaChi      String?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  loHangNang  LoHang[]  @relation("CangNang")
+  loHangHa    LoHang[]  @relation("CangHa")
+}
+
+model TuyenDuong {
+  id            Int       @id @default(autoincrement())
+  tenTuyen      String
+  diemDi        String?
+  diemDen       String?
+  khoangCachKm  Float?
+  ghiChu        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+model HangTau {
+  id          Int       @id @default(autoincrement())
+  tenHangTau  String
+  maHangTau   String?
+  soDienThoai String?
+  diaChi      String?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  loHangs     LoHang[]
+}
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  hoTen         String
+  matKhauHash   String
+  vaiTro        String    @default("nhan_vien") // "admin" | "nhan_vien"
+  vaiTroId      Int?
+  vaiTroRef     VaiTro?   @relation(fields: [vaiTroId], references: [id])
+  resetToken    String?   @unique
+  resetTokenExpiry DateTime?
+  trangThai     String    @default("hoat_dong") // "hoat_dong" | "khoa"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+
+model ThongTinCongTy {
+  id            Int      @id @default(autoincrement())
+  tenCongTy     String?
+  diaChi        String?
+  maSoThue      String?
+  soDienThoai   String?
+  email         String?
+  logoUrl       String?
+  updatedAt     DateTime @updatedAt
+}
+
+
+model VaiTro {
+  id          Int      @id @default(autoincrement())
+  tenVaiTro   String   @unique
+  moTa        String?
+  laHeThong   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+  phanQuyen   PhanQuyen[]
+}
+
+model ChucNang {
+  id            Int         @id @default(autoincrement())
+  maChucNang    String      @unique
+  tenChucNang   String
+  nhom          String?
+  thuTu         Int         @default(0)
+  phanQuyen     PhanQuyen[]
+}
+
+model PhanQuyen {
+  id            Int      @id @default(autoincrement())
+  vaiTroId      Int
+  vaiTro        VaiTro   @relation(fields: [vaiTroId], references: [id])
+  chucNangId    Int
+  chucNang      ChucNang @relation(fields: [chucNangId], references: [id])
+  xem           Boolean  @default(false)
+  them          Boolean  @default(false)
+  sua           Boolean  @default(false)
+  xoa           Boolean  @default(false)
+  inAn          Boolean  @default(false)
+  xuatDuLieu    Boolean  @default(false)
+  toanQuyen     Boolean  @default(false)
+
+  @@unique([vaiTroId, chucNangId])
+}

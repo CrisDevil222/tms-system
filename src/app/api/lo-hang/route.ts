@@ -1,0 +1,111 @@
+import { checkPermission } from "@/lib/checkPermission";
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+
+export async function GET(req: NextRequest) {
+  try {
+    const hasPerm = await checkPermission("lo_hang", "xem");
+    if (!hasPerm) return new Response(JSON.stringify({ error: "Bn khA'ng cA3 quy?n xem chcc nng nAy" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+
+    const searchParams = req.nextUrl.searchParams;
+    const search = searchParams.get("search") || "";
+    const trangThai = searchParams.get("trangThai");
+    const trangThaiNot = searchParams.get("trangThaiNot");
+    const maKhachHang = searchParams.get("maKhachHang");
+    const ngayKeoVeStr = searchParams.get("ngayKeoVe");
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = 150;
+    const skip = (page - 1) * limit;
+    
+    // Build where clause
+    let whereClause: any = { deletedAt: null };
+    
+    if (trangThai) whereClause.trangThai = trangThai;
+    if (trangThaiNot) whereClause.trangThai = { not: trangThaiNot };
+    if (maKhachHang) whereClause.maKhachHang = maKhachHang;
+    
+    if (ngayKeoVeStr) {
+      const startOfDay = new Date(ngayKeoVeStr);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(ngayKeoVeStr);
+      endOfDay.setHours(23, 59, 59, 999);
+      whereClause.ngayKeoVe = {
+        gte: startOfDay,
+        lte: endOfDay
+      };
+    }
+    
+    if (search) {
+      whereClause = {
+        ...whereClause,
+        OR: [
+          { maLo: { contains: search } },
+          { tenHangHoa: { contains: search } },
+          { maKhachHang: { contains: search } },
+          { maChuyenGhep: { contains: search } }
+        ]
+      }
+    }
+
+    const loHangs = await prisma.loHang.findMany({
+      where: whereClause,
+      include: { hangTau: true, cangNang: true, cangHa: true },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit
+    });
+    
+    const totalCount = await prisma.loHang.count({ where: whereClause });
+
+    return NextResponse.json({ data: loHangs, totalCount, page, limit });
+  } catch (error) {
+    return NextResponse.json({ error: "Lỗi lấy danh sách lô hàng" }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const hasPerm = await checkPermission("lo_hang", "them");
+    if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+
+    const body = await req.json();
+    
+    const newLoHang = await prisma.loHang.create({
+      data: {
+        maLo: body.maLo,
+        saleId: body.saleId,
+        saleName: body.saleName,
+        maKhachHang: body.maKhachHang,
+        tenKhachHang: body.tenKhachHang,
+        ngayDongTraHang: body.ngayDongTraHang ? new Date(body.ngayDongTraHang) : null,
+        ngayKeoVe: body.ngayKeoVe ? new Date(body.ngayKeoVe) : null,
+        gioHenLay: body.gioHenLay,
+        maChuyenGhep: body.maChuyenGhep,
+        trangThai: body.trangThai || "chua_gan_xe",
+        tenHangHoa: body.tenHangHoa,
+        soBookBill: body.soBookBill,
+        soToKhai: body.soToKhai,
+        soChi: body.soChi,
+        daiLy: body.daiLy,
+        loaiCont: body.loaiCont,
+        loaiHangHoa: body.loaiHangHoa,
+        loaiHang: body.loaiHang,
+        isHangChiDinh: body.isHangChiDinh || false,
+        soLuongCont20: body.soLuongCont20 ? parseInt(body.soLuongCont20) : 0,
+        soLuongCont40: body.soLuongCont40 ? parseInt(body.soLuongCont40) : 0,
+        soLuongCont45: body.soLuongCont45 ? parseInt(body.soLuongCont45) : 0,
+        baiNang: body.baiNang,
+        hangTauId: body.hangTauId ? parseInt(body.hangTauId) : null,
+        cangNangId: body.cangNangId ? parseInt(body.cangNangId) : null,
+        cangHaId: body.cangHaId ? parseInt(body.cangHaId) : null,
+        diemDongTraHang: body.diemDongTraHang,
+        ghiChu: body.ghiChu
+  }
+    });
+
+    return NextResponse.json({ data: newLoHang, message: "Tạo lô hàng thành công" });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Lỗi tạo lô hàng" }, { status: 500 });
+  }
+}

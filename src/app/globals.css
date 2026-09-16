@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Branding / Core Colors */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+
+  /* Layout Backgrounds */
+  --color-bg-page: #f1f5f9; /* Slate 100 */
+  --color-bg-card: #ffffff;
+
+  /* Sidebar Colors (Navy Theme) */
+  --color-sidebar-bg: #0f172a; /* Slate 900 */
+  --color-sidebar-text: #f8fafc; /* Slate 50 */
+  --color-sidebar-hover: #1e293b; /* Slate 800 */
+  --color-sidebar-active: #2563eb; /* Primary 600 */
+
+  /* Text Colors */
+  --color-text-primary: #0f172a; /* Slate 900 */
+  --color-text-secondary: #64748b; /* Slate 500 */
+  
+  /* Utilities */
+  --font-sans: var(--font-inter);
+}
+
+@layer base {
+  body {
+    @apply bg-bg-page text-text-primary font-sans antialiased;
+  }
+  
+  /* Fix blurred text on inputs */
+  input, textarea, select {
+    @apply text-slate-900 border-slate-300 placeholder-slate-400 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors;
+  }
+
+  /* Label standard */
+  label {
+    @apply text-sm font-semibold text-slate-700 mb-1 inline-block;
+  }
+}
