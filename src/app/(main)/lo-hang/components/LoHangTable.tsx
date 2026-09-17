@@ -1,5 +1,5 @@
-import { usePermissions } from "@/hooks/usePermissions";
 "use client";
+import { usePermissions } from "@/hooks/usePermissions";
 
 import { useState } from "react";
 import {
