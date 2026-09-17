@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Package, Truck, UserCircle, Route, Box, CheckCircle2, AlertCircle, FileText, Loader2, ArrowRight } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
@@ -10,6 +11,7 @@ export default function Home() {
   const [year, setYear] = useState(currentYear);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { can } = usePermissions();
 
   useEffect(() => {
     const loadDashboard = async () => {

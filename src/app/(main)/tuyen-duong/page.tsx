@@ -5,6 +5,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import DataTable from "@/components/ui/DataTable";
 import TuyenDuongFormModal from "./components/TuyenDuongFormModal";
 import { createColumnHelper } from "@tanstack/react-table";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Plus, Edit2, Trash2, Search, Loader2 } from "lucide-react";
 
 const columnHelper = createColumnHelper<any>();
@@ -16,6 +17,7 @@ export default function TuyenDuongPage() {
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState<any>(null);
+  const { can } = usePermissions();
 
   const loadData = async () => {
     setLoading(true);

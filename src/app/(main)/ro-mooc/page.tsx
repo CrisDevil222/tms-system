@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 "use client";
 
 import { useState, useEffect } from "react";
@@ -6,7 +7,9 @@ import RoMoocTable from "./components/RoMoocTable";
 import RoMoocFormModal from "./components/RoMoocFormModal";
 import PageHeader from "@/components/ui/PageHeader";
 
-export default function RoMoocPage() {
+export default function RoMoocPage() { 
+  const { can } = usePermissions();
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);

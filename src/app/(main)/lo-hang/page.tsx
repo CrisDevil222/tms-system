@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -9,7 +10,9 @@ import PageHeader from "@/components/ui/PageHeader";
 
 const FCL_CONT_TYPES = ['20DC', '40DC', '40HC', '45HC'];
 
-export default function LoHangPage() {
+export default function LoHangPage() { 
+  const { can } = usePermissions();
+
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);

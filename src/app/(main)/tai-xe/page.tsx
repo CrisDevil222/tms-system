@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 "use client";
 
 import { useState, useEffect } from "react";
@@ -6,7 +7,9 @@ import TaiXeTable from "./components/TaiXeTable";
 import TaiXeFormModal from "./components/TaiXeFormModal";
 import PageHeader from "@/components/ui/PageHeader";
 
-export default function TaiXePage() {
+export default function TaiXePage() { 
+  const { can } = usePermissions();
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);

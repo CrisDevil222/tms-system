@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 "use client";
 
 import { useState, useEffect } from "react";
@@ -6,7 +7,9 @@ import XeTable from "./components/XeTable";
 import XeFormModal from "./components/XeFormModal";
 import PageHeader from "@/components/ui/PageHeader";
 
-export default function XePage() {
+export default function XePage() { 
+  const { can } = usePermissions();
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
