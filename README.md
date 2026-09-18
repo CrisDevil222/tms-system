@@ -7,7 +7,7 @@
 Hệ thống cung cấp các tài khoản sau để thử nghiệm tính năng phân quyền:
 
 1. **Tài khoản Admin **
-   - Email: dmin@demo.com
+   - Email: admin@demo.com
    - Mật khẩu: Admin@123
 
 2. **Tài khoản Kế toán **
