@@ -76,3 +76,6 @@ Sau khi chạy lệnh `seed` thành công, hệ thống đã tự động tạo 
    - Đảm bảo IDE (như VSCode) của bạn luôn lưu file ở định dạng **UTF-8**. Tránh mở file bằng Notepad mặc định cũ trên một số bản Windows cũ.
 4. **Build lỗi "Type error: Route handler has invalid parameters":**
    - Next.js 15 và các bản 14.x mới áp dụng kiểu `Promise` cho `params` của Route Handlers. Đây là cảnh báo TypeScript có thể bỏ qua trong lúc dev, nhưng nếu cần build (`npm run build`), bạn có thể tham khảo chỉnh sửa type cho `{ params: { id: string } }`.
+
+5. **Lỗi "'next' is not recognized as an internal or external command":**
+   - Lỗi này xảy ra khi bạn tải mã nguồn về nhưng quên chạy lệnh `npm install`. Hãy chạy lệnh `npm install` ở **Bước 2** để cài đặt các thư viện lõi của dự án trước khi chạy `npm run dev`.
