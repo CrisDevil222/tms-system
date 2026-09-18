@@ -22,31 +22,31 @@ async function main() {
   const adminPassword = await bcrypt.hash("Admin@123", 10);
   await prisma.user.upsert({
     where: { email: "admin@demo.com" },
-    update: { password: adminPassword, vaiTroId: adminRole.id, hoTen: "Admin User", name: "Admin User" },
+    update: { matKhauHash: adminPassword, vaiTroId: adminRole.id, hoTen: "Admin User", vaiTro: "admin" },
     create: { 
-      name: "Admin User", 
       hoTen: "Admin User",
       email: "admin@demo.com", 
-      password: adminPassword, 
-      vaiTroId: adminRole.id 
+      matKhauHash: adminPassword, 
+      vaiTroId: adminRole.id,
+      vaiTro: "admin"
     },
   });
 
   const ketoanPassword = await bcrypt.hash("Ketoan@123", 10);
   await prisma.user.upsert({
     where: { email: "ketoan@demo.com" },
-    update: { password: ketoanPassword, vaiTroId: ketoanRole.id, hoTen: "Ke Toan User", name: "Ke Toan User" },
+    update: { matKhauHash: ketoanPassword, vaiTroId: ketoanRole.id, hoTen: "Ke Toan User", vaiTro: "nhan_vien" },
     create: { 
-      name: "Ke Toan User", 
       hoTen: "Ke Toan User",
       email: "ketoan@demo.com", 
-      password: ketoanPassword, 
-      vaiTroId: ketoanRole.id 
+      matKhauHash: ketoanPassword, 
+      vaiTroId: ketoanRole.id,
+      vaiTro: "nhan_vien"
     },
   });
   console.log("Da tao Users: admin@demo.com, ketoan@demo.com");
 
-  // 3. Danh sach tat ca tinh nang de phan quyen
+  // 3. Danh sach ChucNang
   const chucNangs = [
     "lo_hang", "dieu_xe", "quan_ly_cont", "mau_don_phieu", 
     "khach_hang", "xe", "romooc", "tai_xe", "cang_depot", 
@@ -55,20 +55,31 @@ async function main() {
     "vat_tu_phu_tung", "xuat_kho", "thay_sua_chua", "quan_ly_qua_han"
   ];
 
-  // Xoa quyen cu cua ke toan de seed lai sach se
+  for (const cn of chucNangs) {
+    await prisma.chucNang.upsert({
+      where: { maChucNang: cn },
+      update: {},
+      create: { maChucNang: cn, tenChucNang: cn, nhom: "Hệ thống" }
+    });
+  }
+
+  // 4. PhanQuyen
   await prisma.phanQuyen.deleteMany({ where: { vaiTroId: ketoanRole.id } });
 
   for (const cn of chucNangs) {
-    await prisma.phanQuyen.create({
-      data: {
-        vaiTroId: ketoanRole.id,
-        maChucNang: cn,
-        choPhepXem: true,
-        choPhepThem: false,
-        choPhepSua: false,
-        choPhepXoa: false,
-      }
-    });
+    const chucNang = await prisma.chucNang.findUnique({ where: { maChucNang: cn } });
+    if (chucNang) {
+      await prisma.phanQuyen.create({
+        data: {
+          vaiTroId: ketoanRole.id,
+          chucNangId: chucNang.id,
+          xem: true,
+          them: false,
+          sua: false,
+          xoa: false,
+        }
+      });
+    }
   }
   console.log("Da seed Phan Quyen (Ke toan chi duoc XEM)");
   console.log("Seed hoan tat!");
