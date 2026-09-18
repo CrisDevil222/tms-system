@@ -1,53 +1,78 @@
-﻿# Hệ thống quản lý vận tải (TMS System)
+# Hệ thống quản lý vận tải (TMS System)
 
-Đây là hệ thống quản lý giao nhận vận tải dành cho doanh nghiệp vận tải.
+Hệ thống TMS (Transport Management System) là một ứng dụng quản lý giao nhận vận tải toàn diện dành cho các doanh nghiệp logistics/vận tải. Hệ thống hỗ trợ quản lý lệnh điều xe, tài xế, rơ-mooc, khách hàng, tỷ giá, cùng hệ thống phân quyền (RBAC) chi tiết.
 
-## Tài khoản thử nghiệm (Test Accounts)
+## 🚀 Hướng dẫn cài đặt cho Builder/Developer
 
-Hệ thống cung cấp các tài khoản sau để thử nghiệm tính năng phân quyền:
+Dự án này sử dụng **Next.js 14+ (App Router)** và **Prisma ORM** với **SQLite**. Để chạy dự án một cách trơn tru trên máy cá nhân, vui lòng làm theo các bước dưới đây để tránh các lỗi thường gặp về môi trường và cơ sở dữ liệu.
 
-1. **Tài khoản Admin **
-   - Email: admin@demo.com
-   - Mật khẩu: Admin@123
+### Bước 1: Yêu cầu môi trường
+- [Node.js](https://nodejs.org/en/) (khuyến nghị phiên bản 18.17.0 trở lên).
+- Tùy chọn: Git để clone source code.
 
-2. **Tài khoản Kế toán **
-   - Email: ketoan@demo.com
-   - Mật khẩu: Ketoan@123
-
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
+### Bước 2: Clone & Cài đặt Dependencies
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Mở terminal và clone (hoặc giải nén) dự án
+git clone https://github.com/CrisDevil222/tms-system.git
+cd tms-system
+
+# 2. Cài đặt các gói thư viện (nếu npm lỗi, thử chạy với flag --legacy-peer-deps)
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Bước 3: Cấu hình biến môi trường
+Tạo một file `.env` ở thư mục gốc của dự án (cùng cấp với `package.json`) và thiết lập các biến sau:
+```env
+# File: .env
+DATABASE_URL="file:./dev.db"
+NEXTAUTH_SECRET="your-super-secret-key-change-this-in-production"
+NEXTAUTH_URL="http://localhost:3000"
+```
+*(Lưu ý: `NEXTAUTH_SECRET` phải có giá trị bất kỳ để thư viện NextAuth hoạt động đúng, nếu thiếu sẽ gây lỗi 500 khi đăng nhập).*
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Bước 4: Khởi tạo Database với Prisma
+Hệ thống dùng SQLite nên database được lưu trực tiếp dưới dạng một file (`dev.db`). Bạn cần đẩy cấu trúc schema và khởi tạo data mẫu:
+```bash
+# 1. Đẩy cấu trúc bảng (schema) xuống SQLite
+npx prisma db push
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# 2. Sinh ra Prisma Client mới nhất để map với code của bạn
+npx prisma generate
 
-## Learn More
+# 3. Seed dữ liệu mặc định (Admin, Quyền, Dữ liệu mẫu...)
+npx prisma db seed
+```
+*(**Mẹo xử lý lỗi Prisma**: Nếu gặp lỗi kiểu như file `.dll` bị khóa (EBUSY) trên Windows khi chạy `prisma db push`, hãy tắt trình khởi chạy server (Ctrl+C), xóa thư mục `.next` nếu cần, rồi chạy lại lệnh push).*
 
-To learn more about Next.js, take a look at the following resources:
+### Bước 5: Chạy dự án
+```bash
+npm run dev
+```
+Truy cập [http://localhost:3000](http://localhost:3000) trên trình duyệt.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🔐 Tài khoản thử nghiệm (Test Accounts)
 
-## Deploy on Vercel
+Sau khi chạy lệnh `seed` thành công, hệ thống đã tự động tạo sẵn các tài khoản để bạn có thể test phân quyền:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Tài khoản Admin (Toàn quyền)**
+   - Email: `admin@demo.com`
+   - Mật khẩu: `Admin@123`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. **Tài khoản Kế toán (Bị hạn chế quyền)**
+   - Email: `ketoan@demo.com`
+   - Mật khẩu: `Ketoan@123`
 
+*(**Mẹo**: Sử dụng 2 trình duyệt khác nhau hoặc trình duyệt ẩn danh để test tương tác ẩn/hiện menu giữa tài khoản Admin và Kế toán).*
+
+## ⚠️ Khắc phục các lỗi phổ biến (Troubleshooting)
+
+1. **Lỗi "Cannot read properties of undefined (reading 'xxx')" khi gọi API:**
+   - Đảm bảo bạn đã chạy `npx prisma generate` sau mỗi lần git pull mã nguồn mới về có chứa thay đổi trong `schema.prisma`.
+2. **Lỗi Đăng nhập báo lỗi hoặc văng ra ngoài:**
+   - Kiểm tra xem file `.env` của bạn có biến `NEXTAUTH_SECRET` chưa. NextAuth yêu cầu bắt buộc phải có biến này ở môi trường dev.
+3. **Lỗi Mojibake (chữ tiếng Việt hiển thị thành ký tự lạ như ThÃªm):**
+   - Đảm bảo IDE (như VSCode) của bạn luôn lưu file ở định dạng **UTF-8**. Tránh mở file bằng Notepad mặc định cũ trên một số bản Windows cũ.
+4. **Build lỗi "Type error: Route handler has invalid parameters":**
+   - Next.js 15 và các bản 14.x mới áp dụng kiểu `Promise` cho `params` của Route Handlers. Đây là cảnh báo TypeScript có thể bỏ qua trong lúc dev, nhưng nếu cần build (`npm run build`), bạn có thể tham khảo chỉnh sửa type cho `{ params: { id: string } }`.

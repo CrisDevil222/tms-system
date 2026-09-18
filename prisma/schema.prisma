@@ -106,6 +106,9 @@ model Xe {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   deletedAt  DateTime?
+    dauCapXe   DauCapXe[]
+  xuatKho    XuatKho[]
+  thaySuaChua ThaySuaChua[]
 }
 
 model RoMooc {
@@ -118,6 +121,7 @@ model RoMooc {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
+  thaySuaChua  ThaySuaChua[]
 }
 
 model TaiXe {
@@ -253,4 +257,126 @@ model PhanQuyen {
   toanQuyen     Boolean  @default(false)
 
   @@unique([vaiTroId, chucNangId])
+}
+
+model HangHoa {
+  id          Int       @id @default(autoincrement())
+  tenHangHoa  String
+  donViTinh   String?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model DinhMucDau {
+  id            Int       @id @default(autoincrement())
+  loaiXe        String?
+  quangDuongKm  Float?
+  dinhMucLit    Float?
+  ghiChu        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+model GiaDau {
+  id          Int       @id @default(autoincrement())
+  ngayApDung  DateTime
+  giaLit      Float
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model GiaCuocVoCont {
+  id          Int       @id @default(autoincrement())
+  loaiCont    String
+  giaCuoc     Float
+  ngayApDung  DateTime?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model TyGiaTienTe {
+  id          Int       @id @default(autoincrement())
+  loaiTienTe  String
+  tyGia       Float
+  donViQuyDoi String    @default("VND")
+  ngayApDung  DateTime
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model DauCapXe {
+  id          Int       @id @default(autoincrement())
+  xeId        Int
+  xe          Xe        @relation(fields: [xeId], references: [id])
+  ngayCap     DateTime
+  soLit       Float
+  donGia      Float?
+  thanhTien   Float?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+
+model VatTuPhuTung {
+  id            Int       @id @default(autoincrement())
+  loaiKho       String?   // "Vật tư, thiết bị" | "Lốp"...
+  loaiVatTu     String?
+  maVatTu       String    @unique
+  tenVatTu      String
+  donViTinh     String?
+  nhaCungCap    String?
+  xuatXu        String?
+  soLuongTon    Int       @default(0)
+  ghiChu        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+  xuatKho       XuatKho[]
+}
+
+model XuatKho {
+  id            Int           @id @default(autoincrement())
+  vatTuId       Int
+  vatTu         VatTuPhuTung  @relation(fields: [vatTuId], references: [id])
+  ngayXuat      DateTime
+  soLuong       Int
+  xeId          Int?
+  xe            Xe?           @relation(fields: [xeId], references: [id])
+  nguoiNhan     String?
+  lyDoXuat      String?
+  ghiChu        String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+}
+
+model ThaySuaChua {
+  id            Int       @id @default(autoincrement())
+  thangPhatSinh String    // "MM-YYYY" ví dụ "04-2026"
+  soPhieu       String    @unique
+  ngaySua       DateTime
+  ngayThanhToan DateTime?
+  xeId          Int?
+  xe            Xe?       @relation(fields: [xeId], references: [id])
+  romoocId      Int?
+  romooc        RoMooc?   @relation(fields: [romoocId], references: [id])
+  loaiSuaChua   String?   // "thay dầu", "sửa lốp"...
+  noiSuaChua    String?
+  tenHangMuc    String
+  soLuong       Int       @default(1)
+  donGia        Float     @default(0)
+  thanhTien     Float     @default(0)
+  ghiChu        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
 }

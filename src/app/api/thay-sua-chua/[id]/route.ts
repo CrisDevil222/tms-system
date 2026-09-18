@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { PrismaClient } from "@prisma/client";
+import { checkPermission } from "@/lib/checkPermission";
+
+const prisma = new PrismaClient();
+
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const isAllowed = await checkPermission("thay_sua_chua", "sua");
+    if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+    const id = parseInt(params.id);
+    const body = await req.json();
+
+    const data = await prisma.thaySuaChua.update({
+      where: { id },
+      data: body
+    });
+
+    return NextResponse.json({ data });
+  } catch (error) {
+    return NextResponse.json({ error: "Lỗi cập nhật" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const isAllowed = await checkPermission("thay_sua_chua", "xoa");
+    if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+    const id = parseInt(params.id);
+
+    await prisma.thaySuaChua.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: "Lỗi xóa" }, { status: 500 });
+  }
+}
