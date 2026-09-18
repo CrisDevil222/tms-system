@@ -22,9 +22,10 @@ async function main() {
   const adminPassword = await bcrypt.hash("Admin@123", 10);
   await prisma.user.upsert({
     where: { email: "admin@demo.com" },
-    update: { password: adminPassword, vaiTroId: adminRole.id },
+    update: { password: adminPassword, vaiTroId: adminRole.id, hoTen: "Admin User", name: "Admin User" },
     create: { 
       name: "Admin User", 
+      hoTen: "Admin User",
       email: "admin@demo.com", 
       password: adminPassword, 
       vaiTroId: adminRole.id 
@@ -34,9 +35,10 @@ async function main() {
   const ketoanPassword = await bcrypt.hash("Ketoan@123", 10);
   await prisma.user.upsert({
     where: { email: "ketoan@demo.com" },
-    update: { password: ketoanPassword, vaiTroId: ketoanRole.id },
+    update: { password: ketoanPassword, vaiTroId: ketoanRole.id, hoTen: "Ke Toan User", name: "Ke Toan User" },
     create: { 
       name: "Ke Toan User", 
+      hoTen: "Ke Toan User",
       email: "ketoan@demo.com", 
       password: ketoanPassword, 
       vaiTroId: ketoanRole.id 
