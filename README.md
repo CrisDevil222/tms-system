@@ -79,3 +79,7 @@ Sau khi chạy lệnh `seed` thành công, hệ thống đã tự động tạo 
 
 5. **Lỗi "'next' is not recognized as an internal or external command":**
    - Lỗi này xảy ra khi bạn tải mã nguồn về nhưng quên chạy lệnh `npm install`. Hãy chạy lệnh `npm install` ở **Bước 2** để cài đặt các thư viện lõi của dự án trước khi chạy `npm run dev`.
+
+6. **Lỗi "[auth][error] CredentialsSignin" khi đăng nhập tài khoản Admin:**
+   - Lỗi này xuất hiện nếu bạn nhập đúng `admin@demo.com` và `Admin@123` nhưng vẫn bị báo sai tài khoản. Nguyên nhân là do database của bạn đang **trống**, chưa có tài khoản nào được tạo.
+   - **Cách khắc phục:** Đảm bảo bạn đã chạy lệnh `npx prisma db seed` (Ở Bước 4). Lệnh này sẽ tự động khởi tạo tài khoản Admin và Kế toán mặc định vào trong CSDL cho bạn.
