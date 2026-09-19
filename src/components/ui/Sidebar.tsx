@@ -233,7 +233,7 @@ export default function Sidebar() {
           className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg font-medium text-sidebar-muted hover:bg-red-500/10 hover:text-red-400 transition-colors"
         >
           <LogOut className="w-5 h-5" />
-          Dang xu?t
+          Đăng xuất
         </button>
       </div>
     </aside>
