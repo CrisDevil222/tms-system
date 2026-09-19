@@ -116,6 +116,46 @@ async function main() {
     }
   }
 
+  
+  const reportFeatures = [
+    { maChucNang: 'bao_cao_doanh_thu', tenChucNang: 'Báo cáo doanh thu', nhom: 'Bao Cao' },
+    { maChucNang: 'bao_cao_sua_chua', tenChucNang: 'Báo cáo sửa chữa', nhom: 'Bao Cao' },
+    { maChucNang: 'bao_cao_cong_no', tenChucNang: 'Báo cáo công nợ', nhom: 'Bao Cao' },
+    { maChucNang: 'bao_cao_luong', tenChucNang: 'Báo cáo lương', nhom: 'Bao Cao' }
+  ];
+
+  for (const f of reportFeatures) {
+    const exists = await prisma.chucNang.findUnique({ where: { maChucNang: f.maChucNang } });
+    if (!exists) {
+      await prisma.chucNang.create({ data: f });
+    }
+  }
+
+  // Grant permissions for reports to admin role (id: 1)
+  for (const f of reportFeatures) {
+    const chucNang = await prisma.chucNang.findUnique({ where: { maChucNang: f.maChucNang } });
+    if (chucNang) {
+      const exists = await prisma.phanQuyen.findFirst({
+        where: { vaiTroId: 1, chucNangId: chucNang.id }
+      });
+      if (!exists) {
+        await prisma.phanQuyen.create({
+          data: {
+            vaiTroId: 1, // Admin
+            chucNangId: chucNang.id,
+            xem: true, 
+            them: false, 
+            sua: false, 
+            xoa: false, 
+            inAn: false, 
+            xuatDuLieu: true, 
+            toanQuyen: false
+          }
+        });
+      }
+    }
+  }
+
   console.log("Seed hoan tat!");
 }
 

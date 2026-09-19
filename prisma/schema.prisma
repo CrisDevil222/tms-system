@@ -28,6 +28,7 @@ model LoHang {
   loaiHangHoa     String?
   loaiHang        String?
   isHangChiDinh   Boolean           @default(false)
+    giaCuocVanChuyen Float?
   soLuongCont20   Int?              @default(0)
   soLuongCont40   Int?              @default(0)
   soLuongCont45   Int?              @default(0)

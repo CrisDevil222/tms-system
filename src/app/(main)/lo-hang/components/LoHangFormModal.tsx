@@ -36,6 +36,7 @@ const schema = z.object({
   loaiHang: z.string().min(1, "Phân loại Nhập/Xuất không được để trống"),
   ghiChu: z.string().optional(),
   isHangChiDinh: z.boolean().optional().default(false),
+  giaCuocVanChuyen: z.coerce.number().optional().nullable(),
 });
 
 type FormData = z.infer<typeof schema>;

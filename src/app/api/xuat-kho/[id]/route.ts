@@ -4,7 +4,7 @@ import { checkPermission } from "@/lib/checkPermission";
 
 const prisma = new PrismaClient();
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: any) {
   try {
     const isAllowed = await checkPermission("xuat_kho", "sua");
     if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
