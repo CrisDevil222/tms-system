@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useState } from "react";
@@ -222,3 +222,4 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
 
   return <DataTable columns={columns} data={data} loading={loading} />;
 }
+

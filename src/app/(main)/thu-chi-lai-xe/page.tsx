@@ -1,0 +1,115 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import { usePermissions } from "@/hooks/usePermissions";
+import { Plus, Search, Edit, Trash2 } from "lucide-react";
+import PageHeader from "@/components/ui/PageHeader";
+import DataTable from "@/components/ui/DataTable";
+import ThuChiLaiXeFormModal from "./components/ThuChiLaiXeFormModal";
+
+export default function ThuChiLaiXePage() {
+  const { can } = usePermissions();
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/thu-chi-lai-xe?search=${encodeURIComponent(search)}`);
+      if (res.status === 403) {
+        setLoading(false);
+        return;
+      }
+      const json = await res.json();
+      setData(json.data || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(fetchData, 500);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Bạn có chắc chắn muốn xóa?")) return;
+    try {
+      await fetch(`/api/thu-chi-lai-xe/${id}`, { method: "DELETE" });
+      fetchData();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const columns = useMemo(() => [
+    
+    { accessorKey: "taiXeId", header: "Tài xế", cell: (info: any) => info.row.original.taiXe?.hoTen },
+    { accessorKey: "loaiThuChi", header: "Loại", cell: (info: any) => info.getValue() === 'thu' ? 'Thu' : 'Chi' },
+    { accessorKey: "ngayGhiNhan", header: "Ngày", cell: (info: any) => new Date(info.getValue()).toLocaleDateString("vi-VN") },
+    { accessorKey: "soTien", header: "Số tiền", cell: (info: any) => info.getValue()?.toLocaleString("vi-VN") + " đ" },
+    { accessorKey: "lyDo", header: "Lý do", cell: (info: any) => info.getValue() },
+    {
+      id: "actions",
+      header: "",
+      cell: (info: any) => {
+        const item = info.row.original;
+        return (
+          <div className="flex gap-2 justify-end">
+            {can("thu_chi_lai_xe", "sua") && (
+              <button onClick={() => { setSelectedItem(item); setIsModalOpen(true); }} className="p-1 text-blue-600 hover:bg-blue-50 rounded">
+                <Edit className="w-4 h-4" />
+              </button>
+            )}
+            {can("thu_chi_lai_xe", "xoa") && (
+              <button onClick={() => handleDelete(item.id)} className="p-1 text-red-600 hover:bg-red-50 rounded">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        );
+      }
+    }
+  ], [can]);
+
+  return (
+    <div className="pb-12 space-y-6">
+      <PageHeader title="Thu chi lái xe">
+        <div className="relative">
+          <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Tìm kiếm..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 pr-4 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-primary-500"
+          />
+        </div>
+        {can("thu_chi_lai_xe", "them") && (
+          <button onClick={() => { setSelectedItem(null); setIsModalOpen(true); }} className="bg-primary-600 text-white px-4 py-2 rounded-md flex items-center gap-2 hover:bg-primary-700 text-sm font-medium transition-colors">
+            <Plus className="w-4 h-4" />
+            Thêm mới
+          </button>
+        )}
+      </PageHeader>
+
+      <div className="px-6">
+        <DataTable data={data} columns={columns} loading={loading} />
+      </div>
+
+      {isModalOpen && (
+        <ThuChiLaiXeFormModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSuccess={() => { setIsModalOpen(false); fetchData(); }}
+          initialData={selectedItem}
+        />
+      )}
+    </div>
+  );
+}

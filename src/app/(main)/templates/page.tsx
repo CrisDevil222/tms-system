@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useState, useEffect } from "react";
@@ -102,3 +102,4 @@ export default function TemplatesPage() {
     </div>
   );
 }
+

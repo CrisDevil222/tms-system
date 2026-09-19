@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { checkPermission } from "@/lib/checkPermission";
 
@@ -40,3 +40,4 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Lỗi kết nối CSDL" }, { status: 500 });
   }
 }
+

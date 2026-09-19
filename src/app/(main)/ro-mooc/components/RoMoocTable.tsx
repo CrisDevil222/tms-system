@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useMemo, useState } from "react";
@@ -91,3 +91,4 @@ export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data
     />
   );
 }
+

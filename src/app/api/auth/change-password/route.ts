@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
@@ -32,3 +32,4 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Lỗi đổi mật khẩu" }, { status: 500 });
   }
 }
+

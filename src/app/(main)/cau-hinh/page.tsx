@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -57,3 +57,4 @@ export default function CauHinhPage() {
     </div>
   );
 }
+

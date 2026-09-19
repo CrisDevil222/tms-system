@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import {
@@ -133,3 +133,4 @@ export default function TemplatesTable({ data, loading, onRefresh }: { data: Tem
     />
   );
 }
+

@@ -1,4 +1,4 @@
-import AuthProvider from "@/components/providers/AuthProvider";
+﻿import AuthProvider from "@/components/providers/AuthProvider";
 import Sidebar from "@/components/ui/Sidebar";
 import { PermissionProvider } from "@/hooks/usePermissions";
 
@@ -20,4 +20,5 @@ export default function MainLayout({
     </div>
   );
 }
+
 

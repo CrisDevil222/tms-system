@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import PageHeader from "@/components/ui/PageHeader";
 import StatCard from "@/components/ui/StatCard";
@@ -134,3 +134,4 @@ export default function DemoPage() {
     </div>
   );
 }
+

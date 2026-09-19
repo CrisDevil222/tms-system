@@ -82,6 +82,40 @@ async function main() {
     }
   }
   console.log("Da seed Phan Quyen (Ke toan chi duoc XEM)");
+  
+  const additionalFeatures = [
+    { maChucNang: 'tam_ung', tenChucNang: 'Tạm ứng', nhom: 'Ke Toan - Lai Xe' },
+    { maChucNang: 'cong_no', tenChucNang: 'Công nợ', nhom: 'Ke Toan - Lai Xe' },
+    { maChucNang: 'thu_chi_lai_xe', tenChucNang: 'Thu chi lái xe', nhom: 'Ke Toan - Lai Xe' },
+    { maChucNang: 'luong_lai_xe', tenChucNang: 'Lương lái xe', nhom: 'Ke Toan - Lai Xe' }
+  ];
+
+  for (const f of additionalFeatures) {
+    const exists = await prisma.chucNang.findUnique({ where: { maChucNang: f.maChucNang } });
+    if (!exists) {
+      await prisma.chucNang.create({ data: f });
+    }
+  }
+
+  // Grant all permissions for additional features to admin role (id: 1)
+  for (const f of additionalFeatures) {
+    const chucNang = await prisma.chucNang.findUnique({ where: { maChucNang: f.maChucNang } });
+    if (chucNang) {
+      const exists = await prisma.phanQuyen.findFirst({
+        where: { vaiTroId: 1, chucNangId: chucNang.id }
+      });
+      if (!exists) {
+        await prisma.phanQuyen.create({
+          data: {
+            vaiTroId: 1, // Admin
+            chucNangId: chucNang.id,
+            xem: true, them: true, sua: true, xoa: true, inAn: true, xuatDuLieu: true, toanQuyen: true
+          }
+        });
+      }
+    }
+  }
+
   console.log("Seed hoan tat!");
 }
 

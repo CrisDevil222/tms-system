@@ -138,6 +138,9 @@ model TaiXe {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   deletedAt      DateTime?
+  tamUng         TamUng[]
+  thuChiLaiXe    ThuChiLaiXe[]
+  luongLaiXe     LuongLaiXe[]
 }
 
 model KhachHang {
@@ -155,6 +158,7 @@ model KhachHang {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime?
+  congNo         CongNo[]
 }
 
 model CangDepot {
@@ -379,4 +383,71 @@ model ThaySuaChua {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
+}
+
+model TamUng {
+  id              Int       @id @default(autoincrement())
+  doiTuong        String
+  taiXeId         Int?
+  taiXe           TaiXe?    @relation(fields: [taiXeId], references: [id])
+  tenNguoiNhan    String?
+  ngayTamUng      DateTime
+  soTien          Float
+  lyDo            String?
+  trangThai       String    @default("chua_hoan_ung")
+  soTienDaHoan    Float     @default(0)
+  ngayHoanUng     DateTime?
+  ghiChu          String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+}
+
+model CongNo {
+  id                  Int       @id @default(autoincrement())
+  khachHangId         Int?
+  khachHang           KhachHang? @relation(fields: [khachHangId], references: [id])
+  loaiCongNo          String
+  soTien              Float
+  soTienDaThanhToan   Float     @default(0)
+  ngayPhatSinh        DateTime
+  hanThanhToan        DateTime?
+  trangThai           String    @default("chua_thanh_toan")
+  ghiChu              String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  deletedAt           DateTime?
+}
+
+model ThuChiLaiXe {
+  id          Int       @id @default(autoincrement())
+  taiXeId     Int
+  taiXe       TaiXe     @relation(fields: [taiXeId], references: [id])
+  loai        String
+  soTien      Float
+  ngay        DateTime
+  noiDung     String?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model LuongLaiXe {
+  id              Int       @id @default(autoincrement())
+  taiXeId         Int
+  taiXe           TaiXe     @relation(fields: [taiXeId], references: [id])
+  thangLuong      String
+  luongCoBan      Float     @default(0)
+  tongThu         Float     @default(0)
+  tongChi         Float     @default(0)
+  tamUngTruLuong  Float     @default(0)
+  thucLinh        Float     @default(0)
+  ngayThanhToan   DateTime?
+  trangThai       String    @default("chua_thanh_toan")
+  ghiChu          String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([taiXeId, thangLuong])
 }

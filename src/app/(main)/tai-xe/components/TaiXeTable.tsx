@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useMemo, useState } from "react";
@@ -102,3 +102,4 @@ export default function TaiXeTable({ data, loading, onEdit, onRefresh }: { data:
     />
   );
 }
+

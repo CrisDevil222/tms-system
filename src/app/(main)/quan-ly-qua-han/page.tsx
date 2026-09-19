@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -146,3 +146,4 @@ export default function QuanLyQuaHanPage() {
     </div>
   );
 }
+

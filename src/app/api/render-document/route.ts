@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { mapDataToTemplate, renderHtmlToPdf } from "@/services/pdf-service";
 
@@ -100,3 +100,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Đã xảy ra lỗi khi tạo PDF" }, { status: 500 });
   }
 }
+

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { checkPermission } from "@/lib/checkPermission";
 
@@ -72,3 +72,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Lỗi tạo bản ghi" }, { status: 500 });
   }
 }
+

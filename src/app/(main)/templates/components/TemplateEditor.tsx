@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import TipTapEditor from "./TipTapEditor";
@@ -256,3 +256,4 @@ export default function TemplateEditor({
     </div>
   );
 }
+

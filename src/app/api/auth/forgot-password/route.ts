@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import crypto from "crypto";
 
@@ -33,3 +33,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Lỗi hệ thống" }, { status: 500 });
   }
 }
+

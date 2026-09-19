@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 
@@ -22,3 +22,4 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Lỗi cập nhật profile" }, { status: 500 });
   }
 }
+

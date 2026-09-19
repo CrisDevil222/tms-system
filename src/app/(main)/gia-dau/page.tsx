@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
 import { Plus, Search } from "lucide-react";
@@ -120,3 +120,4 @@ export default function GiaDauPage() {
     </div>
   );
 }
+

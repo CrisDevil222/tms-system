@@ -1,4 +1,4 @@
-import { checkPermission } from "@/lib/checkPermission";
+﻿import { checkPermission } from "@/lib/checkPermission";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -46,3 +46,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Lỗi tạo mẫu đơn" }, { status: 500 });
   }
 }
+

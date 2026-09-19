@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import FormModal from "@/components/ui/FormModal";
@@ -68,3 +68,4 @@ export default function HistoryModal({
     </FormModal>
   );
 }
+

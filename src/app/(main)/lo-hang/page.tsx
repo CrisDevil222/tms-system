@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useState, useEffect, useMemo } from "react";
@@ -280,3 +280,4 @@ export default function LoHangPage() {
     </div>
   );
 }
+

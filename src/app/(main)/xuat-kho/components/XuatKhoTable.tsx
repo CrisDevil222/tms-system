@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useMemo, useState } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
@@ -78,3 +78,4 @@ export default function XuatKhoTable({ data, loading, onEdit, onRefresh }: { dat
     />
   );
 }
+

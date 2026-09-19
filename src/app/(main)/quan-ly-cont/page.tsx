@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -145,3 +145,4 @@ export default function QuanLyContPage() {
     </div>
   );
 }
+
