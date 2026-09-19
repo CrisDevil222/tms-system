@@ -25,13 +25,13 @@ export async function GET(req: NextRequest) {
     if (maKhachHang) whereClause.maKhachHang = maKhachHang;
     
     if (ngayKeoVeStr) {
+      // Parse YYYY-MM-DD directly as UTC 00:00:00
       const startOfDay = new Date(ngayKeoVeStr);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(ngayKeoVeStr);
-      endOfDay.setHours(23, 59, 59, 999);
+      const nextDay = new Date(startOfDay);
+      nextDay.setDate(nextDay.getDate() + 1);
       whereClause.ngayKeoVe = {
         gte: startOfDay,
-        lte: endOfDay
+        lt: nextDay
       };
     }
     
