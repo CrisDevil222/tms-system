@@ -40,6 +40,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
     }),
   ],
   session: { strategy: 'jwt' },
+  trustHost: true,
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, user }) {
