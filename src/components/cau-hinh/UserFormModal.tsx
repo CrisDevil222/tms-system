@@ -14,7 +14,8 @@ export default function UserFormModal({ isOpen, onClose, onSubmit, initialData, 
   const [formData, setFormData] = useState({
     email: "",
     hoTen: "",
-    vaiTroId: ""
+    vaiTroId: "",
+    matKhau: ""
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [vaiTros, setVaiTros] = useState<any[]>([]);
@@ -35,16 +36,28 @@ export default function UserFormModal({ isOpen, onClose, onSubmit, initialData, 
       setFormData({
         email: initialData.email || "",
         hoTen: initialData.hoTen || "",
-        vaiTroId: initialData.vaiTroId?.toString() || ""
+        vaiTroId: initialData.vaiTroId?.toString() || "",
+        matKhau: ""
       });
     } else {
       setFormData({
         email: "",
         hoTen: "",
-        vaiTroId: vaiTros.find(v => !v.laHeThong)?.id?.toString() || ""
+        vaiTroId: vaiTros.find(v => !v.laHeThong)?.id?.toString() || "",
+        matKhau: ""
       });
     }
   }, [initialData, isOpen, vaiTros]);
+
+  
+  const generateRandomPassword = () => {
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let pwd = "";
+    for (let i = 0; i < 10; i++) {
+      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setFormData({ ...formData, matKhau: pwd });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +96,29 @@ export default function UserFormModal({ isOpen, onClose, onSubmit, initialData, 
             className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-slate-50 disabled:text-slate-500"
           />
         </div>
+        
+        {!initialData && (
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu (Không bắt buộc)</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={formData.matKhau || ""}
+                onChange={(e) => setFormData({ ...formData, matKhau: e.target.value })}
+                placeholder="Để trống hệ thống sẽ tự sinh"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              />
+              <button
+                type="button"
+                onClick={generateRandomPassword}
+                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg border border-slate-300 whitespace-nowrap transition-colors"
+              >
+                Sinh ngẫu nhiên
+              </button>
+            </div>
+          </div>
+        )}
+
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">Vai trò phân quyền</label>
           <select

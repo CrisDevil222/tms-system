@@ -1,9 +1,9 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
 
-function generatePassword(length = 6) {
+function generatePassword(length = 10) {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let pwd = "";
   for (let i = 0; i < length; i++) {
@@ -32,8 +32,9 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ data: users });
-  } catch (error) {
-    return NextResponse.json({ error: "Lỗi hệ thống" }, { status: 500 });
+  } catch (error: any) { 
+    console.error("API GET USER ERROR:", error);
+    return NextResponse.json({ error: error.message || "Lỗi hệ thống" }, { status: 500 });
   }
 }
 
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
     if (existing) return NextResponse.json({ error: "Email đã tồn tại" }, { status: 400 });
 
-    const rawPassword = generatePassword();
+    const rawPassword = body.matKhau || generatePassword(10);
     const hash = await bcrypt.hash(rawPassword, 10);
 
     const newUser = await prisma.user.create({
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
         email: body.email,
         hoTen: body.hoTen,
         vaiTro: body.vaiTro || "nhan_vien",
+        vaiTroId: body.vaiTroId || null,
         trangThai: body.trangThai || "hoat_dong",
         matKhauHash: hash
       },
@@ -61,8 +63,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ data: newUser, tempPassword: rawPassword, message: "Tạo tài khoản thành công" });
-  } catch (error) {
-    return NextResponse.json({ error: "Lỗi hệ thống" }, { status: 500 });
+  } catch (error: any) {
+    console.error("API POST USER ERROR:", error);
+    return NextResponse.json({ error: error.message || "Lỗi hệ thống" }, { status: 500 });
   }
 }
-

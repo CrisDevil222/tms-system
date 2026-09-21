@@ -43,3 +43,42 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Lỗi hệ thống" }, { status: 500 });
   }
 }
+
+
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await auth();
+    const currentUser = session?.user as any;
+    if (currentUser?.vaiTro !== 'admin') return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+    const resolvedParams = await params;
+    const id = parseInt(resolvedParams.id);
+    
+    // Check if the user exists
+    const targetUser = await prisma.user.findUnique({
+      where: { id },
+      include: { vaiTroRef: true }
+    });
+    
+    if (!targetUser) {
+      return NextResponse.json({ error: "Không tìm thấy tài khoản" }, { status: 404 });
+    }
+    
+    // 1. Chặn không cho xóa tài khoản đang đăng nhập
+    if (currentUser?.id === id.toString() || currentUser?.email === targetUser.email) {
+      return NextResponse.json({ error: "Không thể tự xóa tài khoản đang đăng nhập" }, { status: 400 });
+    }
+    
+    // 2. Chặn xóa tài khoản Admin gốc (laHeThong=true)
+    if (targetUser.vaiTroRef?.laHeThong) {
+      return NextResponse.json({ error: "Không thể xóa tài khoản Quản trị viên hệ thống" }, { status: 400 });
+    }
+
+    await prisma.user.delete({ where: { id } });
+
+    return NextResponse.json({ success: true, message: "Xóa tài khoản thành công" });
+  } catch (error: any) {
+    console.error("API DELETE USER ERROR:", error);
+    return NextResponse.json({ error: error.message || "Lỗi hệ thống" }, { status: 500 });
+  }
+}
