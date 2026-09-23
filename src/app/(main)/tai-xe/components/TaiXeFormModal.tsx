@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,13 +9,15 @@ import FormModal from "@/components/ui/FormModal";
 
 const schema = z.object({
   hoTen: z.string().min(1, "Họ tên không được trống"),
-  soDienThoai: z.string().optional(),
   soCCCD: z.string().optional(),
   soGPLX: z.string().optional(),
   hangGPLX: z.string().optional(),
   ngayHetHanGPLX: z.string().optional().transform(v => v ? new Date(v).toISOString() : null),
-  diaChi: z.string().optional(),
+  soDienThoai: z.string().optional(),
   trangThai: z.string().default("dang_lam_viec"),
+  soHopDongLaoDong: z.string().optional(),
+  ngayHetHanHopDong: z.string().optional().transform(v => v ? new Date(v).toISOString() : null),
+  soBaoHiemXaHoi: z.string().optional(),
   ghiChu: z.string().optional(),
 });
 
@@ -37,19 +39,27 @@ export default function TaiXeFormModal({
   const { register, handleSubmit, formState: { errors }, reset } = useForm<any>({
     resolver: zodResolver(schema),
     defaultValues: {
-      hoTen: "", soDienThoai: "", soCCCD: "", soGPLX: "", hangGPLX: "", ngayHetHanGPLX: "", diaChi: "", trangThai: "dang_lam_viec", ghiChu: "",
+      hoTen: "", soCCCD: "", soGPLX: "", hangGPLX: "", ngayHetHanGPLX: "", soDienThoai: "", trangThai: "dang_lam_viec", soHopDongLaoDong: "", ngayHetHanHopDong: "", soBaoHiemXaHoi: "", ghiChu: "",
     }
   });
 
   useEffect(() => {
     if (initialData) {
       reset({
-        hoTen: initialData.hoTen, soDienThoai: initialData.soDienThoai || "", soCCCD: initialData.soCCCD || "", soGPLX: initialData.soGPLX || "", hangGPLX: initialData.hangGPLX || "", ngayHetHanGPLX: initialData.ngayHetHanGPLX ? new Date(initialData.ngayHetHanGPLX).toISOString().split('T')[0] : "", diaChi: initialData.diaChi || "", trangThai: initialData.trangThai || "dang_lam_viec", ghiChu: initialData.ghiChu || "",
+        hoTen: initialData.hoTen, 
+        soCCCD: initialData.soCCCD || "", 
+        soGPLX: initialData.soGPLX || "", 
+        hangGPLX: initialData.hangGPLX || "", 
+        ngayHetHanGPLX: initialData.ngayHetHanGPLX ? new Date(initialData.ngayHetHanGPLX).toISOString().split('T')[0] : "", 
+        soDienThoai: initialData.soDienThoai || "", 
+        trangThai: initialData.trangThai || "dang_lam_viec", 
+        soHopDongLaoDong: initialData.soHopDongLaoDong || "",
+        ngayHetHanHopDong: initialData.ngayHetHanHopDong ? new Date(initialData.ngayHetHanHopDong).toISOString().split('T')[0] : "",
+        soBaoHiemXaHoi: initialData.soBaoHiemXaHoi || "",
+        ghiChu: initialData.ghiChu || "",
       });
     } else {
-      reset({
-        hoTen: "", soDienThoai: "", soCCCD: "", soGPLX: "", hangGPLX: "", ngayHetHanGPLX: "", diaChi: "", trangThai: "dang_lam_viec", ghiChu: "",
-      });
+      reset();
     }
   }, [initialData, reset]);
 
@@ -91,16 +101,45 @@ export default function TaiXeFormModal({
       <div className="p-6 overflow-y-auto">
         <form id="taixe-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           
-    <div><label className="block text-sm font-medium mb-1">Họ tên *</label><input {...register("hoTen")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Họ tên đầy đủ *</label>
+      <input {...register("hoTen")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      {errors.hoTen && <span className="text-red-500 text-xs">{String(errors.hoTen.message)}</span>}
+    </div>
+    
     <div className="grid grid-cols-2 gap-4">
-      <div><label className="block text-sm font-medium mb-1">SĐT</label><input {...register("soDienThoai")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
-      <div><label className="block text-sm font-medium mb-1">Số CCCD</label><input {...register("soCCCD")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Số CCCD</label>
+        <input {...register("soCCCD")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Số điện thoại</label>
+        <input {...register("soDienThoai")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      </div>
     </div>
+    
     <div className="grid grid-cols-3 gap-4">
-      <div><label className="block text-sm font-medium mb-1">Số GPLX</label><input {...register("soGPLX")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
-      <div><label className="block text-sm font-medium mb-1">Hạng</label><input {...register("hangGPLX")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
-      <div><label className="block text-sm font-medium mb-1">Ngày HH</label><input type="date" {...register("ngayHetHanGPLX")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white" /></div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Số GPLX</label>
+        <input {...register("soGPLX")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Hạng</label>
+        <select {...register("hangGPLX")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
+          <option value="">Chọn hạng</option>
+          <option value="B2">B2</option>
+          <option value="C">C</option>
+          <option value="D">D</option>
+          <option value="E">E</option>
+          <option value="FC">FC</option>
+        </select>
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Ngày HH GPLX</label>
+        <input type="date" {...register("ngayHetHanGPLX")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white" />
+      </div>
     </div>
+    
     <div>
       <label className="block text-sm font-medium mb-1">Trạng thái</label>
       <select {...register("trangThai")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
@@ -108,8 +147,24 @@ export default function TaiXeFormModal({
         <option value="nghi_viec">Nghỉ việc</option>
       </select>
     </div>
-    <div><label className="block text-sm font-medium mb-1">Ghi chú</label><textarea {...register("ghiChu")} rows={2} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 resize-none"></textarea></div>
-  
+
+    <hr className="my-4" />
+    <h4 className="font-medium text-slate-800">Thông tin Hợp đồng</h4>
+    <div className="grid grid-cols-2 gap-4">
+      <div>
+        <label className="block text-sm font-medium mb-1">Số HĐLĐ</label>
+        <input {...register("soHopDongLaoDong")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Ngày hết hạn HĐLĐ</label>
+        <input type="date" {...register("ngayHetHanHopDong")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white" />
+      </div>
+    </div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Số BHXH</label>
+      <input {...register("soBaoHiemXaHoi")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+    </div>
+
         </form>
       </div>
 
@@ -134,4 +189,3 @@ export default function TaiXeFormModal({
     </FormModal>
   );
 }
-

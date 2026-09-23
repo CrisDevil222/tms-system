@@ -23,7 +23,7 @@ const MENU_DATA = [
     icon: Users,
     items: [
       { name: "Khách hàng", href: "/khach-hang", icon: Users, maChucNang: "khach_hang" },
-      { name: "Xe", href: "/xe", icon: Truck, maChucNang: "xe" },
+      { name: "Danh sách phương tiện", href: "/xe", icon: Truck, maChucNang: "xe" },
       { name: "Rơ-mooc", href: "/ro-mooc", icon: Car, maChucNang: "romooc" },
       { name: "Tài xế", href: "/tai-xe", icon: UserCircle, maChucNang: "tai_xe" },
       { name: "Cảng/Depot", href: "/cang-depot", icon: Anchor, maChucNang: "cang_depot" },

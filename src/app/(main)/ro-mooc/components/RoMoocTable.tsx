@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useMemo, useState } from "react";
@@ -25,13 +25,27 @@ export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data
   };
 
   const columns = useMemo(() => [
-    columnHelper.accessor("id", {
-      header: "ID",
-      cell: (info) => info.getValue(),
+    columnHelper.accessor("loaiPhuongTien", {
+      header: "Loại phương tiện",
+      cell: (info) => {
+        const val = info.getValue();
+        if (val === "xe_dau_keo") return "Xe đầu kéo";
+        if (val === "xe_tai") return "Xe tải";
+        return "-";
+      },
     }),
-    
     columnHelper.accessor("bienSoRoMooc", { header: "Biển số", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
-    columnHelper.accessor("loaiRoMooc", { header: "Loại rơ-mooc", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("soKhung", { header: "Số khung", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("nhanHieu", { header: "Nhãn hiệu", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("thoiHanDangKiem", {
+      header: "Hạn đăng kiểm",
+      cell: (info) => {
+        const val = info.getValue() as string;
+        const canhBao = info.row.original.canhBaoDangKiem;
+        if (!val) return "-";
+        return <span className={clsx(canhBao && "text-red-600 font-bold")}>{format(new Date(val), "dd/MM/yyyy")}</span>;
+      }
+    }),
     columnHelper.accessor("trongTai", { header: "Trọng tải", cell: (info) => info.getValue() ? `${info.getValue()} tấn` : "-" }),
     columnHelper.accessor("trangThai", {
       header: "Trạng thái",
@@ -40,6 +54,8 @@ export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data
         let status = "default";
         let label = val;
         if (val === "hoat_dong") { status = "success"; label = "Hoạt động"; }
+        if (val === "sua_chua") { status = "warning"; label = "Sửa chữa"; }
+        if (val === "ngung_hoat_dong") { status = "danger"; label = "Ngưng hoạt động"; }
         return <StatusBadge status={status as any} label={label} />;
       }
     }),
@@ -80,15 +96,13 @@ export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data
         );
       },
     }),
-  ], [openDropdownId, onEdit]); // stable columns reference
+  ], [openDropdownId, onEdit]);
 
   return (
     <DataTable 
       columns={columns as any} 
       data={data} 
       loading={loading} 
-      emptyMessage="Không tìm thấy dữ liệu" 
     />
   );
 }
-

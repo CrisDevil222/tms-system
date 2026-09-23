@@ -31,7 +31,8 @@ export async function GET(req: Request) {
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     const processedData = data.map((item: any) => ({
       ...item,
-      canhBaoGPLX: item.ngayHetHanGPLX ? new Date(item.ngayHetHanGPLX) <= thirtyDaysFromNow : false
+      canhBaoGPLX: item.ngayHetHanGPLX ? new Date(item.ngayHetHanGPLX) <= thirtyDaysFromNow : false,
+      canhBaoHopDong: item.ngayHetHanHopDong ? new Date(item.ngayHetHanHopDong) <= thirtyDaysFromNow : false
     }));
     return NextResponse.json({ data: processedData });
     

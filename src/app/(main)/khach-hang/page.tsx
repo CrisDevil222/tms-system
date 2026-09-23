@@ -63,12 +63,14 @@ export default function KhachHangPage() {
     }
   };
 
-  const columns = [
-    columnHelper.accessor("maKhachHang", { header: "Mã KH", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
-    columnHelper.accessor("tenKhachHang", { header: "Tên Khách hàng", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("sdt", { header: "SĐT", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("email", { header: "Email", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("diaChi", { header: "Địa chỉ", cell: (info) => info.getValue() || "-" }),
+    const columns = [
+    columnHelper.accessor("maKhachHang", { header: "Tên viết tắt", cell: (info) => <span className="font-medium text-gray-800 uppercase">{info.getValue()}</span> }),
+    columnHelper.accessor("tenKhachHang", { header: "Tên khách hàng", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("maSoThue", { header: "Mã số thuế", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("email", { header: "Liên hệ", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("diaChiDangKyKinhDoanh", { header: "Địa chỉ ĐKKD", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("diaChiGiaoHangChinh", { header: "Địa chỉ giao hàng", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("soHopDongKinhTe", { header: "Số HĐKT", cell: (info) => info.getValue() || "-" }),
     columnHelper.display({
       id: "actions",
       header: "Thao tác",

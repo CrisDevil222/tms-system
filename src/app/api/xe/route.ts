@@ -26,7 +26,15 @@ export async function GET(req: Request) {
     });
 
     
-    return NextResponse.json({ data });
+    
+    const now = new Date();
+    const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const processedData = data.map((item: any) => ({
+      ...item,
+      canhBaoDangKiem: item.thoiHanDangKiem ? new Date(item.thoiHanDangKiem) <= thirtyDaysFromNow : false
+    }));
+    return NextResponse.json({ data: processedData });
+
     
   } catch (error) {
     return NextResponse.json({ error: "Lỗi kết nối CSDL" }, { status: 500 });

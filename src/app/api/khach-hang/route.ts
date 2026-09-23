@@ -40,6 +40,7 @@ export async function POST(req: Request) {
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
     const body = await req.json();
+    if (body.maKhachHang) { body.maKhachHang = body.maKhachHang.toUpperCase(); }
     const existing = await prisma.khachHang.findUnique({
       where: { maKhachHang: body.maKhachHang }
     });

@@ -11,6 +11,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const resolvedParams = await params;
     const body = await req.json();
+    if (body.maKhachHang) { body.maKhachHang = body.maKhachHang.toUpperCase(); }
     const data = await prisma.khachHang.update({
       where: { id: parseInt(resolvedParams.id) },
       data: body

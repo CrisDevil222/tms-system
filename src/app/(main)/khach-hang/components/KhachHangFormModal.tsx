@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,14 +10,14 @@ import FormModal from "@/components/ui/FormModal";
 const schema = z.object({
   maKhachHang: z.string().min(1, "Mã không được trống"),
   tenKhachHang: z.string().min(1, "Tên không được trống"),
-  sdt: z.string().optional(),
-  email: z.string().optional(),
-  diaChi: z.string().optional(),
   maSoThue: z.string().optional(),
+  email: z.string().optional(),
+  diaChiDangKyKinhDoanh: z.string().optional(),
+  diaChiGiaoHangChinh: z.string().optional(),
+  soHopDongKinhTe: z.string().optional(),
   tenXuatHoaDon: z.string().optional(),
   diaChiXuatHoaDon: z.string().optional(),
   emailHoaDon: z.string().optional(),
-  ghiChu: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -32,22 +32,26 @@ export default function KhachHangFormModal({
   const { register, handleSubmit, formState: { errors }, reset } = useForm<any>({
     resolver: zodResolver(schema),
     defaultValues: {
-      maKhachHang: "", tenKhachHang: "", sdt: "", email: "", diaChi: "", maSoThue: "",
+      maKhachHang: "", tenKhachHang: "", maSoThue: "", email: "", diaChiDangKyKinhDoanh: "", diaChiGiaoHangChinh: "", soHopDongKinhTe: "",
       tenXuatHoaDon: "",
       diaChiXuatHoaDon: "",
       emailHoaDon: "",
-      ghiChu: "",
     }
   });
 
   useEffect(() => {
     if (initialData) {
       reset({
-        maKhachHang: initialData.maKhachHang, tenKhachHang: initialData.tenKhachHang, sdt: initialData.sdt || "", email: initialData.email || "", diaChi: initialData.diaChi || "", maSoThue: initialData.maSoThue || "",
+        maKhachHang: initialData.maKhachHang, 
+        tenKhachHang: initialData.tenKhachHang, 
+        maSoThue: initialData.maSoThue || "", 
+        email: initialData.email || "", 
+        diaChiDangKyKinhDoanh: initialData.diaChiDangKyKinhDoanh || "", 
+        diaChiGiaoHangChinh: initialData.diaChiGiaoHangChinh || "",
+        soHopDongKinhTe: initialData.soHopDongKinhTe || "",
         tenXuatHoaDon: initialData.tenXuatHoaDon || "",
         diaChiXuatHoaDon: initialData.diaChiXuatHoaDon || "",
         emailHoaDon: initialData.emailHoaDon || "",
-        ghiChu: initialData.ghiChu || "",
       });
     } else {
       reset();
@@ -91,15 +95,45 @@ export default function KhachHangFormModal({
         <div className="p-6">
           <form id="khach-hang-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             
-    <div><label className="block text-sm font-medium mb-1">Mã khách hàng *</label><input {...register("maKhachHang")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />{errors.maKhachHang && <span className="text-red-500 text-xs">{String(errors.maKhachHang.message)}</span>}</div>
-    <div><label className="block text-sm font-medium mb-1">Tên khách hàng *</label><input {...register("tenKhachHang")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />{errors.tenKhachHang && <span className="text-red-500 text-xs">{String(errors.tenKhachHang.message)}</span>}</div>
-    <div className="grid grid-cols-2 gap-4">
-      <div><label className="block text-sm font-medium mb-1">SĐT</label><input {...register("sdt")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
-      <div><label className="block text-sm font-medium mb-1">Email</label><input {...register("email")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Tên viết tắt *</label>
+      <input {...register("maKhachHang", { onChange: (e) => e.target.value = e.target.value.toUpperCase() })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 uppercase" />
+      {errors.maKhachHang && <span className="text-red-500 text-xs">{String(errors.maKhachHang.message)}</span>}
     </div>
-    <div><label className="block text-sm font-medium mb-1">Địa chỉ</label><input {...register("diaChi")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
-    <div><label className="block text-sm font-medium mb-1">Ghi chú</label><textarea {...register("ghiChu")} rows={2} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 resize-none"></textarea></div>
-  
+    <div>
+      <label className="block text-sm font-medium mb-1">Tên khách hàng (đầy đủ) *</label>
+      <input {...register("tenKhachHang")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      {errors.tenKhachHang && <span className="text-red-500 text-xs">{String(errors.tenKhachHang.message)}</span>}
+    </div>
+    <div className="grid grid-cols-2 gap-4">
+      <div>
+        <label className="block text-sm font-medium mb-1">Mã số thuế</label>
+        <input {...register("maSoThue")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">Liên hệ</label>
+        <input {...register("email")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" placeholder="Số điện thoại hoặc Email" />
+      </div>
+    </div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Địa chỉ đăng ký kinh doanh</label>
+      <input {...register("diaChiDangKyKinhDoanh")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+    </div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Địa chỉ giao hàng chính</label>
+      <input {...register("diaChiGiaoHangChinh")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+    </div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Số hợp đồng kinh tế</label>
+      <input {...register("soHopDongKinhTe")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
+    </div>
+
+    <hr className="my-4" />
+    <h4 className="font-medium text-slate-800">Thông tin xuất hóa đơn</h4>
+    <div><label className="block text-sm font-medium mb-1">Tên xuất hóa đơn</label><input {...register("tenXuatHoaDon")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+    <div><label className="block text-sm font-medium mb-1">Địa chỉ xuất hóa đơn</label><input {...register("diaChiXuatHoaDon")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+    <div><label className="block text-sm font-medium mb-1">Email nhận hóa đơn</label><input {...register("emailHoaDon")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+
           </form>
         </div>
 
@@ -113,4 +147,3 @@ export default function KhachHangFormModal({
     </FormModal>
   );
 }
-

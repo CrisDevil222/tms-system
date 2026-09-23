@@ -133,7 +133,15 @@ model TaiXe {
   soGPLX         String?
   hangGPLX       String?
   ngayHetHanGPLX DateTime?
-  diaChi         String?
+
+    soHopDongLaoDong    String?
+    ngayHetHanHopDong   DateTime?
+    soBaoHiemXaHoi      String?
+  diaChi           String?
+
+    diaChiDangKyKinhDoanh String?
+    diaChiGiaoHangChinh   String?
+    soHopDongKinhTe       String?
   trangThai      String    @default("dang_lam_viec") // "dang_lam_viec" | "nghi_viec"
   ghiChu         String?
   createdAt      DateTime  @default(now())

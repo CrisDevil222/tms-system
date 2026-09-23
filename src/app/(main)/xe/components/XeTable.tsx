@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useMemo, useState } from "react";
@@ -25,13 +25,32 @@ export default function XeTable({ data, loading, onEdit, onRefresh }: { data: an
   };
 
   const columns = useMemo(() => [
-    columnHelper.accessor("id", {
-      header: "ID",
-      cell: (info) => info.getValue(),
+    columnHelper.accessor("loaiNhaXe", {
+      header: "Loại nhà xe",
+      cell: (info) => info.getValue() === "ngoai" ? "Ngoài" : "Nội bộ",
     }),
-    
+    columnHelper.accessor("loaiPhuongTien", {
+      header: "Loại phương tiện",
+      cell: (info) => {
+        const val = info.getValue();
+        if (val === "xe_dau_keo") return "Xe đầu kéo";
+        if (val === "xe_tai") return "Xe tải";
+        return "-";
+      },
+    }),
     columnHelper.accessor("bienSoXe", { header: "Biển số", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
-    columnHelper.accessor("loaiXe", { header: "Loại xe", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("soKhung", { header: "Số khung", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("soMay", { header: "Số máy", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("nhanHieu", { header: "Nhãn hiệu", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("thoiHanDangKiem", {
+      header: "Hạn đăng kiểm",
+      cell: (info) => {
+        const val = info.getValue() as string;
+        const canhBao = info.row.original.canhBaoDangKiem;
+        if (!val) return "-";
+        return <span className={clsx(canhBao && "text-red-600 font-bold")}>{format(new Date(val), "dd/MM/yyyy")}</span>;
+      }
+    }),
     columnHelper.accessor("trongTai", { header: "Trọng tải", cell: (info) => info.getValue() ? `${info.getValue()} tấn` : "-" }),
     columnHelper.accessor("namSanXuat", { header: "Năm SX", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("trangThai", {
@@ -83,15 +102,13 @@ export default function XeTable({ data, loading, onEdit, onRefresh }: { data: an
         );
       },
     }),
-  ], [openDropdownId, onEdit]); // stable columns reference
+  ], [openDropdownId, onEdit]);
 
   return (
     <DataTable 
       columns={columns as any} 
       data={data} 
       loading={loading} 
-      emptyMessage="Không tìm thấy dữ liệu" 
     />
   );
 }
-

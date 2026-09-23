@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useMemo, useState } from "react";
@@ -25,17 +25,12 @@ export default function TaiXeTable({ data, loading, onEdit, onRefresh }: { data:
   };
 
   const columns = useMemo(() => [
-    columnHelper.accessor("id", {
-      header: "ID",
-      cell: (info) => info.getValue(),
-    }),
-    
-    columnHelper.accessor("hoTen", { header: "Họ tên", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
-    columnHelper.accessor("soDienThoai", { header: "SĐT", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("hoTen", { header: "Họ tên đầy đủ", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
+    columnHelper.accessor("soCCCD", { header: "Số CCCD", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("soGPLX", { header: "Số GPLX", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("hangGPLX", { header: "Hạng", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("ngayHetHanGPLX", {
-      header: "Ngày hết hạn GPLX",
+      header: "Ngày HH GPLX",
       cell: (info) => {
         const val = info.getValue() as string;
         const canhBao = info.row.original.canhBaoGPLX;
@@ -43,6 +38,7 @@ export default function TaiXeTable({ data, loading, onEdit, onRefresh }: { data:
         return <span className={clsx(canhBao && "text-red-600 font-bold")}>{format(new Date(val), "dd/MM/yyyy")}</span>;
       }
     }),
+    columnHelper.accessor("soDienThoai", { header: "Số điện thoại", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("trangThai", {
       header: "Trạng thái",
       cell: (info) => {
@@ -54,6 +50,17 @@ export default function TaiXeTable({ data, loading, onEdit, onRefresh }: { data:
         return <StatusBadge status={status as any} label={label} />;
       }
     }),
+    columnHelper.accessor("soHopDongLaoDong", { header: "Số HĐLĐ", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("ngayHetHanHopDong", {
+      header: "Ngày HH HĐ",
+      cell: (info) => {
+        const val = info.getValue() as string;
+        const canhBao = info.row.original.canhBaoHopDong;
+        if (!val) return "-";
+        return <span className={clsx(canhBao && "text-red-600 font-bold")}>{format(new Date(val), "dd/MM/yyyy")}</span>;
+      }
+    }),
+    columnHelper.accessor("soBaoHiemXaHoi", { header: "Số BHXH", cell: (info) => info.getValue() || "-" }),
 
     columnHelper.display({
       id: "actions",
@@ -91,15 +98,13 @@ export default function TaiXeTable({ data, loading, onEdit, onRefresh }: { data:
         );
       },
     }),
-  ], [openDropdownId, onEdit]); // stable columns reference
+  ], [openDropdownId, onEdit]);
 
   return (
     <DataTable 
       columns={columns as any} 
       data={data} 
       loading={loading} 
-      emptyMessage="Không tìm thấy dữ liệu" 
     />
   );
 }
-
