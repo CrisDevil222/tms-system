@@ -1,13 +1,14 @@
-﻿"use client";
+"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
-import { AlertCircle, FileWarning } from "lucide-react";
+import { AlertCircle, FileWarning, Briefcase, FileCheck } from "lucide-react";
+import { format } from "date-fns";
 
 export default function QuanLyQuaHanPage() {
   const { can } = usePermissions();
-  const [data, setData] = useState<any>({ vatTuHetHang: [], taiXeQuaHan: [] });
+  const [data, setData] = useState<any>({ vatTuHetHang: [], taiXeQuaHan: [], hopDongQuaHan: [], dangKiemQuaHan: [] });
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
 
@@ -53,7 +54,7 @@ export default function QuanLyQuaHanPage() {
       <PageHeader 
         title="Quản lý quá hạn / Cảnh báo"
         breadcrumbs={[
-          { label: "Sửa chữa", href: "#" },
+          { label: "Điều hành", href: "#" },
           { label: "Quản lý quá hạn" }
         ]}
       />
@@ -62,14 +63,15 @@ export default function QuanLyQuaHanPage() {
         <div className="p-6 text-center text-gray-500">Đang tải dữ liệu...</div>
       ) : (
         <div className="p-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
+          
           {/* Cột 1: Vật tư hết hàng */}
           <div className="bg-white rounded-xl shadow-sm border border-red-100 overflow-hidden">
             <div className="bg-red-50 border-b border-red-100 p-4 flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-red-600" />
-              <h2 className="font-bold text-red-800">Vật tư hết hàng ({data.vatTuHetHang.length})</h2>
+              <h2 className="font-bold text-red-800">Vật tư hết hàng ({data.vatTuHetHang?.length || 0})</h2>
             </div>
-            <div className="p-4 overflow-auto max-h-[600px]">
-              {data.vatTuHetHang.length === 0 ? (
+            <div className="p-4 overflow-auto max-h-[400px]">
+              {!data.vatTuHetHang || data.vatTuHetHang.length === 0 ? (
                 <p className="text-gray-500 text-sm italic">Không có vật tư nào hết hàng.</p>
               ) : (
                 <table className="w-full text-sm text-left">
@@ -98,52 +100,118 @@ export default function QuanLyQuaHanPage() {
             </div>
           </div>
 
-          {/* Cột 2: GPLX sắp/đã hết hạn */}
-          <div className="bg-white rounded-xl shadow-sm border border-amber-100 overflow-hidden">
-            <div className="bg-amber-50 border-b border-amber-100 p-4 flex items-center gap-2">
-              <FileWarning className="w-5 h-5 text-amber-600" />
-              <h2 className="font-bold text-amber-800">GPLX sắp hoặc đã hết hạn ({data.taiXeQuaHan.length})</h2>
+          {/* Cột 2: GPLX */}
+          <div className="bg-white rounded-xl shadow-sm border border-orange-100 overflow-hidden">
+            <div className="bg-orange-50 border-b border-orange-100 p-4 flex items-center gap-2">
+              <FileWarning className="w-5 h-5 text-orange-600" />
+              <h2 className="font-bold text-orange-800">GPLX sắp hết hạn ({data.taiXeQuaHan?.length || 0})</h2>
             </div>
-            <div className="p-4 overflow-auto max-h-[600px]">
-              {data.taiXeQuaHan.length === 0 ? (
-                <p className="text-gray-500 text-sm italic">Không có GPLX nào cảnh báo.</p>
+            <div className="p-4 overflow-auto max-h-[400px]">
+              {!data.taiXeQuaHan || data.taiXeQuaHan.length === 0 ? (
+                <p className="text-gray-500 text-sm italic">Không có GPLX nào sắp hết hạn.</p>
               ) : (
                 <table className="w-full text-sm text-left">
                   <thead className="text-xs text-gray-700 bg-gray-50">
                     <tr>
-                      <th className="px-4 py-2 rounded-l-lg">Tài xế</th>
-                      <th className="px-4 py-2">Số GPLX</th>
-                      <th className="px-4 py-2">Hạng</th>
-                      <th className="px-4 py-2 text-right">Ngày hết hạn</th>
+                      <th className="px-4 py-2 rounded-l-lg">Họ tên</th>
+                      <th className="px-4 py-2">SĐT</th>
+                      <th className="px-4 py-2">Ngày hết hạn</th>
                       <th className="px-4 py-2 rounded-r-lg"></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.taiXeQuaHan.map((item: any) => {
-                      const isExpired = new Date(item.ngayHetHanGPLX) < new Date();
-                      return (
-                        <tr key={item.id} className="border-b last:border-0 hover:bg-gray-50">
-                          <td className="px-4 py-3 font-medium">{item.hoTen}</td>
-                          <td className="px-4 py-3">{item.soGPLX}</td>
-                          <td className="px-4 py-3">{item.hangGPLX}</td>
-                          <td className={`px-4 py-3 text-right font-medium ${isExpired ? 'text-red-600' : 'text-amber-600'}`}>
-                            {item.ngayHetHanGPLX ? new Date(item.ngayHetHanGPLX).toLocaleDateString('vi-VN') : "-"}
-                            {isExpired && <span className="ml-2 text-[10px] bg-red-100 text-red-700 px-1 py-0.5 rounded">Đã HH</span>}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <Link href={`/tai-xe?search=${item.hoTen}`} className="text-primary-600 hover:underline text-xs">Xử lý &rarr;</Link>
-                          </td>
-                        </tr>
-                      )
-                    })}
+                    {data.taiXeQuaHan.map((item: any) => (
+                      <tr key={item.id} className="border-b last:border-0 hover:bg-gray-50">
+                        <td className="px-4 py-3 font-medium">{item.hoTen}</td>
+                        <td className="px-4 py-3">{item.soDienThoai}</td>
+                        <td className="px-4 py-3 text-orange-600 font-bold">{format(new Date(item.ngayHetHanGPLX), "dd/MM/yyyy")}</td>
+                        <td className="px-4 py-3 text-right">
+                          <Link href={`/tai-xe?search=${item.hoTen}`} className="text-primary-600 hover:underline text-xs">Xử lý &rarr;</Link>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               )}
             </div>
           </div>
+
+          {/* Cột 3: Hợp đồng lao động */}
+          <div className="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden">
+            <div className="bg-blue-50 border-b border-blue-100 p-4 flex items-center gap-2">
+              <Briefcase className="w-5 h-5 text-blue-600" />
+              <h2 className="font-bold text-blue-800">Hợp đồng LĐ sắp hết hạn ({data.hopDongQuaHan?.length || 0})</h2>
+            </div>
+            <div className="p-4 overflow-auto max-h-[400px]">
+              {!data.hopDongQuaHan || data.hopDongQuaHan.length === 0 ? (
+                <p className="text-gray-500 text-sm italic">Không có Hợp đồng nào sắp hết hạn.</p>
+              ) : (
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-gray-700 bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-2 rounded-l-lg">Họ tên</th>
+                      <th className="px-4 py-2">SĐT</th>
+                      <th className="px-4 py-2">Ngày hết hạn</th>
+                      <th className="px-4 py-2 rounded-r-lg"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.hopDongQuaHan.map((item: any) => (
+                      <tr key={item.id} className="border-b last:border-0 hover:bg-gray-50">
+                        <td className="px-4 py-3 font-medium">{item.hoTen}</td>
+                        <td className="px-4 py-3">{item.soDienThoai}</td>
+                        <td className="px-4 py-3 text-blue-600 font-bold">{format(new Date(item.ngayHetHanHopDong), "dd/MM/yyyy")}</td>
+                        <td className="px-4 py-3 text-right">
+                          <Link href={`/tai-xe?search=${item.hoTen}`} className="text-primary-600 hover:underline text-xs">Xử lý &rarr;</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+
+          {/* Cột 4: Đăng kiểm */}
+          <div className="bg-white rounded-xl shadow-sm border border-purple-100 overflow-hidden">
+            <div className="bg-purple-50 border-b border-purple-100 p-4 flex items-center gap-2">
+              <FileCheck className="w-5 h-5 text-purple-600" />
+              <h2 className="font-bold text-purple-800">Đăng kiểm sắp hết hạn ({data.dangKiemQuaHan?.length || 0})</h2>
+            </div>
+            <div className="p-4 overflow-auto max-h-[400px]">
+              {!data.dangKiemQuaHan || data.dangKiemQuaHan.length === 0 ? (
+                <p className="text-gray-500 text-sm italic">Không có Đăng kiểm nào sắp hết hạn.</p>
+              ) : (
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-gray-700 bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-2 rounded-l-lg">Loại</th>
+                      <th className="px-4 py-2">Biển số</th>
+                      <th className="px-4 py-2">Ngày hết hạn</th>
+                      <th className="px-4 py-2 rounded-r-lg"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.dangKiemQuaHan.map((item: any) => (
+                      <tr key={item.loai + '-' + item.id} className="border-b last:border-0 hover:bg-gray-50">
+                        <td className="px-4 py-3 font-medium">
+                           <span className={`px-2 py-0.5 rounded text-xs font-semibold ${item.loai === 'Xe' ? 'bg-indigo-100 text-indigo-700' : 'bg-pink-100 text-pink-700'}`}>{item.loai}</span>
+                        </td>
+                        <td className="px-4 py-3 font-bold">{item.bienSoXe || item.bienSoRoMooc}</td>
+                        <td className="px-4 py-3 text-purple-600 font-bold">{format(new Date(item.thoiHanDangKiem), "dd/MM/yyyy")}</td>
+                        <td className="px-4 py-3 text-right">
+                          <Link href={item.loai === 'Xe' ? `/xe?search=${item.bienSoXe}` : `/ro-mooc?search=${item.bienSoRoMooc}`} className="text-primary-600 hover:underline text-xs">Xử lý &rarr;</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+
         </div>
       )}
     </div>
   );
 }
-

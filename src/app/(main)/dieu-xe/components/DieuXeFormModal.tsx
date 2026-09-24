@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
-import { Save, Loader2 } from "lucide-react";
+import { Save, Loader2, Info } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
 import Combobox from "@/components/ui/Combobox";
 
@@ -15,6 +15,7 @@ export default function DieuXeFormModal({
   const [laiXeId, setLaiXeId] = useState<number | null>(null);
   const [laiXeName, setLaiXeName] = useState<string>("");
   const [romoocId, setRomoocId] = useState<number | null>(null);
+  const [autoFilled, setAutoFilled] = useState(false);
 
   useEffect(() => {
     if (initialData) {
@@ -22,17 +23,72 @@ export default function DieuXeFormModal({
       setLaiXeId(initialData.laiXeId || null);
       setLaiXeName(initialData.laiXeName || "");
       setRomoocId(initialData.romoocId || null);
+      setAutoFilled(false);
     }
   }, [initialData, isOpen]);
+
+  // Handler khi chọn xe -> Tự động điền Tài xế & Rơ moóc
+  const handleSelectXe = async (val: string | null, item: any) => {
+    setXeId(val ? parseInt(val) : null);
+    if (!val) return;
+    
+    try {
+      const res = await fetch(`/api/ghep-xe-tai-xe`);
+      const json = await res.json();
+      if (json.data) {
+        const match = json.data.find((g: any) => g.xeId === parseInt(val));
+        if (match) {
+           let filled = false;
+           if (!laiXeId && match.taiXeId) {
+             setLaiXeId(match.taiXeId);
+             setLaiXeName(match.taiXe?.hoTen || "");
+             filled = true;
+           }
+           if (!romoocId && match.romoocId) {
+             setRomoocId(match.romoocId);
+             filled = true;
+           }
+           if (filled) setAutoFilled(true);
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // Handler khi chọn tài xế -> Tự động điền Xe & Rơ moóc
+  const handleSelectTaiXe = async (val: string | null, item: any) => {
+    setLaiXeId(val ? parseInt(val) : null);
+    setLaiXeName(item ? item.hoTen : "");
+    if (!val) return;
+    
+    try {
+      const res = await fetch(`/api/ghep-xe-tai-xe`);
+      const json = await res.json();
+      if (json.data) {
+        const match = json.data.find((g: any) => g.taiXeId === parseInt(val));
+        if (match) {
+           let filled = false;
+           if (!xeId && match.xeId) {
+             setXeId(match.xeId);
+             filled = true;
+           }
+           if (!romoocId && match.romoocId) {
+             setRomoocId(match.romoocId);
+             filled = true;
+           }
+           if (filled) setAutoFilled(true);
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   if (!isOpen || !initialData) return null;
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!xeId || !laiXeId) {
-      alert("Vui lòng chọn ít nhất Xe và Tài xế!");
-      return;
-    }
     
     setIsSubmitting(true);
     try {
@@ -44,15 +100,14 @@ export default function DieuXeFormModal({
           laiXeId,
           laiXeName,
           romoocId,
-          trangThai: "da_gan_xe",
-          ghiChu: "Đã gán xe qua Điều xe"
+          trangThai: (xeId || laiXeId || romoocId) ? "da_gan_xe" : "chua_gan_xe",
+          ghiChu: "Đã cập nhật gán xe qua Điều xe"
         })
       });
       
       if (res.ok) {
         onSuccess();
         onClose();
-        // Here normally we could use toast, using alert as fallback
       } else {
         const err = await res.json();
         alert(err.error || "Có lỗi xảy ra");
@@ -68,16 +123,23 @@ export default function DieuXeFormModal({
     <FormModal 
       isOpen={isOpen} 
       onClose={onClose} 
-      title={`Gán xe cho Lô hàng: ${initialData.maLo}`}
+      title={initialData.trangThai !== "chua_gan_xe" ? `Sửa gán xe cho Lô hàng: ${initialData.maLo}` : `Gán xe cho Lô hàng: ${initialData.maLo}`}
     >
         <div className="p-6">
           <form id="dieu-xe-form" onSubmit={onSubmit} className="space-y-4 relative z-[60]">
             
+            {autoFilled && (
+              <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-700 rounded-lg text-sm mb-2">
+                <Info className="w-4 h-4" />
+                Đã tự động điền theo ghép mặc định - có thể đổi lại nếu cần
+              </div>
+            )}
+
             <div className="relative z-[65]">
-              <label className="block text-sm font-medium mb-1">Xe *</label>
+              <label className="block text-sm font-medium mb-1">Xe</label>
               <Combobox 
                 value={xeId?.toString() || ""}
-                onChange={(val) => setXeId(val ? parseInt(val) : null)}
+                onChange={handleSelectXe}
                 onSearch={async (term) => {
                   const res = await fetch(`/api/xe?search=${term}`);
                   const json = await res.json();
@@ -90,19 +152,16 @@ export default function DieuXeFormModal({
             </div>
             
             <div className="relative z-[64]">
-              <label className="block text-sm font-medium mb-1">Tài xế *</label>
+              <label className="block text-sm font-medium mb-1">Tài xế</label>
               <Combobox 
                 value={laiXeId?.toString() || ""}
-                onChange={(val, item) => {
-                  setLaiXeId(val ? parseInt(val) : null);
-                  setLaiXeName(item ? item.hoTen : "");
-                }}
+                onChange={handleSelectTaiXe}
                 onSearch={async (term) => {
                   const res = await fetch(`/api/tai-xe?search=${term}`);
                   const json = await res.json();
                   return json.data || [];
                 }}
-                renderItem={(item) => `${item.hoTen} (${item.soDienThoai || 'No phone'})`}
+                renderItem={(item) => `${item.hoTen} - ${item.soDienThoai}`}
                 keyExtractor={(item) => item.id.toString()}
                 placeholder="Tìm tài xế..."
               />
@@ -120,16 +179,26 @@ export default function DieuXeFormModal({
                 }}
                 renderItem={(item) => `${item.bienSoRoMooc} (${item.loaiRoMooc || 'Chưa rõ'})`}
                 keyExtractor={(item) => item.id.toString()}
-                placeholder="Tìm rơ-mooc..."
+                placeholder="Tìm biển số Rơ-mooc..."
               />
             </div>
-  
           </form>
         </div>
 
-        <div className="px-6 py-4 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl z-[50] sticky bottom-0 z-10">
-          <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium transition bg-white">Hủy</button>
-          <button type="submit" form="dieu-xe-form" disabled={isSubmitting} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white rounded-lg flex items-center font-medium shadow-sm transition">
+        <div className="px-6 py-4 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl relative z-[50]">
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium transition bg-white"
+          >
+            Hủy
+          </button>
+          <button 
+            type="submit" 
+            form="dieu-xe-form"
+            disabled={isSubmitting}
+            className="px-6 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white rounded-lg flex items-center font-medium shadow-sm transition"
+          >
             {isSubmitting ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Save className="w-5 h-5 mr-2" />}
             {isSubmitting ? "Đang lưu..." : "Xác nhận gán"}
           </button>
@@ -137,4 +206,3 @@ export default function DieuXeFormModal({
     </FormModal>
   );
 }
-

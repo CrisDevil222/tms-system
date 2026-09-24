@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePermissions } from "@/hooks/usePermissions";
-import { Package, Truck, UserCircle, Route, Box, CheckCircle2, AlertCircle, FileText, Loader2, ArrowRight } from "lucide-react";
+import { Package, Truck, UserCircle, Route, Box, CheckCircle2, AlertCircle, FileText, Loader2, ArrowRight, BellRing } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { format } from "date-fns";
 
 export default function Home() {
   const currentYear = new Date().getFullYear();
@@ -12,6 +13,13 @@ export default function Home() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { can } = usePermissions();
+
+  const [alerts, setAlerts] = useState<any[]>([]);
+  const [totalAlerts, setTotalAlerts] = useState(0);
+  const [loadingAlerts, setLoadingAlerts] = useState(true);
+
+  // Check if user has any permissions to view alerts
+  const canViewAlerts = can("tai_xe", "xem") || can("xe", "xem") || can("ro_mooc", "xem") || can("vat_tu_phu_tung", "xem");
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -27,10 +35,56 @@ export default function Home() {
       }
     };
     
-    // Add 500ms delay for simulation/debounce check
     const timer = setTimeout(loadDashboard, 500);
     return () => clearTimeout(timer);
   }, [year]);
+
+  useEffect(() => {
+    if (!canViewAlerts) {
+      setLoadingAlerts(false);
+      return;
+    }
+    const loadAlerts = async () => {
+      setLoadingAlerts(true);
+      try {
+        const res = await fetch('/api/quan-ly-qua-han');
+        if (res.status === 403) return;
+        const json = await res.json();
+        if (json.data) {
+          const { vatTuHetHang, taiXeQuaHan, hopDongQuaHan, dangKiemQuaHan } = json.data;
+          let allAlerts: any[] = [];
+          
+          if (vatTuHetHang) {
+            allAlerts = [...allAlerts, ...vatTuHetHang.map((x:any) => ({ type: 'Vật tư', title: x.tenVatTu, desc: `Tồn kho: ${x.soLuongTon}`, date: null, time: 0 }))];
+          }
+          if (taiXeQuaHan) {
+            allAlerts = [...allAlerts, ...taiXeQuaHan.map((x:any) => ({ type: 'GPLX', title: x.hoTen, desc: 'Hết hạn GPLX', date: x.ngayHetHanGPLX, time: new Date(x.ngayHetHanGPLX).getTime() }))];
+          }
+          if (hopDongQuaHan) {
+            allAlerts = [...allAlerts, ...hopDongQuaHan.map((x:any) => ({ type: 'Hợp đồng', title: x.hoTen, desc: 'Hết hạn Hợp đồng', date: x.ngayHetHanHopDong, time: new Date(x.ngayHetHanHopDong).getTime() }))];
+          }
+          if (dangKiemQuaHan) {
+            allAlerts = [...allAlerts, ...dangKiemQuaHan.map((x:any) => ({ type: `Đăng kiểm ${x.loai}`, title: (x.bienSoXe || x.bienSoRoMooc), desc: 'Hết hạn đăng kiểm', date: x.thoiHanDangKiem, time: new Date(x.thoiHanDangKiem).getTime() }))];
+          }
+          
+          setTotalAlerts(allAlerts.length);
+          // Sort by time (0 time = vat tu put first or last, let's put it last or filter by date)
+          allAlerts.sort((a, b) => {
+            if (!a.time) return -1; // vat tu
+            if (!b.time) return 1;
+            return a.time - b.time;
+          });
+          
+          setAlerts(allAlerts.slice(0, 5));
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoadingAlerts(false);
+      }
+    };
+    loadAlerts();
+  }, [canViewAlerts]);
 
   const years = Array.from({ length: 5 }).map((_, i) => currentYear - i);
 
@@ -113,45 +167,92 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Top KH */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
-          <h2 className="text-lg font-bold text-slate-800 mb-6">Top 5 Khách hàng ({year})</h2>
-          
-          <div className="flex-1">
-            {loading ? (
-              <div className="space-y-4">
-                {[1,2,3,4,5].map(i => (
-                  <div key={i} className="flex justify-between items-center">
-                    <div className="w-32 h-5 bg-slate-100 animate-pulse rounded"></div>
-                    <div className="w-10 h-5 bg-slate-100 animate-pulse rounded"></div>
+        <div className="space-y-8 flex flex-col">
+            {/* Top KH */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col">
+              <h2 className="text-lg font-bold text-slate-800 mb-6">Top 5 Khách hàng ({year})</h2>
+              
+              <div className="flex-1">
+                {loading ? (
+                  <div className="space-y-4">
+                    {[1,2,3,4,5].map(i => (
+                      <div key={i} className="flex justify-between items-center">
+                        <div className="w-32 h-5 bg-slate-100 animate-pulse rounded"></div>
+                        <div className="w-10 h-5 bg-slate-100 animate-pulse rounded"></div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : data?.top5KhachHang?.length > 0 ? (
+                  <ul className="space-y-4">
+                    {data.top5KhachHang.map((kh: any, idx: number) => (
+                      <li key={idx} className="flex justify-between items-center group">
+                        <div className="flex items-center gap-3">
+                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-slate-800">{kh.tenKhachHang || kh.maKhachHang}</div>
+                            <div className="text-xs text-slate-500">{kh.maKhachHang}</div>
+                          </div>
+                        </div>
+                        <div className="font-bold text-primary-600 bg-primary-50 px-3 py-1 rounded-full text-sm">
+                          {kh.count} lô
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-slate-400 text-sm">
+                    Không có dữ liệu
+                  </div>
+                )}
               </div>
-            ) : data?.top5KhachHang?.length > 0 ? (
-              <ul className="space-y-4">
-                {data.top5KhachHang.map((kh: any, idx: number) => (
-                  <li key={idx} className="flex justify-between items-center group">
-                    <div className="flex items-center gap-3">
-                      <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">
-                        {idx + 1}
-                      </div>
-                      <div>
-                        <div className="font-semibold text-slate-800">{kh.tenKhachHang || kh.maKhachHang}</div>
-                        <div className="text-xs text-slate-500">{kh.maKhachHang}</div>
-                      </div>
+            </div>
+
+            {/* Alert Widget */}
+            {canViewAlerts && (
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-red-100 flex flex-col flex-1 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-5">
+                  <BellRing className="w-24 h-24 text-red-600" />
+                </div>
+                <div className="flex justify-between items-center mb-6 relative z-10">
+                  <h2 className="text-lg font-bold text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5" />
+                    Cảnh báo cần xử lý ({totalAlerts})
+                  </h2>
+                </div>
+                
+                <div className="flex-1 relative z-10">
+                  {loadingAlerts ? (
+                    <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin text-red-400" /></div>
+                  ) : alerts.length > 0 ? (
+                    <ul className="space-y-3">
+                      {alerts.map((al, idx) => (
+                        <li key={idx} className="flex justify-between items-center border-b border-red-50 pb-2 last:border-0">
+                           <div>
+                              <div className="font-semibold text-slate-800 text-sm">{al.title} <span className="text-xs font-normal text-slate-500 ml-1">({al.type})</span></div>
+                              <div className="text-xs text-red-600">{al.desc}</div>
+                           </div>
+                           <div className="text-xs font-bold text-slate-700">
+                              {al.date ? format(new Date(al.date), 'dd/MM/yyyy') : '--'}
+                           </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-slate-400 text-sm italic py-4">
+                      Không có cảnh báo nào cần xử lý
                     </div>
-                    <div className="font-bold text-primary-600 bg-primary-50 px-3 py-1 rounded-full text-sm">
-                      {kh.count} lô
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="h-full flex items-center justify-center text-slate-400 text-sm">
-                Không có dữ liệu
+                  )}
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-red-50 relative z-10 text-center">
+                   <Link href="/quan-ly-qua-han" className="text-sm font-semibold text-red-600 hover:text-red-700">
+                     Xem tất cả &rarr;
+                   </Link>
+                </div>
               </div>
             )}
-          </div>
         </div>
       </div>
 
@@ -172,4 +273,3 @@ export default function Home() {
     </div>
   );
 }
-

@@ -1,12 +1,13 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import DataTable from "@/components/ui/DataTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
 import { createColumnHelper } from "@tanstack/react-table";
-import { Search, Loader2, Truck } from "lucide-react";
+import { Search, Loader2, Truck, Filter } from "lucide-react";
 import { format } from "date-fns";
+import clsx from "clsx";
 
 const columnHelper = createColumnHelper<any>();
 
@@ -14,13 +15,14 @@ export default function DieuXePage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [ganXeFilter, setGanXeFilter] = useState("chua_gan_xe");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState<any>(null);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/lo-hang?trangThai=chua_gan_xe&search=${search}`);
+      const res = await fetch(`/api/lo-hang?ganXeFilter=${ganXeFilter}&search=${search}`);
       const json = await res.json();
       if (json.data) setData(json.data);
     } catch (error) {
@@ -35,27 +37,38 @@ export default function DieuXePage() {
       loadData();
     }, 500);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, ganXeFilter]);
 
   const columns = [
     columnHelper.accessor("maLo", { header: "Mã lô", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
     columnHelper.accessor("tenKhachHang", { header: "Khách hàng", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("ngayKeoVe", { header: "Ngày kéo về", cell: (info) => info.getValue() ? format(new Date(info.getValue()), "dd/MM/yyyy") : "-" }),
     columnHelper.accessor("loaiCont", { header: "Loại Cont", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("baiNang", { header: "Bãi nâng", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("diemDongTraHang", { header: "Điểm đóng trả", cell: (info) => info.getValue() || "-" }),
+    // Additional columns when viewing assigned
+    ...(ganXeFilter !== "chua_gan_xe" ? [
+      columnHelper.accessor("xe.bienSoXe", { header: "Xe", cell: (info) => info.row.original.xe?.bienSoXe || "-" }),
+      columnHelper.accessor("romooc.bienSoRoMooc", { header: "Rơ-mooc", cell: (info) => info.row.original.romooc?.bienSoRoMooc || "-" }),
+      columnHelper.accessor("laiXeName", { header: "Tài xế", cell: (info) => info.getValue() || "-" }),
+    ] : []),
     columnHelper.display({
       id: "actions",
       header: "Thao tác",
-      cell: (info) => (
-        <button 
-          onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }}
-          className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm flex items-center transition"
-        >
-          <Truck className="w-4 h-4 mr-1" />
-          Gán xe
-        </button>
-      )
+      cell: (info) => {
+        const isAssigned = info.row.original.trangThai !== "chua_gan_xe";
+        return (
+          <button 
+            onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }}
+            className={clsx(
+              "px-3 py-1 text-white rounded text-sm flex items-center transition",
+              isAssigned ? "bg-amber-500 hover:bg-amber-600" : "bg-blue-600 hover:bg-blue-700"
+            )}
+          >
+            <Truck className="w-4 h-4 mr-1" />
+            {isAssigned ? "Sửa gán xe" : "Gán xe"}
+          </button>
+        )
+      }
     }),
   ];
 
@@ -75,13 +88,29 @@ export default function DieuXePage() {
             <Truck className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-gray-500 font-medium">Số lô hàng chưa gán xe</div>
+            <div className="text-sm text-gray-500 font-medium">Số lô hàng hiển thị</div>
             <div className="text-2xl font-bold text-gray-900">{data.length}</div>
           </div>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div className="flex gap-4 items-center">
+              <div className="flex items-center text-gray-600 gap-2">
+                 <Filter className="w-4 h-4" />
+                 <span className="text-sm font-medium">Lọc:</span>
+              </div>
+              <select 
+                value={ganXeFilter} 
+                onChange={e => setGanXeFilter(e.target.value)}
+                className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none text-sm bg-white"
+              >
+                <option value="chua_gan_xe">Chưa gán xe</option>
+                <option value="da_gan_xe">Đã gán xe</option>
+                <option value="tat_ca">Tất cả</option>
+              </select>
+            </div>
+            
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input 
@@ -100,19 +129,20 @@ export default function DieuXePage() {
                 <Loader2 className="w-8 h-8 animate-spin" />
               </div>
             ) : (
-              <DataTable columns={columns} data={data} />
+              <DataTable columns={columns as any} data={data} />
             )}
           </div>
         </div>
       </div>
 
-      <DieuXeFormModal 
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        initialData={editingData}
-        onSuccess={loadData}
-      />
+      {isModalOpen && (
+        <DieuXeFormModal 
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          initialData={editingData}
+          onSuccess={loadData}
+        />
+      )}
     </div>
   );
 }
-

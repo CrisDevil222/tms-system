@@ -20,7 +20,16 @@ export async function GET(req: NextRequest) {
     // Build where clause
     let whereClause: any = { deletedAt: null };
     
+    
+    const ganXeFilter = searchParams.get("ganXeFilter");
+    if (ganXeFilter === "chua_gan_xe") {
+      whereClause.trangThai = "chua_gan_xe";
+    } else if (ganXeFilter === "da_gan_xe") {
+      whereClause.trangThai = { notIn: ["chua_gan_xe", "hoan_tat", "huy"] };
+    }
+    
     if (trangThai) whereClause.trangThai = trangThai;
+  
     if (trangThaiNot) whereClause.trangThai = { not: trangThaiNot };
     if (maKhachHang) whereClause.maKhachHang = maKhachHang;
     

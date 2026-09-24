@@ -15,6 +15,7 @@ const MENU_DATA = [
     items: [
       { name: "Lô hàng", href: "/lo-hang", icon: Package, maChucNang: "lo_hang" },
       { name: "Điều xe", href: "/dieu-xe", icon: Route, maChucNang: "dieu_xe" },
+      { name: "Ghép Xe - Tài xế", href: "/ghep-xe-tai-xe", icon: Route, maChucNang: "dieu_xe" },
       { name: "Quản lý CONT", href: "/quan-ly-cont", icon: Box, maChucNang: "quan_ly_cont" },
     ]
   },

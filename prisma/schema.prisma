@@ -102,7 +102,15 @@ model Xe {
   loaiXe     String?
   trongTai   Float?
   namSanXuat Int?
-  trangThai  String    @default("hoat_dong") // "hoat_dong" | "sua_chua" | "ngung_hoat_dong"
+  trangThai  String    @default("hoat_dong")
+
+  loaiPhuongTien    String?
+  soKhung           String?
+  soMay             String?
+  nhanHieu          String?
+  thoiHanDangKiem   DateTime?
+  loaiNhaXe         String    @default("noi_bo")
+ // "hoat_dong" | "sua_chua" | "ngung_hoat_dong"
   ghiChu     String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -110,6 +118,7 @@ model Xe {
     dauCapXe   DauCapXe[]
   xuatKho    XuatKho[]
   thaySuaChua ThaySuaChua[]
+  ghepXeTaiXe GhepXeTaiXe?
 }
 
 model RoMooc {
@@ -118,11 +127,18 @@ model RoMooc {
   loaiRoMooc   String?
   trongTai     Float?
   trangThai    String    @default("hoat_dong")
+
+  loaiPhuongTien    String?
+  soKhung           String?
+  nhanHieu          String?
+  thoiHanDangKiem   DateTime?
+
   ghiChu       String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
   thaySuaChua  ThaySuaChua[]
+  ghepXeTaiXe GhepXeTaiXe[]
 }
 
 model TaiXe {
@@ -150,6 +166,7 @@ model TaiXe {
   tamUng         TamUng[]
   thuChiLaiXe    ThuChiLaiXe[]
   luongLaiXe     LuongLaiXe[]
+  ghepXeTaiXe GhepXeTaiXe[]
 }
 
 model KhachHang {
@@ -459,4 +476,18 @@ model LuongLaiXe {
   updatedAt       DateTime  @updatedAt
 
   @@unique([taiXeId, thangLuong])
+}
+
+
+model GhepXeTaiXe {
+  id          Int       @id @default(autoincrement())
+  xeId        Int       @unique
+  xe          Xe        @relation(fields: [xeId], references: [id])
+  romoocId    Int?
+  romooc      RoMooc?   @relation(fields: [romoocId], references: [id])
+  taiXeId     Int?
+  taiXe       TaiXe?    @relation(fields: [taiXeId], references: [id])
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
