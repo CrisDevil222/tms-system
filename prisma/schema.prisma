@@ -179,6 +179,10 @@ model KhachHang {
   maSoThue         String?
   tenXuatHoaDon    String?
   diaChiXuatHoaDon String?
+  diaChiGiaoHangChinh String?
+  soHopDongKinhTe  String?
+  ngayKyHopDongKinhTe DateTime?
+  ngayHetHanHopDongKinhTe DateTime?
   emailHoaDon      String?
   ghiChu           String?
   createdAt        DateTime  @default(now())

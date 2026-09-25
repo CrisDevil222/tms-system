@@ -8,7 +8,7 @@ import { format } from "date-fns";
 
 export default function QuanLyQuaHanPage() {
   const { can } = usePermissions();
-  const [data, setData] = useState<any>({ vatTuHetHang: [], taiXeQuaHan: [], hopDongQuaHan: [], dangKiemQuaHan: [] });
+  const [data, setData] = useState<any>({ vatTuHetHang: [], taiXeQuaHan: [], hopDongQuaHan: [], dangKiemQuaHan: [], hopDongKinhTeKhachHangQuaHan: [] });
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
 
