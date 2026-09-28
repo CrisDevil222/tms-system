@@ -153,7 +153,7 @@ export default function Sidebar() {
                     key={item.name}
                     href={item.href}
                     className={clsx(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors",
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors uppercase",
                       isActive 
                         ? "bg-primary-600 text-white" 
                         : "text-sidebar-muted hover:bg-sidebar-hover hover:text-white"
@@ -196,7 +196,7 @@ export default function Sidebar() {
                           key={item.name}
                           href={item.href}
                           className={clsx(
-                            "flex items-center gap-3 px-3 py-2 rounded-md font-medium text-sm transition-colors relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-1 before:rounded-full before:bg-sidebar-muted",
+                            "flex items-center gap-3 px-3 py-2 rounded-md font-medium text-sm transition-colors relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-1 before:rounded-full before:bg-sidebar-muted uppercase",
                             isActive 
                               ? "bg-primary-600/10 text-primary-400 before:bg-primary-500" 
                               : "text-sidebar-muted hover:text-white hover:bg-sidebar-hover before:opacity-0 hover:before:opacity-100"
