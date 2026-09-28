@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 interface BreadcrumbItem {
@@ -16,10 +16,10 @@ export default function PageHeader({ title, breadcrumbs, children }: PageHeaderP
   return (
     <div className="bg-white border-b px-6 py-4 flex items-center justify-between shadow-sm sticky top-0 z-20">
       <div>
-        <h1 className="text-2xl font-bold text-gray-800 tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-bold text-gray-800 tracking-tight uppercase">{title}</h1>
         
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav className="flex items-center text-sm text-gray-500 mt-1">
+          <nav className="flex items-center text-sm text-gray-500 mt-1 uppercase">
             {breadcrumbs.map((item, index) => (
               <div key={index} className="flex items-center">
                 {index > 0 && <ChevronRight className="w-4 h-4 mx-1 text-gray-400" />}
@@ -44,3 +44,4 @@ export default function PageHeader({ title, breadcrumbs, children }: PageHeaderP
     </div>
   );
 }
+
