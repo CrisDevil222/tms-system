@@ -93,13 +93,13 @@ export default function KhachHangPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Quáº£n lÃ½ KhÃ¡ch HÃ ng">
+      <PageHeader title="Quản lý Khách Hàng">
         <div className="flex items-center gap-4">
           <div className="relative w-64">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input 
               type="text" 
-              placeholder="TÃ¬m kiáº¿m..." 
+              placeholder="Tìm kiếm..." 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
@@ -110,7 +110,7 @@ export default function KhachHangPage() {
               onClick={() => { setEditingData(null); setIsModalOpen(true); }}
               className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
             >
-              <Plus className="w-4 h-4" /> ThÃªm má»›i
+              <Plus className="w-4 h-4" /> Thêm mới
             </button>
           )}
         </div>
