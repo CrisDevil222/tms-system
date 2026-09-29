@@ -13,6 +13,7 @@ interface DataTableProps<TData> {
   data: TData[];
   loading?: boolean;
   emptyMessage?: string;
+  onRowDoubleClick?: (row: TData) => void;
 }
 
 export default function DataTable<TData>({
@@ -20,6 +21,7 @@ export default function DataTable<TData>({
   data,
   loading = false,
   emptyMessage = "Không có dữ liệu",
+  onRowDoubleClick,
 }: DataTableProps<TData>) {
   
   const table = useReactTable({
@@ -68,7 +70,11 @@ export default function DataTable<TData>({
               table.getRowModel().rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="border-b last:border-0 hover:bg-slate-50 transition-colors"
+                  className={clsx(
+                    "border-b last:border-0 hover:bg-slate-50 transition-colors",
+                    onRowDoubleClick && "cursor-pointer"
+                  )}
+                  onDoubleClick={() => onRowDoubleClick && onRowDoubleClick(row.original)}
                 >
                   {row.getVisibleCells().map((cell) => {
                     const isActions = cell.column.id === "actions";

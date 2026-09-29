@@ -119,7 +119,7 @@ export default function TaiXePage() {
       </div>
 
       {isFormOpen && (
-        <TaiXeFormModal 
+        <TaiXeFormModal readOnly={isReadOnly} 
           isOpen={isFormOpen} 
           onClose={() => setIsFormOpen(false)} 
           initialData={selectedItem}

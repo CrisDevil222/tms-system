@@ -28,14 +28,17 @@ export default function XeFormModal({
   isOpen, 
   onClose, 
   initialData, 
-  onSuccess 
+  onSuccess, 
+  readOnly = false 
 }: { 
   isOpen: boolean; 
   onClose: () => void; 
   initialData: any; 
   onSuccess: () => void;
+  readOnly?: boolean;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReadOnly, setIsReadOnly] = useState(readOnly);
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<any>({
     resolver: zodResolver(schema),
@@ -45,6 +48,7 @@ export default function XeFormModal({
   });
 
   useEffect(() => {
+    setIsReadOnly(readOnly);
     if (initialData) {
       reset({
         loaiNhaXe: initialData.loaiNhaXe || "noi_bo",
@@ -104,6 +108,7 @@ export default function XeFormModal({
     >
       <div className="p-6 overflow-y-auto">
         <form id="xe-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <fieldset disabled={isReadOnly} className="space-y-4">
           
     <div className="grid grid-cols-2 gap-4">
       <div>
@@ -180,6 +185,14 @@ export default function XeFormModal({
       <label className="block text-sm font-medium mb-1">Ghi chú</label>
       <textarea {...register("ghiChu")} rows={2} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 resize-none"></textarea>
     </div>
+  
+          </fieldset>
+          {isReadOnly && initialData && (
+            <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 space-y-1">
+              <p>NgAy to: {new Date(initialData.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
+              <p>Cp nht l n cui: {new Date(initialData.updatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
+            </div>
+          )}
   
         </form>
       </div>

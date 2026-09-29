@@ -119,7 +119,7 @@ export default function XePage() {
       </div>
 
       {isFormOpen && (
-        <XeFormModal 
+        <XeFormModal readOnly={isReadOnly} 
           isOpen={isFormOpen} 
           onClose={() => setIsFormOpen(false)} 
           initialData={selectedItem}

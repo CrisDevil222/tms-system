@@ -23,11 +23,13 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function KhachHangFormModal({ 
-  isOpen, onClose, initialData, onSuccess 
+  isOpen, onClose, initialData, onSuccess, readOnly = false 
 }: { 
   isOpen: boolean; onClose: () => void; initialData: any; onSuccess: () => void;
+  readOnly?: boolean;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReadOnly, setIsReadOnly] = useState(readOnly);
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<any>({
     resolver: zodResolver(schema),
@@ -38,6 +40,7 @@ export default function KhachHangFormModal({
   });
 
   useEffect(() => {
+    setIsReadOnly(readOnly);
     if (initialData) {
       reset({
         maKhachHang: initialData.maKhachHang, 
@@ -102,6 +105,7 @@ export default function KhachHangFormModal({
     >
       <div className="p-6">
         <form id="khach-hang-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <fieldset disabled={isReadOnly} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Tên viết tắt *</label>
@@ -164,14 +168,33 @@ export default function KhachHangFormModal({
             </div>
           </div>
 
+          </fieldset>
+          {isReadOnly && initialData && (
+            <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 space-y-1">
+              <p>NgAy to: {new Date(initialData.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
+              <p>Cp nht l n cui: {new Date(initialData.updatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
+            </div>
+          )}
+  
         </form>
       </div>
       <div className="p-4 border-t bg-gray-50 flex justify-end gap-3 rounded-b-xl">
-        <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Hủy</button>
-        <button type="submit" form="khach-hang-form" disabled={isSubmitting} className="px-4 py-2 bg-primary-600 text-white rounded-lg flex items-center gap-2">
-          {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Lưu
-        </button>
+        {isReadOnly ? (
+          <>
+            <button onClick={() => setIsReadOnly(false)} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+              Chỉnh s-a
+            </button>
+            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">?A3ng</button>
+          </>
+        ) : (
+          <>
+            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">H y</button>
+            <button type="submit" form="khach-hang-form" disabled={isSubmitting} className="px-4 py-2 bg-primary-600 text-white rounded-lg flex items-center gap-2">
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Lu
+            </button>
+          </>
+        )}
       </div>
     </FormModal>
   );

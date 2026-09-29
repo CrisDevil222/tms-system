@@ -16,6 +16,7 @@ export default function KhachHangPage() {
   const [accessDenied, setAccessDenied] = useState(false);
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isReadOnly, setIsReadOnly] = useState(false);
   const [editingData, setEditingData] = useState<any>(null);
   const { can } = usePermissions();
 
@@ -63,13 +64,13 @@ export default function KhachHangPage() {
     }
   };
 
-  const columns = useMemo(() => [
-    columnHelper.accessor("maKhachHang", { header: "Tên viết tắt", cell: (info) => <span className="font-medium text-gray-800 uppercase">{info.getValue()}</span> }),
-    columnHelper.accessor("tenKhachHang", { header: "Tên đầy đủ", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("maSoThue", { header: "Mã số thuế", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("diaChi", { header: "Địa chỉ ĐKKD", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("email", { header: "Liên hệ", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("diaChiGiaoHangChinh", { header: "Địa chỉ giao hàng thường xuyên", cell: (info) => info.getValue() || "-" }),
+    const columns = useMemo(() => [
+    columnHelper.accessor("maKhachHang", { header: "TAn viAt tA_t", cell: (info) => <span className="font-medium text-gray-800 uppercase">{info.getValue()}</span> }),
+    columnHelper.accessor("tenKhachHang", { header: "TAn A`A y A`A ", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("maSoThue", { header: "MA sA` thuA", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("diaChi", { header: "A?A<a chA% A?KKD", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("soHopDongKinhTe", { header: "SA` hA?p A`A"ng", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("email", { header: "LiAn hA", cell: (info) => info.getValue() || "-" }),
     columnHelper.display({
       id: "actions",
       header: "Thao tác",
@@ -119,7 +120,7 @@ export default function KhachHangPage() {
         <DataTable columns={columns} data={data} loading={loading} />
       </div>
 
-      <KhachHangFormModal 
+      <KhachHangFormModal readOnly={isReadOnly} 
         isOpen={isModalOpen} 
         onClose={() => { setIsModalOpen(false); setEditingData(null); }} 
         initialData={editingData}
