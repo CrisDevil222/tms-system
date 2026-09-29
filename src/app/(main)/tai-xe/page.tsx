@@ -16,6 +16,7 @@ export default function TaiXePage() {
   const [search, setSearch] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [isReadOnly, setIsReadOnly] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
