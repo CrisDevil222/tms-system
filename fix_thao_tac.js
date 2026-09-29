@@ -4,7 +4,7 @@ let content = fs.readFileSync(file, 'utf8');
 
 const regex = /const columns = useMemo\(\(\) => \[[\s\S]*?id: "actions",\s*header: "[^"]*",/;
 
-const replacement = \  const columns = useMemo(() => [
+const replacement = `  const columns = useMemo(() => [
     columnHelper.accessor("maKhachHang", { header: "Tên viết tắt", cell: (info) => <span className="font-medium text-gray-800 uppercase">{info.getValue()}</span> }),
     columnHelper.accessor("tenKhachHang", { header: "Tên đầy đủ", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("maSoThue", { header: "Mã số thuế", cell: (info) => info.getValue() || "-" }),
@@ -13,7 +13,7 @@ const replacement = \  const columns = useMemo(() => [
     columnHelper.accessor("email", { header: "Liên hệ", cell: (info) => info.getValue() || "-" }),
     columnHelper.display({
       id: "actions",
-      header: "Thao tác",\;
+      header: "Thao tác",`;
 
 content = content.replace(regex, replacement);
 fs.writeFileSync(file, content, 'utf8');

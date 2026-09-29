@@ -64,7 +64,7 @@ export default function KhachHangPage() {
     }
   };
 
-    const columns = useMemo(() => [
+      const columns = useMemo(() => [
     columnHelper.accessor("maKhachHang", { header: "Tên viết tắt", cell: (info) => <span className="font-medium text-gray-800 uppercase">{info.getValue()}</span> }),
     columnHelper.accessor("tenKhachHang", { header: "Tên đầy đủ", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("maSoThue", { header: "Mã số thuế", cell: (info) => info.getValue() || "-" }),
@@ -73,7 +73,7 @@ export default function KhachHangPage() {
     columnHelper.accessor("email", { header: "Liên hệ", cell: (info) => info.getValue() || "-" }),
     columnHelper.display({
       id: "actions",
-      header: "Thao tÃ¡c",
+      header: "Thao tác",
       cell: (info) => (
         <div className="flex items-center gap-2">
           {can("khach_hang", "sua") && (
