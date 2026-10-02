@@ -4,6 +4,7 @@ export const authConfig = {
   pages: {
     signIn: '/login',
   },
+  trustHost: true,
   providers: [], // configured in auth.ts
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
@@ -19,3 +20,4 @@ export const authConfig = {
     },
   },
 } satisfies NextAuthConfig;
+
