@@ -1,85 +1,76 @@
-# Hệ thống quản lý vận tải (TMS System)
+﻿# Hệ thống quản lý vận tải (TMS System)
 
 Hệ thống TMS (Transport Management System) là một ứng dụng quản lý giao nhận vận tải toàn diện dành cho các doanh nghiệp logistics/vận tải. Hệ thống hỗ trợ quản lý lệnh điều xe, tài xế, rơ-mooc, khách hàng, tỷ giá, cùng hệ thống phân quyền (RBAC) chi tiết.
 
 ## 🚀 Hướng dẫn cài đặt cho Builder/Developer
 
-Dự án này sử dụng **Next.js 14+ (App Router)** và **Prisma ORM** với **SQLite**. Để chạy dự án một cách trơn tru trên máy cá nhân, vui lòng làm theo các bước dưới đây để tránh các lỗi thường gặp về môi trường và cơ sở dữ liệu.
+Dự án này sử dụng **Next.js 14+ (App Router)** và **Prisma ORM** với **PostgreSQL (Neon Cloud)**. Để chạy dự án một cách trơn tru trên máy cá nhân, vui lòng làm theo các bước dưới đây.
 
 ### Bước 1: Yêu cầu môi trường
-- [Node.js](https://nodejs.org/en/) (khuyến nghị phiên bản 18.17.0 trở lên).
+- [Node.js](https://nodejs.org/en/) (khuyên nghị phiên bản 18.17.0 trở lên).
 - Tùy chọn: Git để clone source code.
 
 ### Bước 2: Clone & Cài đặt Dependencies
-```bash
+`ash
 # 1. Mở terminal và clone (hoặc giải nén) dự án
 git clone https://github.com/CrisDevil222/tms-system.git
 cd tms-system
 
 # 2. Cài đặt các gói thư viện (nếu npm lỗi, thử chạy với flag --legacy-peer-deps)
 npm install
-```
+`
 
 ### Bước 3: Cấu hình biến môi trường
-Tạo một file `.env` ở thư mục gốc của dự án (cùng cấp với `package.json`) và thiết lập các biến sau:
-```env
+Tạo một file .env ở thư mục gốc của dự án (cùng cấp với package.json) và thiết lập các biến sau:
+`env
 # File: .env
-DATABASE_URL="file:./dev.db"
-NEXTAUTH_SECRET="your-super-secret-key-change-this-in-production"
-NEXTAUTH_URL="http://localhost:3000"
-```
-*(Lưu ý: `NEXTAUTH_SECRET` phải có giá trị bất kỳ để thư viện NextAuth hoạt động đúng, nếu thiếu sẽ gây lỗi 500 khi đăng nhập).*
+AUTH_SECRET="86f88e10bdeabe72c67b5283a39867415d87a51302623d5afd54b6f584603441"
+DATABASE_URL="postgresql://<CHÈN_CHUỖI_KẾT_NỐI_NEON_TẠI_ĐÂY>?sslmode=require"
+`
+*(Lưu ý: AUTH_SECRET bắt buộc phải có để tính năng Đăng nhập hoạt động. DATABASE_URL hãy lấy từ Admin dự án để đồng bộ chung 1 cơ sở dữ liệu trên Neon).*
 
-### Bước 4: Khởi tạo Database với Prisma
-Hệ thống dùng SQLite nên database được lưu trực tiếp dưới dạng một file (`dev.db`). Bạn cần đẩy cấu trúc schema và khởi tạo data mẫu:
-```bash
-# 1. Đẩy cấu trúc bảng (schema) xuống SQLite
-npx prisma db push
+### Bước 4: Đồng bộ cấu trúc Database và Chạy dự án (Chia sẻ cho Team)
+Hệ thống của chúng ta hiện tại sử dụng chung Database trên Cloud (Neon). Từ giờ mọi người đều có thể làm việc trên cùng một cơ sở dữ liệu theo thời gian thực (ai sửa gì máy kia cũng thấy).
 
-# 2. Sinh ra Prisma Client mới nhất để map với code của bạn
-npx prisma generate
+Mọi người làm đúng theo các bước sau để chạy dự án:
 
-# 3. Seed dữ liệu mặc định (Admin, Quyền, Dữ liệu mẫu...)
-npx prisma db seed
-```
-*(**Mẹo xử lý lỗi Prisma**: Nếu gặp lỗi kiểu như file `.dll` bị khóa (EBUSY) trên Windows khi chạy `prisma db push`, hãy tắt trình khởi chạy server (Ctrl+C), xóa thư mục `.next` nếu cần, rồi chạy lại lệnh push).*
-
-### Bước 5: Chạy dự án
-```bash
-npm run dev
-```
+1. **Đồng bộ cấu trúc Database:** Mở Terminal lên, chạy lệnh sau để máy tính nhận diện cấu trúc database trên Cloud:
+   `ash
+   npx prisma generate
+   `
+2. **Chạy server phát triển:**
+   `ash
+   npm run dev
+   `
 Truy cập [http://localhost:3000](http://localhost:3000) trên trình duyệt.
+
+*(Lưu ý: Bạn không cần phải chạy lệnh 
+px prisma db seed nữa vì dữ liệu đã được đẩy sẵn lên Cloud, chỉ cần vào web là có thể xem và thao tác chung ngay lập tức!)*
 
 ---
 
-## 🔐 Tài khoản thử nghiệm (Test Accounts)
+## 👥 Tài khoản thử nghiệm (Test Accounts)
 
-Sau khi chạy lệnh `seed` thành công, hệ thống đã tự động tạo sẵn các tài khoản để bạn có thể test phân quyền:
+Sau khi chạy dự án, hệ thống đã có sẵn các tài khoản để bạn test phân quyền:
 
 1. **Tài khoản Admin (Toàn quyền)**
-   - Email: `admin@demo.com`
-   - Mật khẩu: `Admin@123`
+   - Email: dmin@demo.com
+   - Mật khẩu: Admin@123
 
 2. **Tài khoản Kế toán (Bị hạn chế quyền)**
-   - Email: `ketoan@demo.com`
-   - Mật khẩu: `Ketoan@123`
+   - Email: ketoan@demo.com
+   - Mật khẩu: Ketoan@123
 
 *(**Mẹo**: Sử dụng 2 trình duyệt khác nhau hoặc trình duyệt ẩn danh để test tương tác ẩn/hiện menu giữa tài khoản Admin và Kế toán).*
 
-## ⚠️ Khắc phục các lỗi phổ biến (Troubleshooting)
+## 🛠️ Khắc phục các lỗi phổ biến (Troubleshooting)
 
 1. **Lỗi "Cannot read properties of undefined (reading 'xxx')" khi gọi API:**
-   - Đảm bảo bạn đã chạy `npx prisma generate` sau mỗi lần git pull mã nguồn mới về có chứa thay đổi trong `schema.prisma`.
+   - Đảm bảo bạn đã chạy 
+px prisma generate sau mỗi lần git pull mã nguồn mới về có chứa thay đổi trong schema.prisma.
 2. **Lỗi Đăng nhập báo lỗi hoặc văng ra ngoài:**
-   - Kiểm tra xem file `.env` của bạn có biến `NEXTAUTH_SECRET` chưa. NextAuth yêu cầu bắt buộc phải có biến này ở môi trường dev.
-3. **Lỗi Mojibake (chữ tiếng Việt hiển thị thành ký tự lạ như ThÃªm):**
+   - Kiểm tra xem file .env của bạn có biến AUTH_SECRET chưa. NextAuth yêu cầu bắt buộc phải có biến này ở môi trường dev.
+3. **Lỗi "[auth][error] MissingSecret":**
+   - Lỗi này xuất hiện nếu bạn mất file .env hoặc vô tình comment mất dòng chứa AUTH_SECRET. Hãy khôi phục lại nó theo định dạng chuẩn (không để dính liền dòng).
+4. **Lỗi Mojibake (chữ tiếng Việt hiển thị thành ký tự lạ như Thêm):**
    - Đảm bảo IDE (như VSCode) của bạn luôn lưu file ở định dạng **UTF-8**. Tránh mở file bằng Notepad mặc định cũ trên một số bản Windows cũ.
-4. **Build lỗi "Type error: Route handler has invalid parameters":**
-   - Next.js 15 và các bản 14.x mới áp dụng kiểu `Promise` cho `params` của Route Handlers. Đây là cảnh báo TypeScript có thể bỏ qua trong lúc dev, nhưng nếu cần build (`npm run build`), bạn có thể tham khảo chỉnh sửa type cho `{ params: { id: string } }`.
-
-5. **Lỗi "'next' is not recognized as an internal or external command":**
-   - Lỗi này xảy ra khi bạn tải mã nguồn về nhưng quên chạy lệnh `npm install`. Hãy chạy lệnh `npm install` ở **Bước 2** để cài đặt các thư viện lõi của dự án trước khi chạy `npm run dev`.
-
-6. **Lỗi "[auth][error] CredentialsSignin" khi đăng nhập tài khoản Admin:**
-   - Lỗi này xuất hiện nếu bạn nhập đúng `admin@demo.com` và `Admin@123` nhưng vẫn bị báo sai tài khoản. Nguyên nhân là do database của bạn đang **trống**, chưa có tài khoản nào được tạo.
-   - **Cách khắc phục:** Đảm bảo bạn đã chạy lệnh `npx prisma db seed` (Ở Bước 4). Lệnh này sẽ tự động khởi tạo tài khoản Admin và Kế toán mặc định vào trong CSDL cho bạn.
