@@ -144,61 +144,38 @@ async function main() {
     }
   }
   
-  // --- UPSERT SEED DATA ---
+  
+  // --- UPSERT SEED DATA (OPTIMIZED FOR CLOUD) ---
   const seedDataPath = path.join(process.cwd(), 'prisma', 'seed-data.json');
   if (fs.existsSync(seedDataPath)) {
     console.log("Đã tìm thấy seed-data.json, bắt đầu import dữ liệu...");
     const data = JSON.parse(fs.readFileSync(seedDataPath, 'utf8'));
+
+    async function chunkedUpsert(modelName, items, chunkSize = 100) {
+      if (!items || items.length === 0) return;
+      console.log("Importing " + items.length + " " + modelName + "s...");
+      for (let i = 0; i < items.length; i += chunkSize) {
+        const chunk = items.slice(i, i + chunkSize);
+        await Promise.all(
+          chunk.map(item => prisma[modelName].upsert({ where: { id: item.id }, update: item, create: item }))
+        );
+        console.log("  - Xong " + Math.min(i + chunkSize, items.length) + "/" + items.length);
+      }
+    }
     
-    if (data.khachHang) {
-      for (const item of data.khachHang) {
-        await prisma.khachHang.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.xe) {
-      for (const item of data.xe) {
-        await prisma.xe.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.roMooc) {
-      for (const item of data.roMooc) {
-        await prisma.roMooc.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.taiXe) {
-      for (const item of data.taiXe) {
-        await prisma.taiXe.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.cangDepot) {
-      for (const item of data.cangDepot) {
-        await prisma.cangDepot.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.tuyenDuong) {
-      for (const item of data.tuyenDuong) {
-        await prisma.tuyenDuong.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.hangTau) {
-      for (const item of data.hangTau) {
-        await prisma.hangTau.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.hangHoa) {
-      for (const item of data.hangHoa) {
-        await prisma.hangHoa.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
-    if (data.loHang) {
-      for (const item of data.loHang) {
-        await prisma.loHang.upsert({ where: { id: item.id }, update: item, create: item });
-      }
-    }
+    await chunkedUpsert('khachHang', data.khachHang);
+    await chunkedUpsert('xe', data.xe);
+    await chunkedUpsert('roMooc', data.roMooc);
+    await chunkedUpsert('taiXe', data.taiXe);
+    await chunkedUpsert('cangDepot', data.cangDepot);
+    await chunkedUpsert('tuyenDuong', data.tuyenDuong);
+    await chunkedUpsert('hangTau', data.hangTau);
+    await chunkedUpsert('hangHoa', data.hangHoa);
+    await chunkedUpsert('loHang', data.loHang, 50); // loHang has more fields, chunk smaller
+    
     console.log("Import seed-data.json hoàn tất!");
   }
-
-  console.log("Seed hoàn tất!");
+console.log("Seed hoàn tất!");
 }
 
 main().then(async () => { await prisma.$disconnect(); }).catch(async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1); });
