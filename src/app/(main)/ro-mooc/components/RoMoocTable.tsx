@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useMemo, useState } from "react";
@@ -82,7 +82,7 @@ export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data
                   className="fixed inset-0 z-10"
                   onClick={() => setOpenDropdownId(null)}
                 />
-                <div className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-100 rounded-lg shadow-xl z-20 py-1 text-sm overflow-hidden">
+                <div className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1 text-sm overflow-hidden">
                   <button onClick={() => { setOpenDropdownId(null); onEdit(row); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center">
                     <Edit className="w-4 h-4 mr-2 text-blue-600" /> Sửa
                   </button>

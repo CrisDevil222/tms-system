@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { Save, Loader2, Info } from "lucide-react";
@@ -11,18 +11,29 @@ export default function DieuXeFormModal({
   isOpen: boolean; onClose: () => void; initialData: any; onSuccess: () => void;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [loaiNhaXeChuyen, setLoaiNhaXeChuyen] = useState<"noi_bo" | "thue_ngoai">("noi_bo");
   const [xeId, setXeId] = useState<number | null>(null);
   const [laiXeId, setLaiXeId] = useState<number | null>(null);
   const [laiXeName, setLaiXeName] = useState<string>("");
   const [romoocId, setRomoocId] = useState<number | null>(null);
+  
+  const [tenNhaXeNgoai, setTenNhaXeNgoai] = useState<string>("");
+  const [bienSoXeNgoai, setBienSoXeNgoai] = useState<string>("");
+
   const [autoFilled, setAutoFilled] = useState(false);
 
   useEffect(() => {
     if (initialData) {
+      setLoaiNhaXeChuyen((initialData.loaiNhaXeChuyen as any) || "noi_bo");
       setXeId(initialData.xeId || null);
       setLaiXeId(initialData.laiXeId || null);
       setLaiXeName(initialData.laiXeName || "");
       setRomoocId(initialData.romoocId || null);
+      
+      setTenNhaXeNgoai(initialData.tenNhaXeNgoai || "");
+      setBienSoXeNgoai(initialData.bienSoXeNgoai || "");
+      
       setAutoFilled(false);
     }
   }, [initialData, isOpen]);
@@ -92,15 +103,21 @@ export default function DieuXeFormModal({
     
     setIsSubmitting(true);
     try {
+      const isGaned = (loaiNhaXeChuyen === "noi_bo" && (xeId || laiXeId || romoocId)) || 
+                      (loaiNhaXeChuyen === "thue_ngoai" && (tenNhaXeNgoai || bienSoXeNgoai));
+                      
       const res = await fetch(`/api/lo-hang/${initialData.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          xeId,
-          laiXeId,
-          laiXeName,
-          romoocId,
-          trangThai: (xeId || laiXeId || romoocId) ? "da_gan_xe" : "chua_gan_xe",
+          loaiNhaXeChuyen,
+          xeId: loaiNhaXeChuyen === "noi_bo" ? xeId : null,
+          laiXeId: loaiNhaXeChuyen === "noi_bo" ? laiXeId : null,
+          laiXeName: loaiNhaXeChuyen === "noi_bo" ? laiXeName : null,
+          romoocId: loaiNhaXeChuyen === "noi_bo" ? romoocId : null,
+          tenNhaXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? tenNhaXeNgoai : null,
+          bienSoXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? bienSoXeNgoai : null,
+          trangThai: isGaned ? "da_gan_xe" : "chua_gan_xe",
           ghiChu: "Đã cập nhật gán xe qua Điều xe"
         })
       });
@@ -128,60 +145,109 @@ export default function DieuXeFormModal({
         <div className="p-6">
           <form id="dieu-xe-form" onSubmit={onSubmit} className="space-y-4 relative z-[60]">
             
-            {autoFilled && (
-              <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-700 rounded-lg text-sm mb-2">
-                <Info className="w-4 h-4" />
-                Đã tự động điền theo ghép mặc định - có thể đổi lại nếu cần
-              </div>
+            <div className="flex gap-4 mb-4">
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="radio"
+                  checked={loaiNhaXeChuyen === "noi_bo"}
+                  onChange={() => setLoaiNhaXeChuyen("noi_bo")}
+                  className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium">Nhà xe nội bộ</span>
+              </label>
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="radio"
+                  checked={loaiNhaXeChuyen === "thue_ngoai"}
+                  onChange={() => setLoaiNhaXeChuyen("thue_ngoai")}
+                  className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium">Thuê ngoài</span>
+              </label>
+            </div>
+
+            {loaiNhaXeChuyen === "noi_bo" ? (
+              <>
+                {autoFilled && (
+                  <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-700 rounded-lg text-sm mb-2">
+                    <Info className="w-4 h-4" />
+                    Đã tự động điền theo ghép mặc định - có thể đổi lại nếu cần
+                  </div>
+                )}
+
+                <div className="relative z-[65]">
+                  <label className="block text-sm font-medium mb-1">Xe</label>
+                  <Combobox 
+                    value={xeId?.toString() || ""}
+                    onChange={handleSelectXe}
+                    onSearch={async (term) => {
+                      const res = await fetch(`/api/xe?search=${term}`);
+                      const json = await res.json();
+                      return json.data || [];
+                    }}
+                    renderItem={(item) => `${item.bienSoXe} (${item.loaiXe || 'Chưa rõ'})`}
+                    keyExtractor={(item) => item.id.toString()}
+                    placeholder="Tìm biển số xe..."
+                  />
+                </div>
+                
+                <div className="relative z-[64]">
+                  <label className="block text-sm font-medium mb-1">Tài xế</label>
+                  <Combobox 
+                    value={laiXeId?.toString() || ""}
+                    onChange={handleSelectTaiXe}
+                    onSearch={async (term) => {
+                      const res = await fetch(`/api/tai-xe?search=${term}`);
+                      const json = await res.json();
+                      return json.data || [];
+                    }}
+                    renderItem={(item) => `${item.hoTen} - ${item.soDienThoai}`}
+                    keyExtractor={(item) => item.id.toString()}
+                    placeholder="Tìm tài xế..."
+                  />
+                </div>
+
+                <div className="relative z-[63]">
+                  <label className="block text-sm font-medium mb-1">Rơ-mooc</label>
+                  <Combobox 
+                    value={romoocId?.toString() || ""}
+                    onChange={(val) => setRomoocId(val ? parseInt(val) : null)}
+                    onSearch={async (term) => {
+                      const res = await fetch(`/api/ro-mooc?search=${term}`);
+                      const json = await res.json();
+                      return json.data || [];
+                    }}
+                    renderItem={(item) => `${item.bienSoRoMooc} (${item.loaiRoMooc || 'Chưa rõ'})`}
+                    keyExtractor={(item) => item.id.toString()}
+                    placeholder="Tìm biển số Rơ-mooc..."
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Tên nhà xe ngoài</label>
+                  <input
+                    type="text"
+                    value={tenNhaXeNgoai}
+                    onChange={(e) => setTenNhaXeNgoai(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    placeholder="Nhập tên nhà xe ngoài..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Biển số xe / Ghi chú</label>
+                  <input
+                    type="text"
+                    value={bienSoXeNgoai}
+                    onChange={(e) => setBienSoXeNgoai(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    placeholder="Nhập biển số xe hoặc ghi chú..."
+                  />
+                </div>
+              </>
             )}
 
-            <div className="relative z-[65]">
-              <label className="block text-sm font-medium mb-1">Xe</label>
-              <Combobox 
-                value={xeId?.toString() || ""}
-                onChange={handleSelectXe}
-                onSearch={async (term) => {
-                  const res = await fetch(`/api/xe?search=${term}`);
-                  const json = await res.json();
-                  return json.data || [];
-                }}
-                renderItem={(item) => `${item.bienSoXe} (${item.loaiXe || 'Chưa rõ'})`}
-                keyExtractor={(item) => item.id.toString()}
-                placeholder="Tìm biển số xe..."
-              />
-            </div>
-            
-            <div className="relative z-[64]">
-              <label className="block text-sm font-medium mb-1">Tài xế</label>
-              <Combobox 
-                value={laiXeId?.toString() || ""}
-                onChange={handleSelectTaiXe}
-                onSearch={async (term) => {
-                  const res = await fetch(`/api/tai-xe?search=${term}`);
-                  const json = await res.json();
-                  return json.data || [];
-                }}
-                renderItem={(item) => `${item.hoTen} - ${item.soDienThoai}`}
-                keyExtractor={(item) => item.id.toString()}
-                placeholder="Tìm tài xế..."
-              />
-            </div>
-
-            <div className="relative z-[63]">
-              <label className="block text-sm font-medium mb-1">Rơ-mooc</label>
-              <Combobox 
-                value={romoocId?.toString() || ""}
-                onChange={(val) => setRomoocId(val ? parseInt(val) : null)}
-                onSearch={async (term) => {
-                  const res = await fetch(`/api/ro-mooc?search=${term}`);
-                  const json = await res.json();
-                  return json.data || [];
-                }}
-                renderItem={(item) => `${item.bienSoRoMooc} (${item.loaiRoMooc || 'Chưa rõ'})`}
-                keyExtractor={(item) => item.id.toString()}
-                placeholder="Tìm biển số Rơ-mooc..."
-              />
-            </div>
           </form>
         </div>
 

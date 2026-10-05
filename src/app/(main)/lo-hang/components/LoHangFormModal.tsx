@@ -9,7 +9,7 @@ import FormModal from "@/components/ui/FormModal";
 import Combobox from "@/components/ui/Combobox";
 
 const schema = z.object({
-  maLo: z.string().min(1, "Mã lô không được để trống"),
+  maLo: z.string().optional(),
   maKhachHang: z.string().min(1, "Khách hàng không được để trống"),
   tenKhachHang: z.string().optional(),
   tenHangHoa: z.string().min(1, "Tên hàng hóa không được để trống"),
@@ -25,15 +25,17 @@ const schema = z.object({
   soLuongCont20: z.coerce.number().optional().default(0),
   soLuongCont40: z.coerce.number().optional().default(0),
   soLuongCont45: z.coerce.number().optional().default(0),
+  soCong: z.coerce.number().optional().nullable(),
   soToKhai: z.string().optional(),
   soBookBill: z.string().optional(),
   soChi: z.string().optional(),
   hangTauId: z.coerce.number().optional().nullable(),
-  cangNangId: z.coerce.number().optional().nullable(),
-  cangHaId: z.coerce.number().optional().nullable(),
+  cangNangInput: z.string().optional(),
+  cangHaInput: z.string().optional(),
   daiLy: z.string().optional(),
   diemDongTraHang: z.string().optional(),
   loaiHang: z.string().min(1, "Phân loại Nhập/Xuất không được để trống"),
+  loaiXeYeuCau: z.string().optional(),
   ghiChu: z.string().optional(),
   isHangChiDinh: z.boolean().optional().default(false),
   giaCuocVanChuyen: z.coerce.number().optional().nullable(),
@@ -88,7 +90,11 @@ export default function LoHangFormModal({
       soLuongCont20: 0,
       soLuongCont40: 0,
       soLuongCont45: 0,
+      soCong: null,
       isHangChiDinh: false,
+      cangNangInput: "",
+      cangHaInput: "",
+      loaiXeYeuCau: ""
     }
   });
 
@@ -121,50 +127,89 @@ export default function LoHangFormModal({
         loaiCont: initialData.loaiCont || "20DC",
         loaiHangHoa: initialData.loaiHangHoa || "le",
         loaiHang: initialData.loaiHang || "Nhap",
-        diemDongTraHang: initialData.diemDongTraHang || "",
-        ghiChu: initialData.ghiChu || "",
         gioHenLay: initialData.gioHenLay || "",
         ngayKeoVe: initialData.ngayKeoVe ? new Date(initialData.ngayKeoVe).toISOString().split('T')[0] : "",
         soLuongCont20: initialData.soLuongCont20 || 0,
         soLuongCont40: initialData.soLuongCont40 || 0,
         soLuongCont45: initialData.soLuongCont45 || 0,
+        soCong: initialData.soCong || null,
         soToKhai: initialData.soToKhai || "",
         soBookBill: initialData.soBookBill || "",
         soChi: initialData.soChi || "",
         hangTauId: initialData.hangTauId || null,
-        cangNangId: initialData.cangNangId || null,
-        cangHaId: initialData.cangHaId || null,
+        cangNangInput: initialData.cangNangText || initialData.cangNang?.tenCang || "",
+        cangHaInput: initialData.cangHaText || initialData.cangHa?.tenCang || "",
         daiLy: initialData.daiLy || "",
+        diemDongTraHang: initialData.diemDongTraHang || "",
+        loaiXeYeuCau: initialData.loaiXeYeuCau || "",
+        ghiChu: initialData.ghiChu || "",
         isHangChiDinh: initialData.isHangChiDinh || false,
       });
     } else {
-      reset();
+      reset({
+        maLo: "",
+        maKhachHang: "",
+        tenKhachHang: "",
+        tenHangHoa: "",
+        loaiCont: "20DC",
+        loaiHangHoa: "le",
+        loaiHang: "Nhap",
+        gioHenLay: "",
+        ngayKeoVe: "",
+        soLuongCont20: 0,
+        soLuongCont40: 0,
+        soLuongCont45: 0,
+        soCong: null,
+        soToKhai: "",
+        soBookBill: "",
+        soChi: "",
+        hangTauId: null,
+        cangNangInput: "",
+        cangHaInput: "",
+        daiLy: "",
+        diemDongTraHang: "",
+        loaiXeYeuCau: "",
+        ghiChu: "",
+        isHangChiDinh: false,
+      });
     }
-  }, [initialData, reset]);
-
-  // Autofill address when customer changes (only for new creation or if they want to override)
-  useEffect(() => {
-    if (selectedKhachHang && !initialData?.diemDongTraHang) {
-      const kh = khachHangs.find(k => k.value === selectedKhachHang);
-      if (kh && kh.diaChi) {
-        setValue("diemDongTraHang", kh.diaChi);
-        setValue("tenKhachHang", kh.label);
-      }
-    }
-  }, [selectedKhachHang, khachHangs, initialData, setValue]);
+  }, [initialData, reset, isOpen]);
 
   if (!isOpen) return null;
 
-  const onSubmit: any = async (data: any) => {
+  const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
     try {
-      const url = initialData ? `/api/lo-hang/${initialData.id}` : `/api/lo-hang`;
+      const url = initialData ? `/api/lo-hang/` + initialData.id : `/api/lo-hang`;
       const method = initialData ? "PATCH" : "POST";
+      
+      const payload: any = { ...data };
+      
+      const matchedCangNang = cangDepots.find(c => c.label.toLowerCase() === payload.cangNangInput?.toLowerCase()?.trim());
+      if (matchedCangNang) {
+        payload.cangNangId = matchedCangNang.value;
+        payload.cangNangText = null;
+      } else if (payload.cangNangInput) {
+        payload.cangNangId = null;
+        payload.cangNangText = payload.cangNangInput;
+      }
+
+      const matchedCangHa = cangDepots.find(c => c.label.toLowerCase() === payload.cangHaInput?.toLowerCase()?.trim());
+      if (matchedCangHa) {
+        payload.cangHaId = matchedCangHa.value;
+        payload.cangHaText = null;
+      } else if (payload.cangHaInput) {
+        payload.cangHaId = null;
+        payload.cangHaText = payload.cangHaInput;
+      }
+      
+      delete payload.cangNangInput;
+      delete payload.cangHaInput;
       
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
+        body: JSON.stringify(payload)
       });
       
       if (res.status === 403) {
@@ -197,6 +242,7 @@ export default function LoHangFormModal({
         {...register(name)}
         className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
         placeholder={placeholder || `Nhập ${label.toLowerCase()}...`}
+        step={type === 'number' ? 'any' : undefined}
       />
       {errors[name] && <p className="text-red-500 text-xs mt-1">{(errors[name] as any)?.message}</p>}
     </div>
@@ -207,11 +253,19 @@ export default function LoHangFormModal({
       <div className="p-6 overflow-y-auto">
         <form id="lohang-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Thông tin Lô hàng */}
           <div className="md:col-span-2 border-b pb-2 mb-2">
             <h3 className="text-md font-semibold text-green-700">Thông tin Lô hàng</h3>
           </div>
-          {renderInput("maLo", "Mã lô (*)")}
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Mã lô</label>
+            <input
+              type="text"
+              value={initialData ? initialData.maLo : "(Sẽ tự động sinh)"}
+              readOnly
+              className="w-full px-3 py-2 border rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+            />
+          </div>
           
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -255,18 +309,17 @@ export default function LoHangFormModal({
           {renderInput("gioHenLay", "Giờ hẹn lấy (VD: 8h, 13h30)")}
           {renderInput("ngayKeoVe", "Ngày lấy / Kéo về", "date")}
           
-          <div className="md:col-span-2 grid grid-cols-3 gap-2">
+          <div className="md:col-span-2 grid grid-cols-4 gap-2">
             {renderInput("soLuongCont20", "SL Cont 20'", "number")}
             {renderInput("soLuongCont40", "SL Cont 40'", "number")}
             {renderInput("soLuongCont45", "SL Cont 45'", "number")}
+            {renderInput("soCong", "Số công", "number")}
           </div>
 
           {renderInput("soToKhai", "Số Tờ khai")}
           {renderInput("soBookBill", "Booking / Bill")}
           {renderInput("soChi", "Số chì")}
           {renderInput("daiLy", "Đại lý")}
-
-          {/* Vận tải & Bãi */}
           
           <div className="md:col-span-2 mt-4 bg-yellow-50 p-3 rounded-md border border-yellow-200">
             <label className="flex items-center space-x-2 cursor-pointer">
@@ -291,6 +344,15 @@ export default function LoHangFormModal({
           </div>
           
           <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Loại xe</label>
+            <select {...register("loaiXeYeuCau")} className="w-full px-3 py-2 border rounded-md">
+              <option value="">Chọn loại xe...</option>
+              <option value="xe_dau_keo">Xe đầu kéo</option>
+              <option value="xe_tai">Xe tải</option>
+            </select>
+          </div>
+          
+          <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Hãng tàu</label>
             <Controller control={control} name="hangTauId" render={({ field }) => (
               <select {...field} className="w-full px-3 py-2 border rounded-md">
@@ -302,22 +364,22 @@ export default function LoHangFormModal({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Cảng nâng</label>
-            <Controller control={control} name="cangNangId" render={({ field }) => (
-              <select {...field} className="w-full px-3 py-2 border rounded-md">
-                <option value="">Chọn cảng nâng...</option>
-                {cangDepots.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            )} />
+            <input 
+              list="cang-depots-list"
+              {...register("cangNangInput")} 
+              className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" 
+              placeholder="Nhập hoặc chọn..." 
+            />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Cảng hạ / CFS</label>
-            <Controller control={control} name="cangHaId" render={({ field }) => (
-              <select {...field} className="w-full px-3 py-2 border rounded-md">
-                <option value="">Chọn cảng hạ...</option>
-                {cangDepots.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            )} />
+            <input 
+              list="cang-depots-list"
+              {...register("cangHaInput")} 
+              className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" 
+              placeholder="Nhập hoặc chọn..." 
+            />
           </div>
 
           <div className="md:col-span-2">
@@ -328,7 +390,11 @@ export default function LoHangFormModal({
           </div>
         </div>
 
-                </form>
+        <datalist id="cang-depots-list">
+          {cangDepots.map(c => <option key={c.value} value={c.label} />)}
+        </datalist>
+
+        </form>
       </div>
 
       <div className="px-6 py-4 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
@@ -352,4 +418,3 @@ export default function LoHangFormModal({
     </FormModal>
   );
 }
-

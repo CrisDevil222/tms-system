@@ -18,13 +18,16 @@ import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 type LoHangType = {
   id: number;
   ngayKeoVe: string | null;
+  gioHenLay: string | null;
   saleName: string | null;
+  maKhachHang: string | null;
   tenKhachHang: string | null;
   maChuyenGhep: string | null;
   trangThai: string;
   tenHangHoa: string;
   maLo: string;
   loaiCont: string | null;
+  loaiXeYeuCau: string | null;
   [key: string]: any;
 };
 
@@ -102,20 +105,20 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
       cell: (info) => info.row.index + 1,
     }),
     columnHelper.accessor("ngayKeoVe", {
-      header: "Ngày kéo về",
-      cell: (info) => info.getValue() ? format(new Date(info.getValue() as string), "dd/MM/yyyy HH:mm") : "-",
+      header: "Ngày kế hoạch",
+      cell: (info) => info.getValue() ? format(new Date(info.getValue() as string), "dd/MM/yyyy") : "-",
+    }),
+    columnHelper.accessor("gioHenLay", {
+      header: "Giờ kế hoạch",
+      cell: (info) => info.getValue() || "-",
     }),
     columnHelper.accessor("saleName", {
       header: "Sale",
       cell: (info) => info.getValue() || "-",
     }),
     columnHelper.accessor("tenKhachHang", {
-      header: "Khách hàng",
+      header: "Tên KH", // Show write-short name
       cell: (info) => <div className="font-medium">{info.getValue() || "-"}</div>,
-    }),
-    columnHelper.accessor("maChuyenGhep", {
-      header: "Mã chuyển ghép",
-      cell: (info) => info.getValue() || "-",
     }),
     columnHelper.accessor("trangThai", {
       header: "Trạng thái",
@@ -138,6 +141,10 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
     columnHelper.accessor("loaiCont", {
       header: "Loại Cont",
       cell: (info) => info.getValue() || "-",
+    }),
+    columnHelper.accessor("loaiXeYeuCau", {
+      header: "Loại xe",
+      cell: (info) => info.getValue() === "xe_dau_keo" ? "Xe đầu kéo" : info.getValue() === "xe_tai" ? "Xe tải" : "-",
     }),
     columnHelper.display({
       id: "actions",
@@ -169,9 +176,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
                     }}
                     className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
-                    <Edit className="w-4 h-4 mr-2" />
-                    Chỉnh sửa
-                  </button>
+                    <Edit className="w-4 h-4 mr-2" /> Chỉnh sửa </button>
                   
                   <button
                     onClick={() => {
@@ -180,9 +185,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
                     }}
                     className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
-                    <Eye className="w-4 h-4 mr-2" />
-                    Xem chi tiết
-                  </button>
+                    <Eye className="w-4 h-4 mr-2" /> Xem chi tiết </button>
                   
                   <button
                     onClick={() => {
@@ -191,9 +194,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
                     }}
                     className="flex items-center w-full px-4 py-2 text-sm text-blue-600 hover:bg-gray-100"
                   >
-                    <Printer className="w-4 h-4 mr-2" />
-                    In lệnh
-                  </button>
+                    <Printer className="w-4 h-4 mr-2" /> In lệnh </button>
 
                   <button
                     onClick={() => {
@@ -202,9 +203,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
                     }}
                     className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
                   >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Xóa
-                  </button>
+                    <Trash2 className="w-4 h-4 mr-2" /> Xóa </button>
                 </div>
               </>
             )}
@@ -219,7 +218,71 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
+  
+  // Custom row styling based on date to visually group them
+  const getRowClassName = (row: any, index: number, rows: any[]) => {
+     // A simple approach is alternate colors based on changing ngayKeoVe values
+     const currentDate = row.original.ngayKeoVe ? row.original.ngayKeoVe.split('T')[0] : null;
+     
+     // We compute a stable color index for the date
+     let colorIdx = 0;
+     for (let i = 0; i < index; i++) {
+        const prevDate = rows[i].original.ngayKeoVe ? rows[i].original.ngayKeoVe.split('T')[0] : null;
+        const curDate = rows[i+1].original.ngayKeoVe ? rows[i+1].original.ngayKeoVe.split('T')[0] : null;
+        if (prevDate !== curDate) colorIdx++;
+     }
+     
+     return colorIdx % 2 === 0 ? "bg-white" : "bg-gray-50/50";
+  };
 
-  return <DataTable columns={columns} data={data} loading={loading} />;
+  return (
+    <div className="w-full rounded-lg border border-gray-200 bg-white">
+      <table className="w-full text-sm text-left">
+        <thead className="bg-gray-50 text-gray-700 border-b">
+          {table.getHeaderGroups().map((headerGroup) => (
+            <tr key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <th key={header.id} className="px-4 py-3 font-medium">
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {loading ? (
+            <tr>
+              <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500">
+                <div className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mr-2"></div>
+                  Đang tải dữ liệu...
+                </div>
+              </td>
+            </tr>
+          ) : table.getRowModel().rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500">
+                Không có dữ liệu
+              </td>
+            </tr>
+          ) : (
+            table.getRowModel().rows.map((row, index) => (
+              <tr key={row.id} className={clsx("hover:bg-blue-50/50 transition-colors", getRowClassName(row, index, table.getRowModel().rows))}>
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-4 py-2">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
 }
-

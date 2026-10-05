@@ -19,7 +19,8 @@ export default function LoHangPage() {
   
   // Filters
   const [search, setSearch] = useState("");
-  const [ngayKeoVe, setNgayKeoVe] = useState(() => new Date().toISOString().split('T')[0]);
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState(() => new Date().toISOString().split('T')[0]);
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState(() => new Date().toISOString().split('T')[0]);
   const [maKhachHang, setMaKhachHang] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
   
@@ -47,7 +48,11 @@ export default function LoHangPage() {
         search,
         page: page.toString(),
       });
-      if (ngayKeoVe) query.append("ngayKeoVe", ngayKeoVe);
+      if (ngayKeoVeTu && ngayKeoVeDen) {
+        query.append("ngayKeoVe", `${ngayKeoVeTu}_${ngayKeoVeDen}`);
+      } else if (ngayKeoVeTu) {
+        query.append("ngayKeoVe", ngayKeoVeTu);
+      }
       if (maKhachHang) query.append("maKhachHang", maKhachHang);
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
@@ -69,7 +74,7 @@ export default function LoHangPage() {
 
   useEffect(() => {
     fetchData();
-  }, [search, ngayKeoVe, maKhachHang, page]);
+  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, page]);
 
   const handleOpenAdd = () => {
     setSelectedLoHang(null);
@@ -176,11 +181,20 @@ export default function LoHangPage() {
             />
           </div>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">Ngày:</span>
+            <span className="text-sm text-gray-600">Từ:</span>
             <input 
               type="date" 
-              value={ngayKeoVe}
-              onChange={(e) => setNgayKeoVe(e.target.value)}
+              value={ngayKeoVeTu}
+              onChange={(e) => setNgayKeoVeTu(e.target.value)}
+              className="px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+            />
+          </div>
+          <div className="flex items-center space-x-2">
+            <span className="text-sm text-gray-600">Đến:</span>
+            <input 
+              type="date" 
+              value={ngayKeoVeDen}
+              onChange={(e) => setNgayKeoVeDen(e.target.value)}
               className="px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
             />
           </div>
@@ -193,7 +207,7 @@ export default function LoHangPage() {
             >
               <option value="">-- Tất cả --</option>
               {khachHangs.map(k => (
-                <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
+                <option key={k.maKhachHang} value={k.maKhachHang}>{k.maKhachHang}</option>
               ))}
             </select>
           </div>
@@ -220,7 +234,7 @@ export default function LoHangPage() {
           Object.entries(groupedData).map(([groupName, groupData]) => {
             if (groupData.length === 0) return null;
             return (
-              <div key={groupName} className="bg-white rounded-lg shadow-sm border overflow-hidden">
+              <div key={groupName} className="bg-white rounded-lg shadow-sm border">
                 <div className="bg-gray-50 px-4 py-3 border-b">
                   <h2 className="text-sm font-bold text-gray-700">{groupName} ({groupData.length})</h2>
                 </div>
@@ -280,4 +294,3 @@ export default function LoHangPage() {
     </div>
   );
 }
-

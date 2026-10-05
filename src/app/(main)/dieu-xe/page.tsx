@@ -61,7 +61,7 @@ export default function DieuXePage() {
             onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }}
             className={clsx(
               "px-3 py-1 text-white rounded text-sm flex items-center transition",
-              isAssigned ? "bg-amber-500 hover:bg-amber-600" : "bg-blue-600 hover:bg-blue-700"
+              isAssigned ? "Sửa gán xe" : "Gán xe"
             )}
           >
             <Truck className="w-4 h-4 mr-1" />

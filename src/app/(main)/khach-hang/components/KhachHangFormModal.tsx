@@ -1,15 +1,15 @@
-"use client";
+﻿"use client";
 
+import { useEffect, useState } from "react";
+import { Save, Loader2, Info } from "lucide-react";
+import FormModal from "@/components/ui/FormModal";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useEffect, useState } from "react";
-import { Save, Loader2 } from "lucide-react";
-import FormModal from "@/components/ui/FormModal";
 
 const schema = z.object({
-  maKhachHang: z.string().min(1, "Tên viết tắt không được trống"),
-  tenKhachHang: z.string().min(1, "Tên khách hàng không được trống"),
+  maKhachHang: z.string().min(1, "Vui lòng nhập tên viết tắt"),
+  tenKhachHang: z.string().min(1, "Vui lòng nhập tên đầy đủ"),
   diaChi: z.string().optional(),
   email: z.string().optional(),
   diaChiGiaoHangChinh: z.string().optional(),
@@ -23,10 +23,9 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function KhachHangFormModal({ 
-  isOpen, onClose, initialData, onSuccess, readOnly = false 
+  isOpen, onClose, initialData, onSuccess, readOnly = false
 }: { 
-  isOpen: boolean; onClose: () => void; initialData: any; onSuccess: () => void;
-  readOnly?: boolean;
+  isOpen: boolean; onClose: () => void; initialData: any; onSuccess: () => void; readOnly?: boolean
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(readOnly);
@@ -60,7 +59,7 @@ export default function KhachHangFormModal({
         soHopDongKinhTe: "", ngayKyHopDongKinhTe: "", ngayHetHanHopDongKinhTe: "", maSoThue: "", emailHoaDon: ""
       });
     }
-  }, [initialData, reset, isOpen]);
+  }, [initialData, reset, isOpen, readOnly]);
 
   if (!isOpen) return null;
 
@@ -101,7 +100,7 @@ export default function KhachHangFormModal({
     <FormModal 
       isOpen={isOpen} 
       onClose={onClose} 
-      title={initialData ? "Sửa thông tin Khách Hàng" : "Thêm Khách Hàng mới"}
+      title={initialData ? "Sửa thông tin Khách hàng" : "Thêm Khách hàng mới"}
     >
       <div className="p-6">
         <form id="khach-hang-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -171,8 +170,8 @@ export default function KhachHangFormModal({
           </fieldset>
           {isReadOnly && initialData && (
             <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 space-y-1">
-              <p>NgAy to: {new Date(initialData.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
-              <p>Cp nht l n cui: {new Date(initialData.updatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
+              <p>Ngày tạo: {new Date(initialData.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
+              <p>Cập nhật lần cuối: {new Date(initialData.updatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'medium' })}</p>
             </div>
           )}
   
@@ -182,16 +181,16 @@ export default function KhachHangFormModal({
         {isReadOnly ? (
           <>
             <button onClick={() => setIsReadOnly(false)} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
-              Chỉnh s-a
+              Chỉnh sửa
             </button>
-            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">?A3ng</button>
+            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Đóng</button>
           </>
         ) : (
           <>
-            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">H y</button>
+            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Hủy</button>
             <button type="submit" form="khach-hang-form" disabled={isSubmitting} className="px-4 py-2 bg-primary-600 text-white rounded-lg flex items-center gap-2">
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Lu
+              Lưu
             </button>
           </>
         )}

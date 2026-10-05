@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -51,6 +52,14 @@ model LoHang {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   deletedAt       DateTime?
+  
+  soCong              Float?
+  loaiXeYeuCau        String?   // "xe_dau_keo" | "xe_tai"
+  cangNangText        String?
+  cangHaText          String?
+  bienSoXeNgoai       String?
+  tenNhaXeNgoai       String?
+  loaiNhaXeChuyen     String?   @default("noi_bo") // "noi_bo" | "ngoai"
   lichSuTrangThai LichSuTrangThai[]
 }
 
@@ -495,4 +504,5 @@ model GhepXeTaiXe {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
+
 

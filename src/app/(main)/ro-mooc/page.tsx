@@ -108,7 +108,7 @@ export default function RoMoocPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 ">
           <RoMoocTable 
             data={data} 
             loading={loading} 
