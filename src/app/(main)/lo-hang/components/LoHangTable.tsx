@@ -51,7 +51,7 @@ const TRANG_THAI_LABELS: any = {
   "huy": "Hủy",
 };
 
-export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }: { data: any[], loading: boolean, onEdit: (row: any) => void, onView: (id: number) => void, onRefresh: () => void }) {
+export default function LoHangTable({ data, loading, onEdit, onView, onRefresh, onRowClick, selectedRowId, isCompact, onDelete, onPrint }: { data: any[], loading: boolean, onEdit: (row: any) => void, onView: (id: number) => void, onRefresh: () => void, onRowClick?: (row: any) => void, selectedRowId?: number, isCompact?: boolean, onDelete?: (id: number) => void, onPrint?: (id: number) => void }) {
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
 
   const handleDelete = async (id: number) => {
@@ -189,7 +189,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
                   
                   <button
                     onClick={() => {
-                      handlePrint(row.id);
+                      onPrint ? onPrint(row.id) : handlePrint(row.id);
                       setOpenDropdownId(null);
                     }}
                     className="flex items-center w-full px-4 py-2 text-sm text-blue-600 hover:bg-gray-100"
@@ -198,7 +198,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
 
                   <button
                     onClick={() => {
-                      handleDelete(row.id);
+                      onDelete ? onDelete(row.id) : handleDelete(row.id);
                       setOpenDropdownId(null);
                     }}
                     className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
@@ -237,12 +237,12 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
 
   return (
     <div className="w-full rounded-lg border border-gray-200 bg-white">
-      <table className="w-full text-sm text-left">
+      <table className={clsx("w-full text-left", isCompact ? "text-xs" : "text-sm")}>
         <thead className="bg-gray-50 text-gray-700 border-b">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
-                <th key={header.id} className="px-4 py-3 font-medium">
+                <th key={header.id} className={clsx("font-medium", isCompact ? "px-2 py-1.5" : "px-4 py-3")}>
                   {header.isPlaceholder
                     ? null
                     : flexRender(
@@ -272,9 +272,9 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh }
             </tr>
           ) : (
             table.getRowModel().rows.map((row, index) => (
-              <tr key={row.id} className={clsx("hover:bg-blue-50/50 transition-colors", getRowClassName(row, index, table.getRowModel().rows))}>
+              <tr key={row.id} className={clsx("transition-colors cursor-pointer", row.original.id === selectedRowId ? "bg-blue-100" : (getRowClassName(row, index, table.getRowModel().rows) + " hover:bg-blue-50/50"))} onClick={() => onRowClick && onRowClick(row.original)}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-2">
+                  <td key={cell.id} className={clsx(isCompact ? "px-2 py-1.5" : "px-4 py-2")}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

@@ -1,12 +1,12 @@
-﻿"use client";
+"use client";
 import { usePermissions } from "@/hooks/usePermissions";
-
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search, Filter, Edit, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
 import LoHangTable from "./components/LoHangTable";
 import LoHangFormModal from "./components/LoHangFormModal";
 import LoHangDetailsModal from "./components/LoHangDetailsModal";
 import PageHeader from "@/components/ui/PageHeader";
+import clsx from "clsx";
 
 const FCL_CONT_TYPES = ['20DC', '40DC', '40HC', '45HC'];
 
@@ -35,6 +35,38 @@ export default function LoHangPage() {
   const [selectedLoHang, setSelectedLoHang] = useState<any>(null);
   const [viewId, setViewId] = useState<number | null>(null);
 
+  // Layout enhancements
+  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
+  const [isCompact, setIsCompact] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    const saved = localStorage.getItem("tms_lo_hang_compact");
+    if (saved === "true") setIsCompact(true);
+  }, []);
+
+  const toggleCompact = () => {
+    setIsCompact(prev => {
+      const next = !prev;
+      localStorage.setItem("tms_lo_hang_compact", String(next));
+      return next;
+    });
+  };
+
+  const selectedRow = useMemo(() => {
+    if (!selectedRowId) return null;
+    return data.find(item => item.id === selectedRowId) || null;
+  }, [selectedRowId, data]);
+
+  const handleRowClick = (row: any) => {
+    if (selectedRowId === row.id) {
+      setSelectedRowId(null);
+    } else {
+      setSelectedRowId(row.id);
+    }
+  };
+
   useEffect(() => {
     fetch("/api/khach-hang").then(res => res.json()).then(res => {
       if (res.data) setKhachHangs(res.data);
@@ -43,6 +75,7 @@ export default function LoHangPage() {
 
   const fetchData = async () => {
     setLoading(true);
+    setSelectedRowId(null); // clear selection on reload
     try {
       const query = new URLSearchParams({
         search,
@@ -91,9 +124,84 @@ export default function LoHangPage() {
     setIsDetailsOpen(true);
   };
 
-  const handleRefresh = () => {
-    fetchData();
+  const handleDelete = async (id: number) => {
+    if (confirm("Bạn có chắc chắn muốn xóa lô hàng này?")) {
+      const res = await fetch(`/api/lo-hang/${id}`, { method: "DELETE" });
+      if (res.status === 403) {
+        const json = await res.json();
+        alert(json.error || "Bạn không có quyền thực hiện thao tác này");
+        return;
+      }
+      if (res.ok) {
+        setSelectedRowId(null);
+        fetchData();
+      }
+    }
   };
+
+  const handlePrint = async (id: number) => {
+    try {
+      const tplRes = await fetch("/api/mau-don-phieu");
+      const tplData = await tplRes.json();
+      const firstTemplate = tplData.data?.find((t:any) => t.loaiMau === "lenh_van_chuyen");
+      
+      if (!firstTemplate) {
+        alert("Chưa có mẫu in lệnh vận chuyển nào trong hệ thống.");
+        return;
+      }
+
+      const res = await fetch("/api/render-document", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          templateId: firstTemplate.id,
+          entityType: "LoHang",
+          entityId: id,
+        })
+      });
+
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      } else {
+        alert("Lỗi khi render PDF");
+      }
+    } catch (e) {
+      alert("Lỗi khi render PDF");
+    }
+  };
+
+  const handleRefresh = () => { fetchData(); };
+
+  const handleExportExcel = () => {
+    if (!data || data.length === 0) {
+      alert("Không có dữ liệu để xuất");
+      return;
+    }
+    const headers = ["STT", "Ngày kế hoạch", "Giờ", "Khách hàng", "Hàng hóa", "Mã lô", "Loại Cont", "Trạng thái"];
+    const rows = data.map((item, index) => [
+      index + 1,
+      item.ngayKeoVe ? new Date(item.ngayKeoVe).toLocaleDateString("vi-VN") : "",
+      item.gioHenLay || "",
+      item.tenKhachHang || "",
+      item.tenHangHoa || "",
+      item.maLo || "",
+      item.loaiCont || "",
+      item.trangThai || ""
+    ]);
+    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" 
+      + [headers.join(","), ...rows.map(e => e.map(cell => '"' + (cell || "").toString().replace(/"/g, '""') + '"').join(","))].join("\n");
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "Danh_sach_lo_hang_" + new Date().getTime() + ".csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
 
   // Group data
   const groupedData = useMemo(() => {
@@ -123,6 +231,18 @@ export default function LoHangPage() {
     });
 
     return groups;
+  }, [data]);
+
+  const stats = useMemo(() => {
+    let nhap = 0, xuat = 0, cont20 = 0, cont40 = 0, cont45 = 0;
+    data.forEach(item => {
+      if (item.loaiHang === 'Nhap') nhap++;
+      if (item.loaiHang === 'Xuat') xuat++;
+      if (item.loaiCont === '20DC') cont20++;
+      if (item.loaiCont === '40DC' || item.loaiCont === '40HC') cont40++;
+      if (item.loaiCont === '45HC') cont45++;
+    });
+    return { t: data.length, nhap, xuat, cont20, cont40, cont45 };
   }, [data]);
 
   const totalPages = Math.ceil(totalCount / limit);
@@ -156,7 +276,7 @@ export default function LoHangPage() {
   }
 
   return (
-    <div className="pb-12">
+    <div className="pb-24">
       <PageHeader 
         title="Danh sách lô hàng"
         breadcrumbs={[
@@ -166,88 +286,158 @@ export default function LoHangPage() {
         ]}
       />
 
-        
-      
-      <div className="bg-white rounded-lg shadow-sm border p-4 mb-4 flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
-        <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3 w-full md:w-auto">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Tìm kiếm mã lô, mô tả..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-4 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 w-full sm:w-64 text-sm"
-            />
+      {/* 3. Compact Grid Filter */}
+      <div className="bg-white rounded-lg shadow-sm border p-4 mb-4">
+        <div className="flex items-center gap-2 mb-3 text-sm font-medium text-gray-700 border-b pb-2">
+          <Filter className="w-4 h-4" /> Bộ lọc
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Tìm kiếm</label>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Mã lô, mô tả..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-8 pr-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">Từ:</span>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Từ ngày</label>
             <input 
               type="date" 
               value={ngayKeoVeTu}
               onChange={(e) => setNgayKeoVeTu(e.target.value)}
-              className="px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+              className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">Đến:</span>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Đến ngày</label>
             <input 
               type="date" 
               value={ngayKeoVeDen}
               onChange={(e) => setNgayKeoVeDen(e.target.value)}
-              className="px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+              className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">Khách:</span>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Khách hàng</label>
             <select
               value={maKhachHang}
               onChange={(e) => setMaKhachHang(e.target.value)}
-              className="px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm max-w-[200px]"
+              className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
               <option value="">-- Tất cả --</option>
               {khachHangs.map(k => (
-                <option key={k.maKhachHang} value={k.maKhachHang}>{k.maKhachHang}</option>
+                <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
               ))}
             </select>
           </div>
         </div>
-        <button
-          onClick={handleOpenAdd}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 w-full md:w-auto justify-center"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Thêm lô hàng
-        </button>
       </div>
 
-      <div className="space-y-6">
+      {/* 1. Toolbar */}
+      <div className="bg-white rounded-t-lg shadow-sm border border-b-0 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleOpenAdd}
+            className="flex items-center px-3 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-md text-sm font-medium transition-colors"
+          >
+            <Plus className="w-4 h-4 mr-1.5 text-green-600" />
+            Thêm
+          </button>
+          
+          <div className="w-px h-5 bg-gray-300 mx-1"></div>
+          
+          <button
+            disabled={!selectedRow}
+            onClick={() => selectedRow && handleEdit(selectedRow)}
+            className={clsx(
+              "flex items-center px-3 py-1.5 border rounded-md text-sm font-medium transition-colors",
+              selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+            )}
+          >
+            <Edit className={clsx("w-4 h-4 mr-1.5", selectedRow ? "text-blue-600" : "text-gray-300")} />
+            Sửa
+          </button>
+          <button
+            disabled={!selectedRow}
+            onClick={() => selectedRow && handleDelete(selectedRow.id)}
+            className={clsx(
+              "flex items-center px-3 py-1.5 border rounded-md text-sm font-medium transition-colors",
+              selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+            )}
+          >
+            <Trash2 className={clsx("w-4 h-4 mr-1.5", selectedRow ? "text-red-600" : "text-gray-300")} />
+            Xóa
+          </button>
+          <button
+            disabled={!selectedRow}
+            onClick={() => selectedRow && handlePrint(selectedRow.id)}
+            className={clsx(
+              "flex items-center px-3 py-1.5 border rounded-md text-sm font-medium transition-colors",
+              selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+            )}
+          >
+            <Printer className={clsx("w-4 h-4 mr-1.5", selectedRow ? "text-purple-600" : "text-gray-300")} />
+            In lệnh
+          </button>
+          
+          <div className="w-px h-5 bg-gray-300 mx-1"></div>
+          
+          <button onClick={handleExportExcel} className="flex items-center px-3 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-md text-sm font-medium transition-colors"><Download className="w-4 h-4 mr-1.5 text-teal-600" /> Xuất Excel </button>
+        </div>
+        
+        {/* 4. Compact Toggle */}
+        <div className="flex items-center">
+          <button
+            onClick={toggleCompact}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 border rounded-md hover:bg-gray-50 transition-colors bg-white"
+            title="Chuyển đổi chế độ xem Gọn/Thoáng"
+          >
+            {!isMounted ? <Columns className="w-4 h-4" /> : isCompact ? <LayoutTemplate className="w-4 h-4" /> : <Columns className="w-4 h-4" />}
+            {!isMounted ? "Gọn" : isCompact ? "Thoáng" : "Gọn"}
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-4">
         {loading ? (
-          <div className="bg-white rounded-lg shadow-sm border p-8 text-center text-gray-500">
+          <div className="bg-white rounded-b-lg shadow-sm border border-t-0 p-8 text-center text-gray-500">
             Đang tải dữ liệu...
           </div>
         ) : data.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-sm border p-8 text-center text-gray-500">
+          <div className="bg-white rounded-b-lg shadow-sm border border-t-0 p-8 text-center text-gray-500">
             Không tìm thấy lô hàng nào phù hợp
           </div>
         ) : (
-          Object.entries(groupedData).map(([groupName, groupData]) => {
-            if (groupData.length === 0) return null;
-            return (
-              <div key={groupName} className="bg-white rounded-lg shadow-sm border">
-                <div className="bg-gray-50 px-4 py-3 border-b">
-                  <h2 className="text-sm font-bold text-gray-700">{groupName} ({groupData.length})</h2>
+          <div className="bg-white shadow-sm border border-t-0 rounded-b-lg overflow-hidden">
+            {Object.entries(groupedData).map(([groupName, groupData], idx) => {
+              if (groupData.length === 0) return null;
+              return (
+                <div key={groupName} className={clsx(idx > 0 && "border-t border-gray-200")}>
+                  <div className="bg-slate-100/80 px-4 py-2 border-b border-gray-200 flex items-center justify-between sticky top-0 z-10">
+                    <h2 className="text-sm font-bold text-slate-800">{groupName} <span className="text-slate-500 font-normal">({groupData.length})</span></h2>
+                  </div>
+                  <LoHangTable 
+                    data={groupData} 
+                    loading={loading} 
+                    onEdit={handleEdit}
+                    onView={handleView}
+                    onRefresh={handleRefresh}
+                    onRowClick={handleRowClick}
+                    selectedRowId={selectedRowId || undefined}
+                    isCompact={isCompact}
+                    onDelete={handleDelete}
+                    onPrint={handlePrint}
+                  />
                 </div>
-                <LoHangTable 
-                  data={groupData} 
-                  loading={loading} 
-                  onEdit={handleEdit}
-                  onView={handleView}
-                  onRefresh={handleRefresh}
-                />
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
 
@@ -274,6 +464,20 @@ export default function LoHangPage() {
           </div>
         </div>
       )}
+
+      {/* 2. Status Bar */}
+      <div className="fixed bottom-0 left-0 right-0 md:left-64 bg-slate-800 text-white shadow-lg border-t border-slate-700 z-40 transition-all duration-300">
+        <div className="flex flex-wrap items-center justify-between px-4 py-2 text-xs md:text-sm font-medium">
+          <div className="flex items-center divide-x divide-slate-600">
+            <div className="pr-3 text-slate-300">Tổng: <span className="text-white font-bold ml-1">{stats.t}</span></div>
+            <div className="px-3 text-blue-300">Nhập: <span className="text-white font-bold ml-1">{stats.nhap}</span></div>
+            <div className="px-3 text-green-300">Xuất: <span className="text-white font-bold ml-1">{stats.xuat}</span></div>
+            <div className="px-3 text-amber-300">Cont 20': <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
+            <div className="px-3 text-purple-300">Cont 40': <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
+            <div className="pl-3 text-rose-300">Cont 45': <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
+          </div>
+        </div>
+      </div>
 
       {isFormOpen && (
         <LoHangFormModal

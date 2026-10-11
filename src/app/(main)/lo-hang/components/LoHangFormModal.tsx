@@ -275,7 +275,7 @@ export default function LoHangFormModal({
               control={control}
               name="maKhachHang"
               render={({ field }) => (
-                <select {...field} className="w-full px-3 py-2 border rounded-md" onChange={(e) => {
+                <select {...field} value={field.value ?? ""} className="w-full px-3 py-2 border rounded-md" onChange={(e) => {
                   field.onChange(e.target.value);
                   const kh = khachHangs.find(k => k.value === e.target.value);
                   if (kh) setValue("tenKhachHang", kh.label);
@@ -355,7 +355,7 @@ export default function LoHangFormModal({
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Hãng tàu</label>
             <Controller control={control} name="hangTauId" render={({ field }) => (
-              <select {...field} className="w-full px-3 py-2 border rounded-md">
+              <select {...field} value={field.value ?? ""} className="w-full px-3 py-2 border rounded-md">
                 <option value="">Chọn hãng tàu...</option>
                 {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
               </select>
