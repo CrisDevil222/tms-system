@@ -1,25 +1,27 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { mapDataToTemplate, renderHtmlToPdf } from "@/services/pdf-service";
+
+export const maxDuration = 30;
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { templateId, entityType, entityId, isPreview, previewData } = body;
 
-    let template;
     let entityData: any = {};
 
     // 1. Fetch Template
     let htmlContentToRender = "";
     if (templateId) {
-      const mauDonPhieu = await prisma.mauDonPhieu.findUnique({ 
+      const mauDonPhieu = await prisma.mauDonPhieu.findUnique({
         where: { id: parseInt(templateId) },
         include: { versions: true }
       });
       if (mauDonPhieu) {
         // Lấy version hiện tại hoặc được yêu cầu
-        const versionData = mauDonPhieu.versions.find(v => v.version === mauDonPhieu.currentVersion);
+        const versionData = mauDonPhieu.versions.find((v) => v.version === mauDonPhieu.currentVersion);
         if (versionData) {
           htmlContentToRender = versionData.noiDungTemplate;
         }
@@ -46,7 +48,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Thiếu thông tin entity" }, { status: 400 });
     }
 
-    
     const thongTinCongTy = await prisma.thongTinCongTy.findUnique({ where: { id: 1 } });
     if (thongTinCongTy) {
       entityData.thongTinCongTy = thongTinCongTy;
@@ -100,4 +101,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Đã xảy ra lỗi khi tạo PDF" }, { status: 500 });
   }
 }
-
