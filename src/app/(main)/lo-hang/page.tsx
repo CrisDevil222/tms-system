@@ -19,8 +19,8 @@ export default function LoHangPage() {
   
   // Filters
   const [search, setSearch] = useState("");
-  const [ngayKeoVeTu, setNgayKeoVeTu] = useState(() => new Date().toISOString().split('T')[0]);
-  const [ngayKeoVeDen, setNgayKeoVeDen] = useState(() => new Date().toISOString().split('T')[0]);
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState('2024-01-01');
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState('2026-12-31');
   const [maKhachHang, setMaKhachHang] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
   
@@ -414,30 +414,19 @@ export default function LoHangPage() {
             Không tìm thấy lô hàng nào phù hợp
           </div>
         ) : (
-          <div className="bg-white shadow-sm border border-t-0 rounded-b-lg overflow-hidden">
-            {Object.entries(groupedData).map(([groupName, groupData], idx) => {
-              if (groupData.length === 0) return null;
-              return (
-                <div key={groupName} className={clsx(idx > 0 && "border-t border-gray-200")}>
-                  <div className="bg-slate-100/80 px-4 py-2 border-b border-gray-200 flex items-center justify-between sticky top-0 z-10">
-                    <h2 className="text-sm font-bold text-slate-800">{groupName} <span className="text-slate-500 font-normal">({groupData.length})</span></h2>
-                  </div>
-                  <LoHangTable 
-                    data={groupData} 
-                    loading={loading} 
-                    onEdit={handleEdit}
-                    onView={handleView}
-                    onRefresh={handleRefresh}
-                    onRowClick={handleRowClick}
-                    selectedRowId={selectedRowId || undefined}
-                    isCompact={isCompact}
-                    onDelete={handleDelete}
-                    onPrint={handlePrint}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          <LoHangTable 
+            data={data}
+            groupedData={groupedData}
+            loading={loading} 
+            onEdit={handleEdit}
+            onView={handleView}
+            onRefresh={handleRefresh}
+            onRowClick={handleRowClick}
+            selectedRowId={selectedRowId || undefined}
+            isCompact={isCompact}
+            onDelete={handleDelete}
+            onPrint={handlePrint}
+          />
         )}
       </div>
 

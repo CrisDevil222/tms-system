@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
+import { useRef, useEffect } from "react";
 import {
   flexRender,
   getCoreRowModel,
   useReactTable,
-  ColumnDef,
 } from "@tanstack/react-table";
 import clsx from "clsx";
 
@@ -17,6 +17,8 @@ interface DataTableProps<TData> {
   onRowClick?: (row: TData) => void;
   selectedRowId?: number | string;
   isCompact?: boolean;
+  stickyFirstColumns?: number; // Number of columns to freeze on the left (default: 2)
+  minTableWidth?: string; // Minimum width of the table (default: min-w-[1200px])
 }
 
 export default function DataTable<TData>({
@@ -28,30 +30,62 @@ export default function DataTable<TData>({
   onRowClick,
   selectedRowId,
   isCompact,
+  stickyFirstColumns = 2,
+  minTableWidth = "min-w-[1200px]",
 }: DataTableProps<TData>) {
-  
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
 
+  // Enable Shift + Mouse Wheel horizontal scrolling (familiar Excel/Sheets interaction)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.shiftKey) {
+        if (e.deltaY !== 0) {
+          el.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }
+      }
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", handleWheel);
+    };
+  }, []);
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-      <div className="w-full">
-        <table className={clsx("w-full text-left text-gray-700", isCompact ? "text-xs" : "text-sm")}>
-          <thead className="text-xs text-slate-700 bg-slate-50 uppercase font-semibold border-b">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      {/* Scrollable container with visible Excel-like scrollbar */}
+      <div 
+        ref={containerRef}
+        className="w-full overflow-x-auto custom-scrollbar"
+      >
+        <table className={clsx("w-full text-left text-gray-700 table-auto border-collapse", minTableWidth, isCompact ? "text-xs" : "text-sm")}>
+          <thead className="text-xs text-slate-700 bg-slate-50 uppercase font-semibold border-b border-gray-200">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
+                {headerGroup.headers.map((header, colIndex) => {
                   const isActions = header.id === "actions";
+                  const isStickyCol0 = stickyFirstColumns >= 1 && colIndex === 0;
+                  const isStickyCol1 = stickyFirstColumns >= 2 && colIndex === 1;
+
                   return (
                     <th 
                       key={header.id} 
                       className={clsx(
-                        isCompact ? "px-2 py-1.5" : "px-4 py-3",
-                        "border-r last:border-r-0 border-gray-100",
-                        isActions && "sticky right-0 bg-slate-50 z-20 w-[80px]"
+                        isCompact ? "px-2.5 py-2" : "px-4 py-3",
+                        "border-r last:border-r-0 border-gray-200 whitespace-nowrap select-none",
+                        isStickyCol0 && "sticky left-0 bg-slate-50 z-20 shadow-[1px_0_0_0_#e2e8f0]",
+                        isStickyCol1 && "sticky left-[64px] bg-slate-50 z-20 shadow-[2px_0_4px_rgba(0,0,0,0.06)] border-r-2 border-slate-300",
+                        isActions && "sticky right-0 bg-slate-50 z-20 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300 w-[80px]"
                       )}
                     >
                       {header.isPlaceholder
@@ -66,7 +100,7 @@ export default function DataTable<TData>({
               </tr>
             ))}
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-100">
             {loading ? (
               <tr>
                 <td colSpan={columns.length} className="text-center py-8 text-gray-500 animate-pulse">
@@ -74,35 +108,49 @@ export default function DataTable<TData>({
                 </td>
               </tr>
             ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className={clsx(
-                    "border-b last:border-0 transition-colors group",
-                    (row.original as any).id === selectedRowId ? "bg-blue-100/60" : "hover:bg-slate-50",
-                    (onRowDoubleClick || onRowClick) && "cursor-pointer"
-                  )}
-                  onDoubleClick={() => onRowDoubleClick && onRowDoubleClick(row.original)}
-                  onClick={() => { if (onRowClick) onRowClick(row.original); }}
-                >
-                  {row.getVisibleCells().map((cell) => {
-                    const isActions = cell.column.id === "actions";
-                    return (
-                      <td 
-                        key={cell.id} 
-                        className={clsx(
-                          isCompact ? "px-2 py-1.5" : "px-4 py-3",
-                          "align-middle",
-                          isActions && "sticky right-0 z-10 group-hover:z-30 transition-all",
-                          isActions && ((row.original as any).id === selectedRowId ? "bg-blue-100/60" : "bg-white group-hover:bg-slate-50")
-                        )}
-                      >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))
+              table.getRowModel().rows.map((row) => {
+                const isSelected = (row.original as any).id === selectedRowId;
+                const stickyBg = isSelected 
+                  ? "bg-blue-100" 
+                  : "bg-white group-hover:bg-slate-50";
+
+                return (
+                  <tr
+                    key={row.id}
+                    className={clsx(
+                      "transition-colors group",
+                      isSelected ? "bg-blue-100/60" : "hover:bg-slate-50",
+                      (onRowDoubleClick || onRowClick) && "cursor-pointer"
+                    )}
+                    onDoubleClick={() => onRowDoubleClick && onRowDoubleClick(row.original)}
+                    onClick={() => { if (onRowClick) onRowClick(row.original); }}
+                  >
+                    {row.getVisibleCells().map((cell, colIndex) => {
+                      const isActions = cell.column.id === "actions";
+                      const isStickyCol0 = stickyFirstColumns >= 1 && colIndex === 0;
+                      const isStickyCol1 = stickyFirstColumns >= 2 && colIndex === 1;
+
+                      return (
+                        <td 
+                          key={cell.id} 
+                          className={clsx(
+                            isCompact ? "px-2.5 py-1.5" : "px-4 py-3",
+                            "align-middle whitespace-nowrap border-r last:border-r-0 border-gray-100",
+                            isStickyCol0 && "sticky left-0 z-10 shadow-[1px_0_0_0_#e2e8f0]",
+                            isStickyCol0 && stickyBg,
+                            isStickyCol1 && "sticky left-[64px] z-10 shadow-[2px_0_4px_rgba(0,0,0,0.06)] border-r-2 border-slate-300",
+                            isStickyCol1 && stickyBg,
+                            isActions && "sticky right-0 z-10 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300",
+                            isActions && stickyBg
+                          )}
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })
             ) : (
               <tr>
                 <td colSpan={columns.length} className="text-center py-8 text-gray-500">

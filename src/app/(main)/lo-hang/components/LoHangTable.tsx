@@ -1,18 +1,16 @@
-﻿"use client";
-import { usePermissions } from "@/hooks/usePermissions";
-
-import { useState } from "react";
-import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+"use client";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
-import { MoreHorizontal, Edit, Trash2, Printer, Eye, Link as LinkIcon, Scissors, Search } from "lucide-react";
+import { 
+  MoreHorizontal, 
+  Edit, 
+  Trash2, 
+  Printer, 
+  Eye, 
+  ChevronDown, 
+  ChevronRight
+} from "lucide-react";
 import clsx from "clsx";
-import DataTable from "@/components/ui/DataTable";
 import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 
 type LoHangType = {
@@ -28,10 +26,22 @@ type LoHangType = {
   maLo: string;
   loaiCont: string | null;
   loaiXeYeuCau: string | null;
+  soToKhai?: string | null;
+  soBookBill?: string | null;
+  soChi?: string | null;
+  daiLy?: string | null;
+  hangTau?: { id: number; tenHangTau: string } | null;
+  cangNang?: { id: number; tenCang: string } | null;
+  cangNangText?: string | null;
+  diemDongTraHang?: string | null;
+  cangHa?: { id: number; tenCang: string } | null;
+  cangHaText?: string | null;
+  laiXeName?: string | null;
+  bienSoXeNgoai?: string | null;
+  tenNhaXeNgoai?: string | null;
+  ghiChu?: string | null;
   [key: string]: any;
 };
-
-const columnHelper = createColumnHelper<LoHangType>();
 
 const TRANG_THAI_STATUS: Record<string, StatusType> = {
   "chua_gan_xe": "warning",
@@ -42,17 +52,114 @@ const TRANG_THAI_STATUS: Record<string, StatusType> = {
   "huy": "danger",
 };
 
-const TRANG_THAI_LABELS: any = {
-  "chua_gan_xe": "Chưa gán xe",
-  "da_gan_xe": "Đã gán xe",
+const TRANG_THAI_LABELS: Record<string, string> = {
+  "chua_gan_xe": "Chưa gắn xe",
+  "da_gan_xe": "Đã gắn xe",
   "dang_van_chuyen": "Đang vận chuyển",
   "cat_mooc_ha_cont": "Cắt mooc hạ cont",
   "hoan_tat": "Hoàn tất",
   "huy": "Hủy",
 };
 
-export default function LoHangTable({ data, loading, onEdit, onView, onRefresh, onRowClick, selectedRowId, isCompact, onDelete, onPrint }: { data: any[], loading: boolean, onEdit: (row: any) => void, onView: (id: number) => void, onRefresh: () => void, onRowClick?: (row: any) => void, selectedRowId?: number, isCompact?: boolean, onDelete?: (id: number) => void, onPrint?: (id: number) => void }) {
+interface LoHangTableProps {
+  data?: LoHangType[];
+  groupedData?: Record<string, LoHangType[]>;
+  loading: boolean;
+  onEdit: (row: any) => void;
+  onView: (id: number) => void;
+  onRefresh: () => void;
+  onRowClick?: (row: any) => void;
+  selectedRowId?: number;
+  isCompact?: boolean;
+  onDelete?: (id: number) => void;
+  onPrint?: (id: number) => void;
+}
+
+export default function LoHangTable({ 
+  data = [], 
+  groupedData,
+  loading, 
+  onEdit, 
+  onView, 
+  onRefresh, 
+  onRowClick, 
+  selectedRowId, 
+  isCompact, 
+  onDelete, 
+  onPrint 
+}: LoHangTableProps) {
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  
+  // References for synchronized horizontal scrolling across sections
+  const scrollContainersRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const activeSourceRef = useRef<string | null>(null);
+  const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+
+  const registerContainer = useCallback((groupName: string, el: HTMLDivElement | null) => {
+    if (el) {
+      scrollContainersRef.current.set(groupName, el);
+    } else {
+      scrollContainersRef.current.delete(groupName);
+    }
+  }, []);
+
+  // Butter-smooth, zero-jank synchronized scrolling
+  const handleSyncScroll = (sourceGroup: string) => {
+    // If another container is currently driving the scroll, ignore secondary bounce events
+    if (activeSourceRef.current && activeSourceRef.current !== sourceGroup) {
+      return;
+    }
+
+    activeSourceRef.current = sourceGroup;
+    if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+    syncTimeoutRef.current = setTimeout(() => {
+      activeSourceRef.current = null;
+    }, 80);
+
+    const sourceEl = scrollContainersRef.current.get(sourceGroup);
+    if (!sourceEl) return;
+
+    const left = sourceEl.scrollLeft;
+
+    if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+    rafIdRef.current = requestAnimationFrame(() => {
+      scrollContainersRef.current.forEach((targetEl, groupName) => {
+        if (groupName !== sourceGroup && targetEl) {
+          targetEl.scrollLeft = left;
+        }
+      });
+    });
+  };
+
+  // Enable smooth Shift + Mouse Wheel horizontal scrolling
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (e.shiftKey && e.deltaY !== 0) {
+        scrollContainersRef.current.forEach((el) => {
+          if (el.contains(e.target as Node)) {
+            el.scrollLeft += e.deltaY * 0.8;
+            e.preventDefault();
+          }
+        });
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+    };
+  }, []);
+
+  const toggleGroup = (groupName: string) => {
+    setCollapsedGroups(prev => ({
+      ...prev,
+      [groupName]: !prev[groupName]
+    }));
+  };
 
   const handleDelete = async (id: number) => {
     if (confirm("Bạn có chắc chắn muốn xóa lô hàng này?")) {
@@ -70,7 +177,7 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh, 
     try {
       const tplRes = await fetch("/api/mau-don-phieu");
       const tplData = await tplRes.json();
-      const firstTemplate = tplData.data?.find((t:any) => t.loaiMau === "lenh_van_chuyen");
+      const firstTemplate = tplData.data?.find((t: any) => t.loaiMau === "lenh_van_chuyen");
       
       if (!firstTemplate) {
         alert("Chưa có mẫu in lệnh vận chuyển nào trong hệ thống.");
@@ -99,190 +206,341 @@ export default function LoHangTable({ data, loading, onEdit, onView, onRefresh, 
     }
   };
 
-  const columns = [
-    columnHelper.accessor("id", {
-      header: "STT",
-      cell: (info) => info.row.index + 1,
-    }),
-    columnHelper.accessor("ngayKeoVe", {
-      header: "Ngày kế hoạch",
-      cell: (info) => info.getValue() ? format(new Date(info.getValue() as string), "dd/MM/yyyy") : "-",
-    }),
-    columnHelper.accessor("gioHenLay", {
-      header: "Giờ kế hoạch",
-      cell: (info) => info.getValue() || "-",
-    }),
-    columnHelper.accessor("saleName", {
-      header: "Sale",
-      cell: (info) => info.getValue() || "-",
-    }),
-    columnHelper.accessor("tenKhachHang", {
-      header: "Tên KH", // Show write-short name
-      cell: (info) => <div className="font-medium">{info.getValue() || "-"}</div>,
-    }),
-    columnHelper.accessor("trangThai", {
-      header: "Trạng thái",
-      cell: (info) => {
-        const val = info.getValue() as string;
-        const status = TRANG_THAI_STATUS[val] || "default";
-        return (
-          <StatusBadge status={status} label={TRANG_THAI_LABELS[val] || val} />
-        );
-      },
-    }),
-    columnHelper.accessor("tenHangHoa", {
-      header: "Hàng hóa",
-      cell: (info) => info.getValue(),
-    }),
-    columnHelper.accessor("maLo", {
-      header: "Mã lô",
-      cell: (info) => <a href="#" className="text-blue-600 hover:underline">{info.getValue()}</a>,
-    }),
-    columnHelper.accessor("loaiCont", {
-      header: "Loại Cont",
-      cell: (info) => info.getValue() || "-",
-    }),
-    columnHelper.accessor("loaiXeYeuCau", {
-      header: "Loại xe",
-      cell: (info) => info.getValue() === "xe_dau_keo" ? "Xe đầu kéo" : info.getValue() === "xe_tai" ? "Xe tải" : "-",
-    }),
-    columnHelper.display({
-      id: "actions",
-      header: "Thao tác",
-      cell: (info) => {
-        const row = info.row.original;
-        const isOpen = openDropdownId === row.id;
-        
-        return (
-          <div className="relative">
+  const renderTableHeader = () => (
+    <thead className="bg-slate-100 text-slate-800 uppercase font-bold border-b border-gray-200 text-xs sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <tr>
+        {/* --- KHOÁ CỨNG BÊN TRÁI: 100% NỀN ĐẶC (SOLID bg-slate-100) VÀ Z-INDEX 30 --- */}
+        <th className="sticky left-0 bg-slate-100 z-30 w-[55px] min-w-[55px] max-w-[55px] px-2 py-2.5 text-center border-r border-gray-200 select-none">
+          STT
+        </th>
+        <th className="sticky left-[55px] bg-slate-100 z-30 w-[105px] min-w-[105px] max-w-[105px] px-2.5 py-2.5 text-center border-r border-gray-200 select-none">
+          Ngày KH
+        </th>
+        <th className="sticky left-[160px] bg-slate-100 z-30 w-[85px] min-w-[85px] max-w-[85px] px-2 py-2.5 text-center border-r border-gray-200 select-none">
+          Giờ KH
+        </th>
+        <th className="sticky left-[245px] bg-slate-100 z-30 w-[170px] min-w-[170px] max-w-[170px] px-3 py-2.5 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] select-none">
+          Tên Khách Hàng
+        </th>
+
+        {/* --- CÁC CỘT CUỘN THEO HÌNH 2: z-10 TRONG THEAD --- */}
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Trạng Thái</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[160px] min-w-[160px]">Hàng Hóa</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]">Mã Lô</th>
+        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center">Loại Cont</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Tờ Khai</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">BKK/Bill</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Số Cont/Chì</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]">Hãng Tàu</th>
+        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px]">Đại Lý</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Cảng Nâng</th>
+        <th className="relative z-10 bg-slate-100 px-3.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[220px] min-w-[220px]">Địa Chỉ Trả Hàng</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Cảng Hạ</th>
+        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px]">Sub</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]">BKS/Loại Xe</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Tên Lái Xe</th>
+        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px]">Sale</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[180px] min-w-[180px]">Ghi Chú</th>
+
+        {/* --- KHOÁ CỨNG BÊN PHẢI: 100% NỀN ĐẶC VÀ Z-INDEX 30 --- */}
+        <th className="sticky right-0 bg-slate-100 z-30 w-[75px] min-w-[75px] max-w-[75px] px-2 py-2.5 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] select-none">
+          Thao Tác
+        </th>
+      </tr>
+    </thead>
+  );
+
+  const renderRow = (row: LoHangType, index: number) => {
+    const isSelected = row.id === selectedRowId;
+    const isDropdownOpen = openDropdownId === row.id;
+
+    const solidStickyBg = isSelected 
+      ? "bg-blue-100" 
+      : (index % 2 === 0 ? "bg-white group-hover:bg-slate-100" : "bg-slate-50 group-hover:bg-slate-100");
+
+    const rowBg = isSelected 
+      ? "bg-blue-100" 
+      : (index % 2 === 0 ? "bg-white hover:bg-slate-100" : "bg-slate-50 hover:bg-slate-100");
+
+    return (
+      <tr 
+        key={row.id} 
+        className={clsx(
+          "cursor-pointer group border-b border-gray-200 last:border-b-0", 
+          rowBg
+        )} 
+        onClick={() => onRowClick && onRowClick(row)}
+      >
+        {/* --- KHOÁ CỨNG TRÁI: Z-INDEX 20 VÀ NỀN ĐẶC TUYỆT ĐỐI --- */}
+        {/* 1. STT */}
+        <td className={clsx(
+          isCompact ? "px-2 py-1.5" : "px-3 py-2",
+          "sticky left-0 z-20 w-[55px] min-w-[55px] max-w-[55px] text-center font-semibold text-slate-600 border-r border-gray-200 select-none",
+          solidStickyBg
+        )}>
+          {index + 1}
+        </td>
+
+        {/* 2. Ngày kế hoạch */}
+        <td className={clsx(
+          isCompact ? "px-2.5 py-1.5" : "px-3 py-2",
+          "sticky left-[55px] z-20 w-[105px] min-w-[105px] max-w-[105px] text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center",
+          solidStickyBg
+        )}>
+          {row.ngayKeoVe ? format(new Date(row.ngayKeoVe), "dd/MM/yyyy") : "-"}
+        </td>
+
+        {/* 3. Giờ kế hoạch */}
+        <td className={clsx(
+          isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
+          "sticky left-[160px] z-20 w-[85px] min-w-[85px] max-w-[85px] font-medium text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center",
+          solidStickyBg
+        )}>
+          {row.gioHenLay || "-"}
+        </td>
+
+        {/* 4. Khách hàng */}
+        <td className={clsx(
+          isCompact ? "px-2.5 py-1.5" : "px-3 py-2",
+          "sticky left-[245px] z-20 w-[170px] min-w-[170px] max-w-[170px] font-semibold text-slate-800 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] whitespace-nowrap overflow-hidden text-ellipsis",
+          solidStickyBg
+        )} title={row.tenKhachHang || ""}>
+          {row.tenKhachHang || "-"}
+        </td>
+
+        {/* --- CÁC CỘT CUỘN NGANG: Z-INDEX 0 --- */}
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]")}>
+          <StatusBadge 
+            status={TRANG_THAI_STATUS[row.trangThai] || "default"} 
+            label={TRANG_THAI_LABELS[row.trangThai] || row.trangThai} 
+          />
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[160px] min-w-[160px] max-w-[160px] overflow-hidden text-ellipsis text-slate-700")} title={row.tenHangHoa}>
+          {row.tenHangHoa || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]")}>
+          <span className="text-blue-600 font-mono text-xs font-semibold">{row.maLo}</span>
+        </td>
+
+        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center font-medium text-slate-700")}>
+          {row.loaiCont || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] font-mono text-xs text-slate-600")}>
+          {row.soToKhai || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] font-mono text-xs text-slate-600")}>
+          {row.soBookBill || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] font-mono text-xs text-slate-600")}>
+          {row.soChi || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px] text-slate-700")}>
+          {row.hangTau?.tenHangTau || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
+          {row.daiLy || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] text-slate-700")}>
+          {row.cangNang?.tenCang || row.cangNangText || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[220px] min-w-[220px] max-w-[220px] overflow-hidden text-ellipsis text-slate-700")} title={row.diemDongTraHang || ""}>
+          {row.diemDongTraHang || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] text-slate-700")}>
+          {row.cangHa?.tenCang || row.cangHaText || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
+          {row.tenNhaXeNgoai || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px] font-medium text-slate-800")}>
+          {row.bienSoXeNgoai || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] text-slate-700")}>
+          {row.laiXeName || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-600")}>
+          {row.saleName || "-"}
+        </td>
+
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[180px] min-w-[180px] max-w-[180px] overflow-hidden text-ellipsis text-slate-600")} title={row.ghiChu || ""}>
+          {row.ghiChu || "-"}
+        </td>
+
+        {/* --- KHOÁ CỨNG PHẢI: Z-INDEX 20 VÀ NỀN ĐẶC TUYỆT ĐỐI --- */}
+        <td className={clsx(
+          isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
+          "sticky right-0 z-20 w-[75px] min-w-[75px] max-w-[75px] text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)]",
+          solidStickyBg
+        )}>
+          <div className="relative flex justify-center">
             <button
-              onClick={() => setOpenDropdownId(isOpen ? null : row.id)}
-              className="p-2 hover:bg-gray-100 rounded-full"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenDropdownId(isDropdownOpen ? null : row.id);
+              }}
+              className="p-1.5 hover:bg-slate-200 rounded-md transition-colors text-slate-600"
+              title="Thao tác"
             >
-              <MoreHorizontal className="w-5 h-5 text-gray-500" />
+              <MoreHorizontal className="w-4 h-4" />
             </button>
             
-            {isOpen && (
+            {isDropdownOpen && (
               <>
                 <div 
-                  className="fixed inset-0 z-10"
-                  onClick={() => setOpenDropdownId(null)}
+                  className="fixed inset-0 z-40"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenDropdownId(null);
+                  }}
                 />
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-20 border py-1">
+                <div 
+                  className="absolute right-0 bottom-full mb-1 w-44 bg-white rounded-lg shadow-2xl z-50 border border-gray-200 py-1.5 text-xs text-left animate-in fade-in zoom-in-95 duration-100"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <button
                     onClick={() => {
                       onEdit(row);
                       setOpenDropdownId(null);
                     }}
-                    className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="flex items-center w-full px-3 py-1.5 text-gray-700 hover:bg-slate-100 font-medium"
                   >
-                    <Edit className="w-4 h-4 mr-2" /> Chỉnh sửa </button>
+                    <Edit className="w-3.5 h-3.5 mr-2 text-blue-600" /> Chỉnh sửa
+                  </button>
                   
                   <button
                     onClick={() => {
                       onView(row.id);
                       setOpenDropdownId(null);
                     }}
-                    className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="flex items-center w-full px-3 py-1.5 text-gray-700 hover:bg-slate-100 font-medium"
                   >
-                    <Eye className="w-4 h-4 mr-2" /> Xem chi tiết </button>
+                    <Eye className="w-3.5 h-3.5 mr-2 text-indigo-600" /> Xem chi tiết
+                  </button>
                   
                   <button
                     onClick={() => {
                       onPrint ? onPrint(row.id) : handlePrint(row.id);
                       setOpenDropdownId(null);
                     }}
-                    className="flex items-center w-full px-4 py-2 text-sm text-blue-600 hover:bg-gray-100"
+                    className="flex items-center w-full px-3 py-1.5 text-emerald-700 hover:bg-slate-100 font-medium"
                   >
-                    <Printer className="w-4 h-4 mr-2" /> In lệnh </button>
+                    <Printer className="w-3.5 h-3.5 mr-2 text-emerald-600" /> In lệnh
+                  </button>
+
+                  <div className="border-t border-gray-100 my-1"></div>
 
                   <button
                     onClick={() => {
                       onDelete ? onDelete(row.id) : handleDelete(row.id);
                       setOpenDropdownId(null);
                     }}
-                    className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
+                    className="flex items-center w-full px-3 py-1.5 text-red-600 hover:bg-red-50 font-medium"
                   >
-                    <Trash2 className="w-4 h-4 mr-2" /> Xóa </button>
+                    <Trash2 className="w-3.5 h-3.5 mr-2 text-red-600" /> Xóa lô hàng
+                  </button>
                 </div>
               </>
             )}
           </div>
-        );
-      },
-    }),
-  ];
-
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
-  
-  // Custom row styling based on date to visually group them
-  const getRowClassName = (row: any, index: number, rows: any[]) => {
-     // A simple approach is alternate colors based on changing ngayKeoVe values
-     const currentDate = row.original.ngayKeoVe ? row.original.ngayKeoVe.split('T')[0] : null;
-     
-     // We compute a stable color index for the date
-     let colorIdx = 0;
-     for (let i = 0; i < index; i++) {
-        const prevDate = rows[i].original.ngayKeoVe ? rows[i].original.ngayKeoVe.split('T')[0] : null;
-        const curDate = rows[i+1].original.ngayKeoVe ? rows[i+1].original.ngayKeoVe.split('T')[0] : null;
-        if (prevDate !== curDate) colorIdx++;
-     }
-     
-     return colorIdx % 2 === 0 ? "bg-white" : "bg-gray-50/50";
+        </td>
+      </tr>
+    );
   };
 
+  const sections = groupedData 
+    ? Object.entries(groupedData).filter(([_, items]) => items && items.length > 0)
+    : [["Danh sách lô hàng", data]];
+
+  const totalRowsCount = sections.reduce((acc, [_, items]) => acc + items.length, 0);
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-b-lg shadow-sm border border-t-0 p-12 text-center text-gray-500">
+        <div className="flex items-center justify-center font-medium">
+          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-2"></div>
+          Đang tải dữ liệu lô hàng...
+        </div>
+      </div>
+    );
+  }
+
+  if (totalRowsCount === 0) {
+    return (
+      <div className="bg-white rounded-b-lg shadow-sm border border-t-0 p-12 text-center text-gray-500 font-medium">
+        Không tìm thấy lô hàng nào phù hợp
+      </div>
+    );
+  }
+
   return (
-    <div className="w-full rounded-lg border border-gray-200 bg-white">
-      <table className={clsx("w-full text-left", isCompact ? "text-xs" : "text-sm")}>
-        <thead className="bg-gray-50 text-gray-700 border-b">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <th key={header.id} className={clsx("font-medium", isCompact ? "px-2 py-1.5" : "px-4 py-3")}>
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {loading ? (
-            <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500">
-                <div className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mr-2"></div>
-                  Đang tải dữ liệu...
-                </div>
-              </td>
-            </tr>
-          ) : table.getRowModel().rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500">
-                Không có dữ liệu
-              </td>
-            </tr>
-          ) : (
-            table.getRowModel().rows.map((row, index) => (
-              <tr key={row.id} className={clsx("transition-colors cursor-pointer", row.original.id === selectedRowId ? "bg-blue-100" : (getRowClassName(row, index, table.getRowModel().rows) + " hover:bg-blue-50/50"))} onClick={() => onRowClick && onRowClick(row.original)}>
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={clsx(isCompact ? "px-2 py-1.5" : "px-4 py-2")}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+    <div className="space-y-4">
+      {sections.map(([groupName, groupItems]) => {
+        const isCollapsed = collapsedGroups[groupName];
+        const maxHeightClass = groupItems.length > 8 ? "max-h-[350px]" : "";
+
+        return (
+          <div 
+            key={groupName} 
+            className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
+          >
+            {/* TIÊU ĐỀ PHÂN ĐOẠN - CÓ THỂ NHẤP THU GỌN / MỞ RỘNG */}
+            <div 
+              onClick={() => toggleGroup(groupName)}
+              className="bg-slate-100 px-4 py-2 border-b border-gray-200 flex items-center justify-between cursor-pointer hover:bg-slate-200 transition-colors select-none"
+            >
+              <div className="flex items-center gap-2">
+                {isCollapsed ? (
+                  <ChevronRight className="w-4 h-4 text-slate-600" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-600" />
+                )}
+                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
+                  {groupName}
+                </h2>
+                <span className="bg-blue-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full">
+                  {groupItems.length}
+                </span>
+              </div>
+              <span className="text-xs text-slate-500 italic">
+                {isCollapsed ? "(Đang thu gọn - nhấp để mở)" : `Hiển thị ${groupItems.length} lô`}
+              </span>
+            </div>
+
+            {/* BẢNG DỮ LIỆU CỦA PHÂN ĐOẠN - CÓ THANH CUỘN NGANG NẰM NGAY BÊN DƯỚI DỮ LIỆU CỦA MỤC NÀY */}
+            {!isCollapsed && (
+              <div
+                ref={(el) => registerContainer(groupName, el)}
+                onScroll={() => handleSyncScroll(groupName)}
+                className={clsx(
+                  "w-full overflow-x-auto overflow-y-auto custom-scrollbar [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]",
+                  maxHeightClass
+                )}
+              >
+                <table className={clsx("w-full text-left table-auto border-collapse min-w-[2410px]", isCompact ? "text-xs" : "text-sm")}>
+                  {renderTableHeader()}
+                  <tbody className="divide-y divide-gray-100">
+                    {groupItems.map((row, index) => renderRow(row, index))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
