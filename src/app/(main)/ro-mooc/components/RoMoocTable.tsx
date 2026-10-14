@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import {
   createColumnHelper,
 } from "@tanstack/react-table";
-import { Edit, Trash2, MoreHorizontal } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 import DataTable from "@/components/ui/DataTable";
 import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 import clsx from "clsx";
@@ -15,7 +15,7 @@ type RoMoocType = any;
 const columnHelper = createColumnHelper<RoMoocType>();
 
 export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data: any[], loading: boolean, onEdit: (row: any) => void, onRefresh: () => void }) {
-  const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
+  
 
   const handleDelete = async (id: number) => {
     if (confirm("Bạn có chắc chắn muốn xóa?")) {
@@ -65,38 +65,35 @@ export default function RoMoocTable({ data, loading, onEdit, onRefresh }: { data
       header: "Thao tác",
       cell: (info) => {
         const row = info.row.original;
-        const isOpen = openDropdownId === row.id;
-        
         return (
-          <div className="relative flex justify-end">
-            <button 
-              onClick={() => setOpenDropdownId(isOpen ? null : row.id)}
-              className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-600 transition"
+          <div className="flex items-center justify-center gap-2">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(row);
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition-colors shadow-sm cursor-pointer"
+              title="Chỉnh sửa"
             >
-              <MoreHorizontal className="w-5 h-5" />
+              <Edit className="w-3.5 h-3.5 text-blue-600" />
+              <span>Sửa</span>
             </button>
-            
-            {isOpen && (
-              <>
-                <div 
-                  className="fixed inset-0 z-10"
-                  onClick={() => setOpenDropdownId(null)}
-                />
-                <div className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1 text-sm overflow-hidden">
-                  <button onClick={() => { setOpenDropdownId(null); onEdit(row); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center">
-                    <Edit className="w-4 h-4 mr-2 text-blue-600" /> Sửa
-                  </button>
-                  <button onClick={() => { setOpenDropdownId(null); handleDelete(row.id); }} className="w-full text-left px-4 py-2 hover:bg-red-50 text-red-600 flex items-center">
-                    <Trash2 className="w-4 h-4 mr-2" /> Xóa
-                  </button>
-                </div>
-              </>
-            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDelete(row.id);
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors shadow-sm cursor-pointer"
+              title="Xóa"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-red-600" />
+              <span>Xóa</span>
+            </button>
           </div>
         );
       },
     }),
-  ], [openDropdownId, onEdit]);
+  ], [onEdit]);
 
   return (
     <DataTable 

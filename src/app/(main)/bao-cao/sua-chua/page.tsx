@@ -82,18 +82,18 @@ export default function BaoCaoSuaChuaPage() {
     { accessorKey: "ngaySua", header: "Ngày sửa", cell: (info: any) => info.row.original.isTotal ? '' : new Date(info.getValue()).toLocaleDateString('vi-VN') },
     { accessorKey: "xeId", header: "Số xe", cell: (info: any) => info.row.original.isTotal ? '' : info.row.original.xe?.bienSoThanh },
     { accessorKey: "loaiSuaChua", header: "Loại sửa chữa" },
-    { accessorKey: "tenHangMuc", header: "Tên hạng mục" },
-    { accessorKey: "soLuong", header: "Số lượng" },
+    { accessorKey: "tenHangMuc", header: "Tên hạng mục", cell: (info: any) => info.row.original.isTotal ? <strong className="font-bold text-slate-900">{info.getValue()}</strong> : (info.getValue() || "-") },
+    { accessorKey: "soLuong", header: "Số lượng", cell: (info: any) => info.row.original.isTotal ? <strong className="font-bold text-slate-900">{info.getValue()}</strong> : (info.getValue() ?? "-") },
     { accessorKey: "donGia", header: "Đơn giá", cell: (info: any) => info.getValue() !== undefined ? info.getValue().toLocaleString('vi-VN') + ' đ' : '' },
-    { accessorKey: "thanhTien", header: "Thành tiền", cell: (info: any) => info.getValue() !== undefined ? info.getValue().toLocaleString('vi-VN') + ' đ' : '' },
+    { accessorKey: "thanhTien", header: "Thành tiền", cell: (info: any) => info.getValue() !== undefined ? (info.row.original.isTotal ? <strong className="font-bold text-blue-600">{info.getValue().toLocaleString('vi-VN')} đ</strong> : info.getValue().toLocaleString('vi-VN') + ' đ') : '' },
   ], []);
 
   const totalSL = useMemo(() => data.reduce((sum, item) => sum + (item.soLuong || 0), 0), [data]);
   const totalTT = useMemo(() => data.reduce((sum, item) => sum + (item.thanhTien || 0), 0), [data]);
 
-  const aggregatedData = [...data, { id: 'TOTAL_ROW', isTotal: true, soLuong: totalSL, thanhTien: totalTT, tenHangMuc: 'Tá»”NG Cá»˜NG' }];
+  const aggregatedData = [...data, { id: 'TOTAL_ROW', isTotal: true, soLuong: totalSL, thanhTien: totalTT, tenHangMuc: 'TỔNG CỘNG' }];
 
-  if (accessDenied) return <div className="p-6">Truy cập bá»‹ từ chá»‘i</div>;
+  if (accessDenied) return <div className="p-6">Truy cập bị từ chối</div>;
 
   return (
     <div className="pb-12 space-y-6">

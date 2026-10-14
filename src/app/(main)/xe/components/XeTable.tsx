@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import {
   createColumnHelper,
 } from "@tanstack/react-table";
-import { Edit, Trash2, MoreHorizontal } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 import DataTable from "@/components/ui/DataTable";
 import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 import clsx from "clsx";

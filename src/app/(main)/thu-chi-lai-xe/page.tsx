@@ -56,26 +56,38 @@ export default function ThuChiLaiXePage() {
     { accessorKey: "lyDo", header: "Lý do", cell: (info: any) => info.getValue() },
     {
       id: "actions",
-      header: "",
+      header: "Thao tác",
       cell: (info: any) => {
         const item = info.row.original;
         return (
-          <div className="flex gap-2 justify-end">
-            {can("thu_chi_lai_xe", "sua") && (
-              <button onClick={() => { setSelectedItem(item); setIsModalOpen(true); }} className="p-1 text-blue-600 hover:bg-blue-50 rounded">
-                <Edit className="w-4 h-4" />
-              </button>
-            )}
-            {can("thu_chi_lai_xe", "xoa") && (
-              <button onClick={() => handleDelete(item.id)} className="p-1 text-red-600 hover:bg-red-50 rounded">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
+          <div className="flex items-center justify-center gap-2">
+            <button 
+              onClick={(e) => { 
+                e.stopPropagation();
+                setSelectedItem(item); 
+                setIsModalOpen(true); 
+              }} 
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition-colors shadow-sm cursor-pointer"
+              title="Chỉnh sửa"
+            >
+              <Edit className="w-3.5 h-3.5 text-blue-600" />
+              <span>Sửa</span>
+            </button>
+            <button 
+              onClick={(e) => { 
+                e.stopPropagation();
+                handleDelete(item.id); 
+              }} 
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors shadow-sm cursor-pointer"
+              title="Xóa"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-red-600" />
+              <span>Xóa</span>
+            </button>
           </div>
         );
       }
-    }
-  ], [can]);
+    }], [can]);
 
   return (
     <div className="pb-12 space-y-6">
