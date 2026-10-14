@@ -68,3 +68,20 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+
+/* Hide horizontal scrollbar while keeping scrolling functional */
+.hide-x-scrollbar::-webkit-scrollbar:horizontal {
+  display: none !important;
+  height: 0px !important;
+}
+
+.hide-x-scrollbar::-webkit-scrollbar {
+  height: 0px !important;
+  width: 8px;
+}
+
+.hide-x-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}

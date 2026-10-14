@@ -131,7 +131,7 @@ export default function DataTable<TData>({
       <div 
         ref={containerRef}
         onScroll={handleContainerScroll}
-        className="w-full overflow-x-auto custom-scrollbar cursor-grab active:cursor-grabbing select-none"
+        className="w-full overflow-x-auto hide-x-scrollbar cursor-grab active:cursor-grabbing select-none"
       >
         <table className={clsx("w-full text-left text-gray-700 table-auto border-collapse", minTableWidth, isCompact ? "text-xs" : "text-sm")}>
           <thead className="text-xs text-slate-700 bg-slate-50 uppercase font-semibold border-b border-gray-200 sticky top-0 z-20">

@@ -545,7 +545,7 @@ export default function LoHangTable({
                 ref={(el) => registerContainer(groupName, el)}
                 onScroll={() => handleSyncScroll(groupName)}
                 className={clsx(
-                  "w-full overflow-x-auto overflow-y-auto custom-scrollbar cursor-grab [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]",
+                  "w-full overflow-x-auto overflow-y-auto hide-x-scrollbar cursor-grab [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]",
                   maxHeightClass
                 )}
               >
