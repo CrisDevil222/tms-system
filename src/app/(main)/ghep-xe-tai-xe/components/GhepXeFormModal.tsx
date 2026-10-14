@@ -1,5 +1,5 @@
 "use client";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Save, Loader2 } from "lucide-react";
@@ -13,13 +13,23 @@ const schema = z.object({
   ghiChu: z.string().optional(),
 });
 
-export default function GhepXeFormModal({ isOpen, onClose, initialData, onSuccess }: { isOpen: boolean; onClose: () => void; initialData: any; onSuccess: () => void; }) {
+export default function GhepXeFormModal({ 
+  isOpen, 
+  onClose, 
+  initialData, 
+  onSuccess 
+}: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  initialData: any; 
+  onSuccess: () => void; 
+}) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [listXe, setListXe] = useState<any[]>([]);
   const [listRoMooc, setListRoMooc] = useState<any[]>([]);
   const [listTaiXe, setListTaiXe] = useState<any[]>([]);
 
-  const { register, handleSubmit, formState: { errors }, reset, control } = useForm<any>({
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<any>({
     resolver: zodResolver(schema),
     defaultValues: { xeId: undefined, romoocId: undefined, taiXeId: undefined, ghiChu: "" }
   });
@@ -77,7 +87,7 @@ export default function GhepXeFormModal({ isOpen, onClose, initialData, onSucces
         alert(err.error || "Có lỗi xảy ra");
       }
     } catch (e) {
-      alert("Lỗi kết nối");
+      alert("Lỗi kết nối máy chủ");
     } finally {
       setIsSubmitting(false);
     }
@@ -94,16 +104,16 @@ export default function GhepXeFormModal({ isOpen, onClose, initialData, onSucces
               disabled={!!initialData} 
               className="w-full px-3 py-2 border rounded-lg focus:ring-2 bg-white disabled:bg-gray-100"
             >
-              <option value="">Chọn xe</option>
+              <option value="">-- Chọn xe --</option>
               {listXe.map(x => <option key={x.id} value={x.id}>{x.bienSoXe}</option>)}
             </select>
             {errors.xeId && <span className="text-red-500 text-xs">{String(errors.xeId.message)}</span>}
           </div>
           
           <div>
-            <label className="block text-sm font-medium mb-1">Rơ-mooc</label>
+            <label className="block text-sm font-medium mb-1">Rơ-moóc</label>
             <select {...register("romoocId")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 bg-white">
-              <option value="">Không ghép</option>
+              <option value="">-- Không ghép --</option>
               {listRoMooc.map(r => <option key={r.id} value={r.id}>{r.bienSoRoMooc}</option>)}
             </select>
           </div>
@@ -111,20 +121,22 @@ export default function GhepXeFormModal({ isOpen, onClose, initialData, onSucces
           <div>
             <label className="block text-sm font-medium mb-1">Tài xế phụ trách</label>
             <select {...register("taiXeId")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 bg-white">
-              <option value="">Không ghép</option>
+              <option value="">-- Không ghép --</option>
               {listTaiXe.map(t => <option key={t.id} value={t.id}>{t.hoTen} - {t.soDienThoai}</option>)}
             </select>
           </div>
           
           <div>
             <label className="block text-sm font-medium mb-1">Ghi chú</label>
-            <textarea {...register("ghiChu")} rows={2} className="w-full px-3 py-2 border rounded-lg focus:ring-2 resize-none"></textarea>
+            <textarea {...register("ghiChu")} rows={2} className="w-full px-3 py-2 border rounded-lg focus:ring-2 resize-none" placeholder="Nhập ghi chú nếu có..."></textarea>
           </div>
         </form>
       </div>
       <div className="px-6 py-4 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
-        <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium transition bg-white">Hủy</button>
-        <button type="submit" form="ghep-form" disabled={isSubmitting} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white rounded-lg flex items-center font-medium shadow-sm transition">
+        <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium transition bg-white">
+          Hủy
+        </button>
+        <button type="submit" form="ghep-form" disabled={isSubmitting} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg flex items-center font-medium shadow-sm transition">
           {isSubmitting ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Save className="w-5 h-5 mr-2" />}
           {isSubmitting ? "Đang lưu..." : "Lưu lại"}
         </button>

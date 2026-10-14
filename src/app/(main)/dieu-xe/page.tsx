@@ -22,7 +22,7 @@ export default function DieuXePage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/lo-hang?ganXeFilter=${ganXeFilter}&search=${search}`);
+      const res = await fetch(`/api/lo-hang?ganXeFilter=${ganXeFilter}&search=${encodeURIComponent(search)}`);
       const json = await res.json();
       if (json.data) setData(json.data);
     } catch (error) {
@@ -35,21 +35,45 @@ export default function DieuXePage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       loadData();
-    }, 500);
+    }, 400);
     return () => clearTimeout(timer);
   }, [search, ganXeFilter]);
 
   const columns = [
-    columnHelper.accessor("maLo", { header: "Mã lô", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
-    columnHelper.accessor("tenKhachHang", { header: "Khách hàng", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("ngayKeoVe", { header: "Ngày kéo về", cell: (info) => info.getValue() ? format(new Date(info.getValue()), "dd/MM/yyyy") : "-" }),
-    columnHelper.accessor("loaiCont", { header: "Loại Cont", cell: (info) => info.getValue() || "-" }),
-    columnHelper.accessor("diemDongTraHang", { header: "Điểm đóng trả", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("maLo", { 
+      header: "Mã lô", 
+      cell: (info) => <span className="font-semibold text-blue-600 font-mono">{info.getValue()}</span> 
+    }),
+    columnHelper.accessor("tenKhachHang", { 
+      header: "Khách hàng", 
+      cell: (info) => <span className="font-medium text-slate-800">{info.getValue() || "-"}</span> 
+    }),
+    columnHelper.accessor("ngayKeoVe", { 
+      header: "Ngày kéo về", 
+      cell: (info) => info.getValue() ? format(new Date(info.getValue()), "dd/MM/yyyy") : "-" 
+    }),
+    columnHelper.accessor("loaiCont", { 
+      header: "Loại Cont", 
+      cell: (info) => info.getValue() || "-" 
+    }),
+    columnHelper.accessor("diemDongTraHang", { 
+      header: "Điểm đóng trả", 
+      cell: (info) => info.getValue() || "-" 
+    }),
     // Additional columns when viewing assigned
     ...(ganXeFilter !== "chua_gan_xe" ? [
-      columnHelper.accessor("xe.bienSoXe", { header: "Xe", cell: (info) => info.row.original.xe?.bienSoXe || "-" }),
-      columnHelper.accessor("romooc.bienSoRoMooc", { header: "Rơ-mooc", cell: (info) => info.row.original.romooc?.bienSoRoMooc || "-" }),
-      columnHelper.accessor("laiXeName", { header: "Tài xế", cell: (info) => info.getValue() || "-" }),
+      columnHelper.accessor("xe.bienSoXe", { 
+        header: "Xe", 
+        cell: (info) => info.row.original.xe?.bienSoXe || "-" 
+      }),
+      columnHelper.accessor("romooc.bienSoRoMooc", { 
+        header: "Rơ-mooc", 
+        cell: (info) => info.row.original.romooc?.bienSoRoMooc || "-" 
+      }),
+      columnHelper.accessor("laiXeName", { 
+        header: "Tài xế", 
+        cell: (info) => info.getValue() || "-" 
+      }),
     ] : []),
     columnHelper.display({
       id: "actions",
@@ -60,14 +84,17 @@ export default function DieuXePage() {
           <button 
             onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }}
             className={clsx(
-              "px-3 py-1 text-white rounded text-sm flex items-center transition",
-              isAssigned ? "Sửa gán xe" : "Gán xe"
+              "px-3 py-1.5 text-white rounded-md text-xs font-semibold flex items-center shadow-sm transition-all hover:shadow cursor-pointer select-none",
+              isAssigned 
+                ? "bg-amber-600 hover:bg-amber-700 active:bg-amber-800" 
+                : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
             )}
+            title={isAssigned ? "Sửa thông tin gán xe" : "Gán xe cho lô hàng"}
           >
-            <Truck className="w-4 h-4 mr-1" />
-            {isAssigned ? "Sửa gán xe" : "Gán xe"}
+            <Truck className="w-3.5 h-3.5 mr-1.5" />
+            <span>{isAssigned ? "Sửa gán xe" : "Gán xe"}</span>
           </button>
-        )
+        );
       }
     }),
   ];
@@ -129,7 +156,14 @@ export default function DieuXePage() {
                 <Loader2 className="w-8 h-8 animate-spin" />
               </div>
             ) : (
-              <DataTable columns={columns as any} data={data} />
+              <DataTable 
+                columns={columns as any} 
+                data={data} 
+                onRowDoubleClick={(row) => {
+                  setEditingData(row);
+                  setIsModalOpen(true);
+                }}
+              />
             )}
           </div>
         </div>

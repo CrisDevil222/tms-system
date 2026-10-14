@@ -17,8 +17,8 @@ interface DataTableProps<TData> {
   onRowClick?: (row: TData) => void;
   selectedRowId?: number | string;
   isCompact?: boolean;
-  stickyFirstColumns?: number; // Number of columns to freeze on the left (default: 2)
-  minTableWidth?: string; // Minimum width of the table (default: min-w-[1200px])
+  stickyFirstColumns?: number; // Number of columns to freeze on the left (default: 0)
+  minTableWidth?: string; // Minimum width of the table (default: min-w-full)
 }
 
 export default function DataTable<TData>({
@@ -30,8 +30,8 @@ export default function DataTable<TData>({
   onRowClick,
   selectedRowId,
   isCompact,
-  stickyFirstColumns = 2,
-  minTableWidth = "min-w-[1200px]",
+  stickyFirstColumns = 0,
+  minTableWidth = "min-w-full",
 }: DataTableProps<TData>) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -85,7 +85,7 @@ export default function DataTable<TData>({
                         "border-r last:border-r-0 border-gray-200 whitespace-nowrap select-none",
                         isStickyCol0 && "sticky left-0 bg-slate-50 z-20 shadow-[1px_0_0_0_#e2e8f0]",
                         isStickyCol1 && "sticky left-[64px] bg-slate-50 z-20 shadow-[2px_0_4px_rgba(0,0,0,0.06)] border-r-2 border-slate-300",
-                        isActions && "sticky right-0 bg-slate-50 z-20 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300 w-[80px]"
+                        isActions && stickyFirstColumns > 0 && "sticky right-0 bg-slate-50 z-20 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300"
                       )}
                     >
                       {header.isPlaceholder
@@ -140,8 +140,8 @@ export default function DataTable<TData>({
                             isStickyCol0 && stickyBg,
                             isStickyCol1 && "sticky left-[64px] z-10 shadow-[2px_0_4px_rgba(0,0,0,0.06)] border-r-2 border-slate-300",
                             isStickyCol1 && stickyBg,
-                            isActions && "sticky right-0 z-10 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300",
-                            isActions && stickyBg
+                            isActions && stickyFirstColumns > 0 && "sticky right-0 z-10 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300",
+                            isActions && stickyFirstColumns > 0 && stickyBg
                           )}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
