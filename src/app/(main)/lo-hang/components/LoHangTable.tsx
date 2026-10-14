@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import { 
   MoreHorizontal, 
@@ -8,12 +9,14 @@ import {
   Printer, 
   Eye, 
   ChevronDown, 
-  ChevronRight
+  ChevronRight,
+  MoveHorizontal
 } from "lucide-react";
 import clsx from "clsx";
 import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
+import { attachMouseDragScroll } from "@/hooks/useMouseDragScroll";
 
-type LoHangType = {
+export type LoHangType = {
   id: number;
   ngayKeoVe: string | null;
   gioHenLay: string | null;
@@ -88,18 +91,38 @@ export default function LoHangTable({
   onDelete, 
   onPrint 
 }: LoHangTableProps) {
-  const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
+  const [activeDropdown, setActiveDropdown] = useState<{
+    row: LoHangType;
+    top: number;
+    left: number;
+    openUpward: boolean;
+  } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   
+  // Dragging state to prevent accidental row clicks after drag-scroll
+  const isDraggingRef = useRef(false);
+
   // References for synchronized horizontal scrolling across sections
   const scrollContainersRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const cleanupFnsRef = useRef<Map<string, () => void>>(new Map());
+  const topScrollRef = useRef<HTMLDivElement>(null);
   const activeSourceRef = useRef<string | null>(null);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const rafIdRef = useRef<number | null>(null);
 
   const registerContainer = useCallback((groupName: string, el: HTMLDivElement | null) => {
+    // Clean up existing drag listeners for this group if any
+    const existingCleanup = cleanupFnsRef.current.get(groupName);
+    if (existingCleanup) {
+      existingCleanup();
+      cleanupFnsRef.current.delete(groupName);
+    }
+
     if (el) {
       scrollContainersRef.current.set(groupName, el);
+      // Attach mouse drag-to-scroll to this section container
+      const cleanup = attachMouseDragScroll(el, isDraggingRef, 1);
+      cleanupFnsRef.current.set(groupName, cleanup);
     } else {
       scrollContainersRef.current.delete(groupName);
     }
@@ -107,7 +130,6 @@ export default function LoHangTable({
 
   // Butter-smooth, zero-jank synchronized scrolling
   const handleSyncScroll = (sourceGroup: string) => {
-    // If another container is currently driving the scroll, ignore secondary bounce events
     if (activeSourceRef.current && activeSourceRef.current !== sourceGroup) {
       return;
     }
@@ -118,20 +140,45 @@ export default function LoHangTable({
       activeSourceRef.current = null;
     }, 80);
 
-    const sourceEl = scrollContainersRef.current.get(sourceGroup);
-    if (!sourceEl) return;
-
-    const left = sourceEl.scrollLeft;
+    let left = 0;
+    if (sourceGroup === "__top__") {
+      left = topScrollRef.current ? topScrollRef.current.scrollLeft : 0;
+    } else {
+      const sourceEl = scrollContainersRef.current.get(sourceGroup);
+      if (!sourceEl) return;
+      left = sourceEl.scrollLeft;
+    }
 
     if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     rafIdRef.current = requestAnimationFrame(() => {
+      // Sync all table section containers
       scrollContainersRef.current.forEach((targetEl, groupName) => {
         if (groupName !== sourceGroup && targetEl) {
           targetEl.scrollLeft = left;
         }
       });
+      // Sync top scrollbar if it wasn't the source
+      if (sourceGroup !== "__top__" && topScrollRef.current) {
+        topScrollRef.current.scrollLeft = left;
+      }
     });
   };
+
+  // Close dropdown on window scroll, table scroll, or resize
+  useEffect(() => {
+    const handleClose = () => {
+      setActiveDropdown(null);
+    };
+
+    if (activeDropdown) {
+      window.addEventListener("scroll", handleClose, true);
+      window.addEventListener("resize", handleClose);
+      return () => {
+        window.removeEventListener("scroll", handleClose, true);
+        window.removeEventListener("resize", handleClose);
+      };
+    }
+  }, [activeDropdown]);
 
   // Enable smooth Shift + Mouse Wheel horizontal scrolling
   useEffect(() => {
@@ -151,6 +198,9 @@ export default function LoHangTable({
       window.removeEventListener("wheel", handleWheel);
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+      // Clean up all drag handlers on unmount
+      cleanupFnsRef.current.forEach((fn) => fn());
+      cleanupFnsRef.current.clear();
     };
   }, []);
 
@@ -159,6 +209,26 @@ export default function LoHangTable({
       ...prev,
       [groupName]: !prev[groupName]
     }));
+  };
+
+  const handleOpenDropdown = (e: React.MouseEvent<HTMLButtonElement>, row: LoHangType) => {
+    e.stopPropagation();
+    if (activeDropdown?.row.id === row.id) {
+      setActiveDropdown(null);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dropdownHeight = 175;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+
+    setActiveDropdown({
+      row,
+      top: openUpward ? rect.top - 6 : rect.bottom + 6,
+      left: Math.max(10, rect.right - 176), // 176px is w-44
+      openUpward,
+    });
   };
 
   const handleDelete = async (id: number) => {
@@ -243,7 +313,7 @@ export default function LoHangTable({
         <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[180px] min-w-[180px]">Ghi Chú</th>
 
         {/* --- KHOÁ CỨNG BÊN PHẢI: 100% NỀN ĐẶC VÀ Z-INDEX 30 --- */}
-        <th className="sticky right-0 bg-slate-100 z-30 w-[75px] min-w-[75px] max-w-[75px] px-2 py-2.5 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] select-none">
+        <th className="sticky right-0 bg-slate-100 z-30 w-[85px] min-w-[85px] max-w-[85px] px-2 py-2.5 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] select-none">
           Thao Tác
         </th>
       </tr>
@@ -252,7 +322,6 @@ export default function LoHangTable({
 
   const renderRow = (row: LoHangType, index: number) => {
     const isSelected = row.id === selectedRowId;
-    const isDropdownOpen = openDropdownId === row.id;
 
     const solidStickyBg = isSelected 
       ? "bg-blue-100" 
@@ -269,7 +338,10 @@ export default function LoHangTable({
           "cursor-pointer group border-b border-gray-200 last:border-b-0", 
           rowBg
         )} 
-        onClick={() => onRowClick && onRowClick(row)}
+        onClick={() => {
+          if (isDraggingRef.current) return;
+          if (onRowClick) onRowClick(row);
+        }}
       >
         {/* --- KHOÁ CỨNG TRÁI: Z-INDEX 20 VÀ NỀN ĐẶC TUYỆT ĐỐI --- */}
         {/* 1. STT */}
@@ -344,7 +416,7 @@ export default function LoHangTable({
           {row.hangTau?.tenHangTau || "-"}
         </td>
 
-        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
           {row.daiLy || "-"}
         </td>
 
@@ -360,7 +432,7 @@ export default function LoHangTable({
           {row.cangHa?.tenCang || row.cangHaText || "-"}
         </td>
 
-        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
+        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
           {row.tenNhaXeNgoai || "-"}
         </td>
 
@@ -383,86 +455,25 @@ export default function LoHangTable({
         {/* --- KHOÁ CỨNG PHẢI: Z-INDEX 20 VÀ NỀN ĐẶC TUYỆT ĐỐI --- */}
         <td className={clsx(
           isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
-          "sticky right-0 z-20 w-[75px] min-w-[75px] max-w-[75px] text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)]",
+          "sticky right-0 z-20 w-[85px] min-w-[85px] max-w-[85px] text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)]",
           solidStickyBg
         )}>
-          <div className="relative flex justify-center">
+          <div className="flex justify-center items-center">
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpenDropdownId(isDropdownOpen ? null : row.id);
-              }}
-              className="p-1.5 hover:bg-slate-200 rounded-md transition-colors text-slate-600"
+              onClick={(e) => handleOpenDropdown(e, row)}
+              className="p-1.5 hover:bg-slate-200 rounded-md transition-colors text-slate-600 hover:text-slate-900 cursor-pointer"
               title="Thao tác"
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
-            
-            {isDropdownOpen && (
-              <>
-                <div 
-                  className="fixed inset-0 z-40"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setOpenDropdownId(null);
-                  }}
-                />
-                <div 
-                  className="absolute right-0 bottom-full mb-1 w-44 bg-white rounded-lg shadow-2xl z-50 border border-gray-200 py-1.5 text-xs text-left animate-in fade-in zoom-in-95 duration-100"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <button
-                    onClick={() => {
-                      onEdit(row);
-                      setOpenDropdownId(null);
-                    }}
-                    className="flex items-center w-full px-3 py-1.5 text-gray-700 hover:bg-slate-100 font-medium"
-                  >
-                    <Edit className="w-3.5 h-3.5 mr-2 text-blue-600" /> Chỉnh sửa
-                  </button>
-                  
-                  <button
-                    onClick={() => {
-                      onView(row.id);
-                      setOpenDropdownId(null);
-                    }}
-                    className="flex items-center w-full px-3 py-1.5 text-gray-700 hover:bg-slate-100 font-medium"
-                  >
-                    <Eye className="w-3.5 h-3.5 mr-2 text-indigo-600" /> Xem chi tiết
-                  </button>
-                  
-                  <button
-                    onClick={() => {
-                      onPrint ? onPrint(row.id) : handlePrint(row.id);
-                      setOpenDropdownId(null);
-                    }}
-                    className="flex items-center w-full px-3 py-1.5 text-emerald-700 hover:bg-slate-100 font-medium"
-                  >
-                    <Printer className="w-3.5 h-3.5 mr-2 text-emerald-600" /> In lệnh
-                  </button>
-
-                  <div className="border-t border-gray-100 my-1"></div>
-
-                  <button
-                    onClick={() => {
-                      onDelete ? onDelete(row.id) : handleDelete(row.id);
-                      setOpenDropdownId(null);
-                    }}
-                    className="flex items-center w-full px-3 py-1.5 text-red-600 hover:bg-red-50 font-medium"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 mr-2 text-red-600" /> Xóa lô hàng
-                  </button>
-                </div>
-              </>
-            )}
           </div>
         </td>
       </tr>
     );
   };
 
-  const sections = groupedData 
-    ? Object.entries(groupedData).filter(([_, items]) => items && items.length > 0)
+  const sections: [string, LoHangType[]][] = groupedData 
+    ? (Object.entries(groupedData).filter(([_, items]) => items && items.length > 0) as [string, LoHangType[]][])
     : [["Danh sách lô hàng", data]];
 
   const totalRowsCount = sections.reduce((acc, [_, items]) => acc + items.length, 0);
@@ -488,6 +499,25 @@ export default function LoHangTable({
 
   return (
     <div className="space-y-4">
+      {/* THANH CUỘN NGANG TRÊN CHUNG (TOP SCROLLBAR) */}
+      <div className="bg-white rounded-lg border border-gray-200 p-2 shadow-xs flex items-center gap-3 select-none">
+        <div className="flex items-center gap-1.5 text-slate-700 font-semibold text-xs shrink-0">
+          <MoveHorizontal className="w-4 h-4 text-blue-600" />
+          <span>Thanh cuộn ngang trên:</span>
+        </div>
+        <div 
+          ref={topScrollRef}
+          onScroll={() => handleSyncScroll("__top__")}
+          className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar h-3.5 cursor-pointer"
+          title="Kéo thanh này hoặc dùng chuột kéo ngang trực tiếp trên bảng"
+        >
+          <div style={{ width: "2410px", height: "1px" }} />
+        </div>
+        <span className="text-[11px] text-slate-400 italic hidden sm:inline shrink-0">
+          (Mẹo: Nhấn giữ chuột trái và kéo ngang trên bảng để cuộn)
+        </span>
+      </div>
+
       {sections.map(([groupName, groupItems]) => {
         const isCollapsed = collapsedGroups[groupName];
         const maxHeightClass = groupItems.length > 8 ? "max-h-[350px]" : "";
@@ -497,7 +527,7 @@ export default function LoHangTable({
             key={groupName} 
             className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
           >
-            {/* TIÊU ĐỀ PHÂN ĐOẠN - CÓ THỂ NHẤP THU GỌN / MỞ RỘNG */}
+            {/* TIÊU ĐỀ PHÂN ĐOẠN */}
             <div 
               onClick={() => toggleGroup(groupName)}
               className="bg-slate-100 px-4 py-2 border-b border-gray-200 flex items-center justify-between cursor-pointer hover:bg-slate-200 transition-colors select-none"
@@ -520,13 +550,13 @@ export default function LoHangTable({
               </span>
             </div>
 
-            {/* BẢNG DỮ LIỆU CỦA PHÂN ĐOẠN - CÓ THANH CUỘN NGANG NẰM NGAY BÊN DƯỚI DỮ LIỆU CỦA MỤC NÀY */}
+            {/* BẢNG DỮ LIỆU CỦA PHÂN ĐOẠN */}
             {!isCollapsed && (
               <div
                 ref={(el) => registerContainer(groupName, el)}
                 onScroll={() => handleSyncScroll(groupName)}
                 className={clsx(
-                  "w-full overflow-x-auto overflow-y-auto custom-scrollbar [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]",
+                  "w-full overflow-x-auto overflow-y-auto custom-scrollbar cursor-grab [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]",
                   maxHeightClass
                 )}
               >
@@ -541,6 +571,73 @@ export default function LoHangTable({
           </div>
         );
       })}
+
+      {/* PORTAL DROPDOWN CHO THAO TÁC - TUYỆT ĐỐI KHÔNG BỊ TRÀN HAY BỊ CẮT BỞI OVERFLOW / THEAD */}
+      {activeDropdown && typeof document !== "undefined" && createPortal(
+        <>
+          <div 
+            className="fixed inset-0 z-[9998] bg-transparent cursor-default"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveDropdown(null);
+            }}
+          />
+          <div 
+            style={{
+              position: "fixed",
+              top: activeDropdown.openUpward ? undefined : activeDropdown.top,
+              bottom: activeDropdown.openUpward ? (window.innerHeight - activeDropdown.top) : undefined,
+              left: activeDropdown.left,
+            }}
+            className="w-44 bg-white rounded-lg shadow-2xl z-[9999] border border-gray-200 py-1.5 text-xs text-left animate-in fade-in zoom-in-95 duration-100 select-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => {
+                onEdit(activeDropdown.row);
+                setActiveDropdown(null);
+              }}
+              className="flex items-center w-full px-3 py-2 text-gray-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
+            >
+              <Edit className="w-3.5 h-3.5 mr-2 text-blue-600" /> Chỉnh sửa
+            </button>
+            
+            <button
+              onClick={() => {
+                onView(activeDropdown.row.id);
+                setActiveDropdown(null);
+              }}
+              className="flex items-center w-full px-3 py-2 text-gray-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5 mr-2 text-indigo-600" /> Xem chi tiết
+            </button>
+            
+            <button
+              onClick={() => {
+                onPrint ? onPrint(activeDropdown.row.id) : handlePrint(activeDropdown.row.id);
+                setActiveDropdown(null);
+              }}
+              className="flex items-center w-full px-3 py-2 text-emerald-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 mr-2 text-emerald-600" /> In lệnh
+            </button>
+
+            <div className="border-t border-gray-100 my-1"></div>
+
+            <button
+              onClick={() => {
+                const id = activeDropdown.row.id;
+                setActiveDropdown(null);
+                onDelete ? onDelete(id) : handleDelete(id);
+              }}
+              className="flex items-center w-full px-3 py-2 text-red-600 hover:bg-red-50 font-medium transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5 mr-2 text-red-600" /> Xóa lô hàng
+            </button>
+          </div>
+        </>,
+        document.body
+      )}
     </div>
   );
 }

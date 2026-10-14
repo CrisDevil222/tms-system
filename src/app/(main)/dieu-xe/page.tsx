@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -46,33 +46,37 @@ export default function DieuXePage() {
     }),
     columnHelper.accessor("tenKhachHang", { 
       header: "Khách hàng", 
-      cell: (info) => <span className="font-medium text-slate-800">{info.getValue() || "-"}</span> 
+      cell: (info) => <span className="font-medium text-slate-800 whitespace-nowrap">{info.getValue() || "-"}</span> 
     }),
     columnHelper.accessor("ngayKeoVe", { 
       header: "Ngày kéo về", 
-      cell: (info) => info.getValue() ? format(new Date(info.getValue()), "dd/MM/yyyy") : "-" 
+      cell: (info) => <span className="whitespace-nowrap">{info.getValue() ? format(new Date(info.getValue()), "dd/MM/yyyy") : "-"}</span>
     }),
     columnHelper.accessor("loaiCont", { 
       header: "Loại Cont", 
-      cell: (info) => info.getValue() || "-" 
+      cell: (info) => <span className="whitespace-nowrap font-medium text-slate-700">{info.getValue() || "-"}</span> 
     }),
     columnHelper.accessor("diemDongTraHang", { 
       header: "Điểm đóng trả", 
-      cell: (info) => info.getValue() || "-" 
+      cell: (info) => (
+        <div className="max-w-[420px] min-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap text-slate-700" title={info.getValue() || ""}>
+          {info.getValue() || "-"}
+        </div>
+      )
     }),
     // Additional columns when viewing assigned
     ...(ganXeFilter !== "chua_gan_xe" ? [
       columnHelper.accessor("xe.bienSoXe", { 
         header: "Xe", 
-        cell: (info) => info.row.original.xe?.bienSoXe || "-" 
+        cell: (info) => <span className="whitespace-nowrap font-medium">{info.row.original.xe?.bienSoXe || "-"}</span> 
       }),
       columnHelper.accessor("romooc.bienSoRoMooc", { 
         header: "Rơ-mooc", 
-        cell: (info) => info.row.original.romooc?.bienSoRoMooc || "-" 
+        cell: (info) => <span className="whitespace-nowrap font-medium">{info.row.original.romooc?.bienSoRoMooc || "-"}</span> 
       }),
       columnHelper.accessor("laiXeName", { 
         header: "Tài xế", 
-        cell: (info) => info.getValue() || "-" 
+        cell: (info) => <span className="whitespace-nowrap">{info.getValue() || "-"}</span> 
       }),
     ] : []),
     columnHelper.display({
@@ -84,7 +88,7 @@ export default function DieuXePage() {
           <button 
             onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }}
             className={clsx(
-              "px-3 py-1.5 text-white rounded-md text-xs font-semibold flex items-center shadow-sm transition-all hover:shadow cursor-pointer select-none",
+              "px-3 py-1.5 text-white rounded-md text-xs font-semibold flex items-center shadow-sm transition-all hover:shadow cursor-pointer select-none whitespace-nowrap",
               isAssigned 
                 ? "bg-amber-600 hover:bg-amber-700 active:bg-amber-800" 
                 : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
@@ -130,7 +134,7 @@ export default function DieuXePage() {
               <select 
                 value={ganXeFilter} 
                 onChange={e => setGanXeFilter(e.target.value)}
-                className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none text-sm bg-white"
+                className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none text-sm bg-white cursor-pointer"
               >
                 <option value="chua_gan_xe">Chưa gán xe</option>
                 <option value="da_gan_xe">Đã gán xe</option>
@@ -159,6 +163,7 @@ export default function DieuXePage() {
               <DataTable 
                 columns={columns as any} 
                 data={data} 
+                minTableWidth="min-w-[1350px]"
                 onRowDoubleClick={(row) => {
                   setEditingData(row);
                   setIsModalOpen(true);
@@ -173,8 +178,8 @@ export default function DieuXePage() {
         <DieuXeFormModal 
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          initialData={editingData}
           onSuccess={loadData}
+          initialData={editingData}
         />
       )}
     </div>
