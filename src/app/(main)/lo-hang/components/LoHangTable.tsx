@@ -10,7 +10,6 @@ import {
   Eye, 
   ChevronDown, 
   ChevronRight,
-  MoveHorizontal
 } from "lucide-react";
 import clsx from "clsx";
 import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
@@ -499,23 +498,13 @@ export default function LoHangTable({
 
   return (
     <div className="space-y-4">
-      {/* THANH CUỘN NGANG TRÊN CHUNG (TOP SCROLLBAR) */}
-      <div className="bg-white rounded-lg border border-gray-200 p-2 shadow-xs flex items-center gap-3 select-none">
-        <div className="flex items-center gap-1.5 text-slate-700 font-semibold text-xs shrink-0">
-          <MoveHorizontal className="w-4 h-4 text-blue-600" />
-          <span>Thanh cuộn ngang trên:</span>
-        </div>
-        <div 
-          ref={topScrollRef}
-          onScroll={() => handleSyncScroll("__top__")}
-          className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar h-3.5 cursor-pointer"
-          title="Kéo thanh này hoặc dùng chuột kéo ngang trực tiếp trên bảng"
-        >
-          <div style={{ width: "2410px", height: "1px" }} />
-        </div>
-        <span className="text-[11px] text-slate-400 italic hidden sm:inline shrink-0">
-          (Mẹo: Nhấn giữ chuột trái và kéo ngang trên bảng để cuộn)
-        </span>
+      {/* THANH CUỘN NGANG TRÊN (TOP SCROLLBAR) */}
+      <div 
+        ref={topScrollRef}
+        onScroll={() => handleSyncScroll("__top__")}
+        className="w-full overflow-x-auto overflow-y-hidden custom-scrollbar h-3 bg-slate-100 border border-gray-200 rounded-md cursor-pointer select-none"
+      >
+        <div style={{ width: "2410px", height: "1px" }} />
       </div>
 
       {sections.map(([groupName, groupItems]) => {

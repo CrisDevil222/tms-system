@@ -6,7 +6,6 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { MoveHorizontal } from "lucide-react";
 import clsx from "clsx";
 import { useMouseDragScroll } from "@/hooks/useMouseDragScroll";
 
@@ -117,24 +116,14 @@ export default function DataTable<TData>({
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-      {/* THANH KÉO NGANG PHÍA TRÊN (TOP SCROLLBAR) - LUÔN HIỂN THỊ Ở TRÊN ĐẦU BẢNG */}
+      {/* THANH KÉO NGANG PHÍA TRÊN (TOP SCROLLBAR) */}
       {showTopScroll && (
-        <div className="sticky top-0 z-30 bg-slate-100/95 backdrop-blur-sm border-b border-gray-200 px-3 py-1.5 flex items-center gap-2 select-none">
-          <div className="flex items-center gap-1.5 text-slate-700 font-semibold text-xs shrink-0">
-            <MoveHorizontal className="w-4 h-4 text-blue-600" />
-            <span>Thanh kéo ngang trên:</span>
-          </div>
-          <div 
-            ref={topScrollRef}
-            onScroll={handleTopScroll}
-            className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar h-3 cursor-pointer"
-            title="Kéo hoặc cuộn ngang tại đây"
-          >
-            <div style={{ width: scrollWidth, height: "1px" }} />
-          </div>
-          <span className="text-[11px] text-slate-400 italic hidden sm:inline shrink-0">
-            (Có thể nhấn giữ chuột trái trên bảng để kéo ngang)
-          </span>
+        <div 
+          ref={topScrollRef}
+          onScroll={handleTopScroll}
+          className="sticky top-0 z-30 w-full overflow-x-auto overflow-y-hidden custom-scrollbar h-3 bg-slate-100/95 border-b border-gray-200 cursor-pointer select-none"
+        >
+          <div style={{ width: scrollWidth, height: "1px" }} />
         </div>
       )}
 
