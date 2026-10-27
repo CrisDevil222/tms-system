@@ -60,6 +60,7 @@ model LoHang {
   bienSoXeNgoai       String?
   tenNhaXeNgoai       String?
   loaiNhaXeChuyen     String?   @default("noi_bo") // "noi_bo" | "ngoai"
+  sdtLaiXeNhanh       String?
   lichSuTrangThai LichSuTrangThai[]
 }
 

@@ -142,7 +142,8 @@ export async function POST(req: NextRequest) {
           soCong: body.soCong ? parseFloat(body.soCong) : null,
           loaiXeYeuCau: body.loaiXeYeuCau || null,
           cangNangText: body.cangNangText || null,
-          cangHaText: body.cangHaText || null
+          cangHaText: body.cangHaText || null,
+          sdtLaiXeNhanh: body.sdtLaiXeNhanh || null
         }
       });
     });

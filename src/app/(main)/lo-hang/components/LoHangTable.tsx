@@ -28,6 +28,9 @@ export type LoHangType = {
   maLo: string;
   loaiCont: string | null;
   loaiXeYeuCau: string | null;
+  loaiHangHoa?: string | null;
+  soCong?: number | null;
+  sdtLaiXeNhanh?: string | null;
   soToKhai?: string | null;
   soBookBill?: string | null;
   soChi?: string | null;
@@ -62,6 +65,84 @@ const TRANG_THAI_LABELS: Record<string, string> = {
   "hoan_tat": "Hoàn tất",
   "huy": "Hủy",
 };
+
+
+function InlinePhoneCell({
+  rowId,
+  initialPhone,
+  onSaved,
+}: {
+  rowId: number;
+  initialPhone?: string | null;
+  onSaved?: (newVal: string) => void;
+}) {
+  const [val, setVal] = useState(initialPhone || "");
+  const [saving, setSaving] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    setVal(initialPhone || "");
+  }, [initialPhone]);
+
+  const handleSave = async (newVal: string) => {
+    const trimmed = newVal.trim();
+    if (trimmed === (initialPhone || "")) return;
+
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/lo-hang/${rowId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sdtLaiXeNhanh: trimmed || null }),
+      });
+      if (res.ok) {
+        setSavedSuccess(true);
+        setTimeout(() => setSavedSuccess(false), 2000);
+        if (onSaved) onSaved(trimmed);
+      } else {
+        alert("Lỗi khi lưu SĐT lái xe");
+      }
+    } catch (e) {
+      alert("Lỗi kết nối khi lưu SĐT");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="relative flex items-center w-full"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <input
+        type="text"
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+        onBlur={() => handleSave(val)}
+        placeholder="Nhập SĐT..."
+        className={clsx(
+          "w-full text-xs px-2 py-1 rounded border transition-colors outline-none",
+          savedSuccess
+            ? "border-green-500 bg-green-50 text-green-800 font-medium"
+            : saving
+            ? "border-blue-400 bg-blue-50 text-slate-500"
+            : "border-gray-200 hover:border-gray-300 focus:border-blue-500 bg-white/70 focus:bg-white text-slate-800"
+        )}
+      />
+      {saving && (
+        <span className="absolute right-2 text-[10px] text-blue-600 animate-pulse">...</span>
+      )}
+      {savedSuccess && (
+        <span className="absolute right-2 text-[10px] text-green-600 font-bold">✓</span>
+      )}
+    </div>
+  );
+}
 
 interface LoHangTableProps {
   data?: LoHangType[];
@@ -293,9 +374,9 @@ export default function LoHangTable({
         </th>
 
         {/* --- CÁC CỘT CUỘN THEO HÌNH 2: z-10 TRONG THEAD --- */}
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Trạng Thái</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[160px] min-w-[160px]">Hàng Hóa</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]">Mã Lô</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[150px] min-w-[150px]">SĐT Lái Xe</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center">Số Công</th>
+        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-center">Phân Loại</th>
         <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center">Loại Cont</th>
         <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Tờ Khai</th>
         <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">BKK/Bill</th>
@@ -332,7 +413,7 @@ export default function LoHangTable({
 
     return (
       <tr 
-        key={row.id} 
+        key={row.id} data-malo={row.maLo} 
         className={clsx(
           "cursor-pointer group border-b border-gray-200 last:border-b-0", 
           rowBg
@@ -380,19 +461,34 @@ export default function LoHangTable({
         </td>
 
         {/* --- CÁC CỘT CUỘN NGANG: Z-INDEX 0 --- */}
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]")}>
-          <StatusBadge 
-            status={TRANG_THAI_STATUS[row.trangThai] || "default"} 
-            label={TRANG_THAI_LABELS[row.trangThai] || row.trangThai} 
+        <td className={clsx(isCompact ? "px-2 py-1" : "px-2.5 py-1.5", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[150px] min-w-[150px]")}>
+          <InlinePhoneCell
+            rowId={row.id}
+            initialPhone={row.sdtLaiXeNhanh}
+            onSaved={(newVal) => {
+              row.sdtLaiXeNhanh = newVal;
+            }}
           />
         </td>
 
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[160px] min-w-[160px] max-w-[160px] overflow-hidden text-ellipsis text-slate-700")} title={row.tenHangHoa}>
-          {row.tenHangHoa || "-"}
+        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center font-medium text-slate-700")}>
+          {row.soCong != null && row.soCong !== "" ? row.soCong : "-"}
         </td>
 
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]")}>
-          <span className="text-blue-600 font-mono text-xs font-semibold">{row.maLo}</span>
+        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-center")}>
+          {row.loaiHangHoa === "le" ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              Lẻ
+            </span>
+          ) : row.loaiHangHoa === "khac" ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              Khác
+            </span>
+          ) : (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-50 text-gray-500 border border-gray-200">
+              {row.loaiHangHoa || "-"}
+            </span>
+          )}
         </td>
 
         <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center font-medium text-slate-700")}>

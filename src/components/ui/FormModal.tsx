@@ -50,11 +50,11 @@ export default function FormModal({
       {/* Modal */}
       <div className={`relative bg-white rounded-xl shadow-2xl w-full ${widthClass} max-h-[90vh] flex flex-col overflow-hidden`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="text-xl font-bold text-slate-800">{title}</h2>
+        <div className="flex items-center justify-between px-5 py-3 border-b">
+          <h2 className="text-lg font-bold text-slate-800">{title}</h2>
           <button 
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

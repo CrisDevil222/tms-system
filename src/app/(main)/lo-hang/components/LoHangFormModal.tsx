@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,7 +6,6 @@ import * as z from "zod";
 import { useEffect, useState } from "react";
 import { Save, Loader2 } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
-import Combobox from "@/components/ui/Combobox";
 
 const schema = z.object({
   maLo: z.string().optional(),
@@ -38,6 +37,7 @@ const schema = z.object({
   loaiXeYeuCau: z.string().optional(),
   ghiChu: z.string().optional(),
   isHangChiDinh: z.boolean().optional().default(false),
+  sdtLaiXeNhanh: z.string().optional(),
   giaCuocVanChuyen: z.coerce.number().optional().nullable(),
 });
 
@@ -94,11 +94,10 @@ export default function LoHangFormModal({
       isHangChiDinh: false,
       cangNangInput: "",
       cangHaInput: "",
-      loaiXeYeuCau: ""
+      loaiXeYeuCau: "",
+      sdtLaiXeNhanh: ""
     }
   });
-
-  const selectedKhachHang = watch("maKhachHang");
 
   useEffect(() => {
     if (isOpen) {
@@ -144,6 +143,7 @@ export default function LoHangFormModal({
         loaiXeYeuCau: initialData.loaiXeYeuCau || "",
         ghiChu: initialData.ghiChu || "",
         isHangChiDinh: initialData.isHangChiDinh || false,
+        sdtLaiXeNhanh: initialData.sdtLaiXeNhanh || ""
       });
     } else {
       reset({
@@ -171,6 +171,7 @@ export default function LoHangFormModal({
         loaiXeYeuCau: "",
         ghiChu: "",
         isHangChiDinh: false,
+        sdtLaiXeNhanh: ""
       });
     }
   }, [initialData, reset, isOpen]);
@@ -180,7 +181,7 @@ export default function LoHangFormModal({
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
     try {
-      const url = initialData ? `/api/lo-hang/` + initialData.id : `/api/lo-hang`;
+      const url = initialData ? `/api/lo-hang/${initialData.id}` : `/api/lo-hang`;
       const method = initialData ? "PATCH" : "POST";
       
       const payload: any = { ...data };
@@ -234,184 +235,185 @@ export default function LoHangFormModal({
 
   const renderInput = (name: string, label: string, type = "text", placeholder = "") => (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+      <label className="block text-xs font-medium text-gray-700 mb-0.5">
         {label}
       </label>
       <input
         type={type}
         {...register(name)}
-        className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+        className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
         placeholder={placeholder || `Nhập ${label.toLowerCase()}...`}
         step={type === 'number' ? 'any' : undefined}
       />
-      {errors[name] && <p className="text-red-500 text-xs mt-1">{(errors[name] as any)?.message}</p>}
+      {errors[name] && <p className="text-red-500 text-[11px] mt-0.5">{(errors[name] as any)?.message}</p>}
     </div>
   );
 
   return (
-    <FormModal isOpen={isOpen} onClose={onClose} title={initialData ? "Sửa lô hàng" : "Thêm lô hàng mới"} width="lg">
-      <div className="p-6 overflow-y-auto">
-        <form id="lohang-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="md:col-span-2 border-b pb-2 mb-2">
-            <h3 className="text-md font-semibold text-green-700">Thông tin Lô hàng</h3>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Mã lô</label>
-            <input
-              type="text"
-              value={initialData ? initialData.maLo : "(Sẽ tự động sinh)"}
-              readOnly
-              className="w-full px-3 py-2 border rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Khách hàng (*)
-            </label>
-            <Controller
-              control={control}
-              name="maKhachHang"
-              render={({ field }) => (
-                <select {...field} value={field.value ?? ""} className="w-full px-3 py-2 border rounded-md" onChange={(e) => {
-                  field.onChange(e.target.value);
-                  const kh = khachHangs.find(k => k.value === e.target.value);
-                  if (kh) setValue("tenKhachHang", kh.label);
-                }}>
-                  <option value="">Chọn khách hàng...</option>
-                  {khachHangs.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
-                </select>
-              )}
-            />
-            {errors.maKhachHang && <p className="text-red-500 text-xs mt-1">{errors.maKhachHang.message as string}</p>}
-          </div>
+    <FormModal isOpen={isOpen} onClose={onClose} title={initialData ? "Sửa lô hàng" : "Thêm lô hàng mới"} width="xl">
+      <div className="px-5 py-2.5">
+        <form id="lohang-form" onSubmit={handleSubmit(onSubmit)}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+            
+            {/* NHÓM 1: THÔNG TIN LÔ HÀNG */}
+            <div className="col-span-full border-b pb-1">
+              <h3 className="text-sm font-semibold text-green-700">Thông tin Lô hàng</h3>
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Loại hàng (Nhập/Xuất)</label>
-            <select {...register("loaiHang")} className="w-full px-3 py-2 border rounded-md">
-              <option value="Nhap">Nhập</option>
-              <option value="Xuat">Xuất</option>
-              <option value="NoiDia">Nội địa</option>
-            </select>
-          </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Mã lô</label>
+              <input
+                type="text"
+                value={initialData ? initialData.maLo : "(Sẽ tự động sinh)"}
+                readOnly
+                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+              />
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Phân loại (Lẻ/Khác)</label>
-            <select {...register("loaiHangHoa")} className="w-full px-3 py-2 border rounded-md">
-              <option value="le">Lẻ</option>
-              <option value="khac">Khác</option>
-            </select>
-          </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Khách hàng (*)</label>
+              <Controller
+                control={control}
+                name="maKhachHang"
+                render={({ field }) => (
+                  <select 
+                    {...field} 
+                    value={field.value ?? ""} 
+                    className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" 
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                      const kh = khachHangs.find(k => k.value === e.target.value);
+                      if (kh) setValue("tenKhachHang", kh.label);
+                    }}
+                  >
+                    <option value="">Chọn khách hàng...</option>
+                    {khachHangs.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+                  </select>
+                )}
+              />
+              {errors.maKhachHang && <p className="text-red-500 text-[11px] mt-0.5">{errors.maKhachHang.message as string}</p>}
+            </div>
 
-          {renderInput("tenHangHoa", "Mô tả hàng hóa (*)")}
-          {renderInput("gioHenLay", "Giờ hẹn lấy (VD: 8h, 13h30)")}
-          {renderInput("ngayKeoVe", "Ngày lấy / Kéo về", "date")}
-          
-          <div className="md:col-span-2 grid grid-cols-4 gap-2">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại hàng</label>
+              <select {...register("loaiHang")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+                <option value="Nhap">Nhập</option>
+                <option value="Xuat">Xuất</option>
+                <option value="NoiDia">Nội địa</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Phân loại</label>
+              <select {...register("loaiHangHoa")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+                <option value="le">Lẻ</option>
+                <option value="khac">Khác</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              {renderInput("tenHangHoa", "Mô tả hàng hóa (*)")}
+            </div>
+
+            {renderInput("gioHenLay", "Giờ hẹn lấy (VD: 8h, 13h30)")}
+            {renderInput("ngayKeoVe", "Ngày lấy / Kéo về", "date")}
+            
+            {/* Hàng số lượng cont & số công */}
             {renderInput("soLuongCont20", "SL Cont 20'", "number")}
             {renderInput("soLuongCont40", "SL Cont 40'", "number")}
             {renderInput("soLuongCont45", "SL Cont 45'", "number")}
             {renderInput("soCong", "Số công", "number")}
-          </div>
 
-          {renderInput("soToKhai", "Số Tờ khai")}
-          {renderInput("soBookBill", "Booking / Bill")}
-          {renderInput("soChi", "Số chì")}
-          {renderInput("daiLy", "Đại lý")}
-          
-          <div className="md:col-span-2 mt-4 bg-yellow-50 p-3 rounded-md border border-yellow-200">
-            <label className="flex items-center space-x-2 cursor-pointer">
-              <input
-                type="checkbox"
-                {...register("isHangChiDinh")}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-              />
-              <span className="text-sm font-medium text-gray-800">Đánh dấu là Hàng chỉ định (Ưu tiên hiển thị nhóm riêng)</span>
-            </label>
-          </div>
+            {/* Hàng hồ sơ vận tải */}
+            {renderInput("soToKhai", "Số Tờ khai")}
+            {renderInput("soBookBill", "Booking / Bill")}
+            {renderInput("soChi", "Số chì")}
+            {renderInput("daiLy", "Đại lý")}
 
-          <div className="md:col-span-2 border-b pb-2 mb-2 mt-4">
-            <h3 className="text-md font-semibold text-green-700">Thông tin Vận tải & Bãi</h3>
-          </div>
+            {/* Checkbox hàng chỉ định */}
+            <div className="col-span-full">
+              <label className="w-full h-8 flex items-center space-x-2 cursor-pointer bg-yellow-50 px-2.5 rounded-md border border-yellow-200">
+                <input
+                  type="checkbox"
+                  {...register("isHangChiDinh")}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="text-xs font-medium text-gray-800">Đánh dấu là Hàng chỉ định (Ưu tiên hiển thị nhóm riêng)</span>
+              </label>
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Loại Cont (*)</label>
-            <select {...register("loaiCont")} className="w-full px-3 py-2 border rounded-md">
-              {LOAI_CONT_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Loại xe</label>
-            <select {...register("loaiXeYeuCau")} className="w-full px-3 py-2 border rounded-md">
-              <option value="">Chọn loại xe...</option>
-              <option value="xe_dau_keo">Xe đầu kéo</option>
-              <option value="xe_tai">Xe tải</option>
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Hãng tàu</label>
-            <Controller control={control} name="hangTauId" render={({ field }) => (
-              <select {...field} value={field.value ?? ""} className="w-full px-3 py-2 border rounded-md">
-                <option value="">Chọn hãng tàu...</option>
-                {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
+            {/* NHÓM 2: THÔNG TIN VẬN TẢI & BÃI */}
+            <div className="col-span-full border-b pb-1 mt-1">
+              <h3 className="text-sm font-semibold text-green-700">Thông tin Vận tải &amp; Bãi</h3>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại Cont (*)</label>
+              <select {...register("loaiCont")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+                {LOAI_CONT_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
               </select>
-            )} />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại xe</label>
+              <select {...register("loaiXeYeuCau")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+                <option value="">Chọn loại xe...</option>
+                <option value="xe_dau_keo">Xe đầu kéo</option>
+                <option value="xe_tai">Xe tải</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
+              <Controller control={control} name="hangTauId" render={({ field }) => (
+                <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+                  <option value="">Chọn hãng tàu...</option>
+                  {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
+                </select>
+              )} />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng nâng</label>
+              <input list="cang-depots-list" {...register("cangNangInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng hạ / CFS</label>
+              <input list="cang-depots-list" {...register("cangHaInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3">
+              {renderInput("diemDongTraHang", "Địa chỉ trả hàng")}
+            </div>
+
+            <div className="col-span-full">
+              {renderInput("ghiChu", "Ghi chú")}
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cảng nâng</label>
-            <input 
-              list="cang-depots-list"
-              {...register("cangNangInput")} 
-              className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" 
-              placeholder="Nhập hoặc chọn..." 
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cảng hạ / CFS</label>
-            <input 
-              list="cang-depots-list"
-              {...register("cangHaInput")} 
-              className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" 
-              placeholder="Nhập hoặc chọn..." 
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            {renderInput("diemDongTraHang", "Địa chỉ trả hàng")}
-          </div>
-          <div className="md:col-span-2">
-            {renderInput("ghiChu", "Ghi chú")}
-          </div>
-        </div>
-
-        <datalist id="cang-depots-list">
-          {cangDepots.map(c => <option key={c.value} value={c.label} />)}
-        </datalist>
-
+          <datalist id="cang-depots-list">
+            {cangDepots.map(c => <option key={c.value} value={c.label} />)}
+          </datalist>
         </form>
       </div>
 
-      <div className="px-6 py-4 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
-        <button 
-          type="button" 
-          onClick={onClose} 
-          className="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium transition bg-white"
+      {/* FOOTER ĐÍNH ĐÁY VỚI PADDING NHỎ GỌN */}
+      <div className="px-5 py-2 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 py-1.5 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium text-sm transition bg-white"
         >
           Hủy
         </button>
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           form="lohang-form"
           disabled={isSubmitting}
-          className="px-6 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white rounded-lg flex items-center font-medium shadow-sm transition"
+          className="px-6 py-1.5 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white rounded-lg flex items-center font-medium text-sm shadow-sm transition"
         >
-          {isSubmitting ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Save className="w-5 h-5 mr-2" />}
+          {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
           {isSubmitting ? "Đang lưu..." : "Lưu lại"}
         </button>
       </div>

@@ -8,8 +8,28 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { Search, Loader2, Truck, Filter } from "lucide-react";
 import { format } from "date-fns";
 import clsx from "clsx";
+import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 
 const columnHelper = createColumnHelper<any>();
+
+const TRANG_THAI_STATUS: Record<string, StatusType> = {
+  "chua_gan_xe": "warning",
+  "da_gan_xe": "info",
+  "dang_van_chuyen": "info",
+  "cat_mooc_ha_cont": "info",
+  "hoan_tat": "success",
+  "huy": "danger",
+};
+
+const TRANG_THAI_LABELS: Record<string, string> = {
+  "chua_gan_xe": "Chưa gán xe",
+  "da_gan_xe": "Đã gán xe",
+  "dang_van_chuyen": "Đang vận chuyển",
+  "cat_mooc_ha_cont": "Cắt mooc hạ cont",
+  "hoan_tat": "Hoàn tất",
+  "huy": "Hủy",
+};
+
 
 export default function DieuXePage() {
   const [data, setData] = useState<any[]>([]);
@@ -40,9 +60,29 @@ export default function DieuXePage() {
   }, [search, ganXeFilter]);
 
   const columns = [
-    columnHelper.accessor("maLo", { 
+        columnHelper.accessor("maLo", { 
       header: "Mã lô", 
       cell: (info) => <span className="font-semibold text-blue-600 font-mono">{info.getValue()}</span> 
+    }),
+    columnHelper.accessor("trangThai", { 
+      header: "Trạng thái", 
+      cell: (info) => {
+        const val = info.getValue() as string;
+        return (
+          <StatusBadge 
+            status={TRANG_THAI_STATUS[val] || "default"} 
+            label={TRANG_THAI_LABELS[val] || val} 
+          />
+        );
+      }
+    }),
+    columnHelper.accessor("tenHangHoa", { 
+      header: "Hàng hóa", 
+      cell: (info) => (
+        <span className="font-medium text-slate-700 whitespace-nowrap max-w-[200px] overflow-hidden text-ellipsis block" title={info.getValue() || ""}>
+          {info.getValue() || "-"}
+        </span>
+      )
     }),
     columnHelper.accessor("tenKhachHang", { 
       header: "Khách hàng", 
