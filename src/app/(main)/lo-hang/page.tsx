@@ -1,7 +1,7 @@
 "use client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Filter, Edit, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
+import { Plus, Search, Filter, ChevronDown, Edit, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
 import LoHangTable from "./components/LoHangTable";
 import LoHangFormModal from "./components/LoHangFormModal";
 import LoHangDetailsModal from "./components/LoHangDetailsModal";
@@ -23,6 +23,36 @@ export default function LoHangPage() {
   const [ngayKeoVeDen, setNgayKeoVeDen] = useState('2026-12-31');
   const [maKhachHang, setMaKhachHang] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
+
+  // Filter expand/collapse
+  const [isFilterExpanded, setIsFilterExpanded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tms_lo_hang_filter_expanded");
+      if (saved === "true") setIsFilterExpanded(true);
+    } catch (e) {}
+  }, []);
+
+  const toggleFilterExpanded = () => {
+    setIsFilterExpanded(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem("tms_lo_hang_filter_expanded", String(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
+  const isFilterActive = useMemo(() => {
+    return Boolean(
+      (search && search.trim() !== "") ||
+      (maKhachHang && maKhachHang !== "") ||
+      (ngayKeoVeTu && ngayKeoVeTu !== "2024-01-01") ||
+      (ngayKeoVeDen && ngayKeoVeDen !== "2026-12-31")
+    );
+  }, [search, maKhachHang, ngayKeoVeTu, ngayKeoVeDen]);
+
   
   // Pagination
   const [page, setPage] = useState(1);
@@ -286,57 +316,84 @@ export default function LoHangPage() {
         ]}
       />
 
-      {/* 3. Compact Grid Filter */}
-      <div className="bg-white rounded-lg shadow-sm border p-4 mb-4">
-        <div className="flex items-center gap-2 mb-3 text-sm font-medium text-gray-700 border-b pb-2">
-          <Filter className="w-4 h-4" /> Bộ lọc
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Tìm kiếm</label>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Mã lô, mô tả..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
+      {/* 3. Expandable Filter Block */}
+      <div className="bg-white rounded-lg shadow-sm border mb-4 overflow-hidden transition-all duration-200">
+        <button
+          type="button"
+          onClick={toggleFilterExpanded}
+          className="w-full flex items-center justify-between px-4 py-2.5 bg-white hover:bg-slate-50 transition-colors text-sm font-semibold text-slate-700 cursor-pointer select-none"
+        >
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-blue-600" />
+            <span>Bộ lọc</span>
+            {isFilterActive && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                Đang áp dụng lọc
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-slate-500 font-normal">
+            <span>{isFilterExpanded ? "Thu gọn" : "Mở rộng"}</span>
+            <ChevronDown
+              className={clsx(
+                "w-4 h-4 text-slate-500 transition-transform duration-200",
+                isFilterExpanded && "rotate-180"
+              )}
+            />
+          </div>
+        </button>
+
+        {isFilterExpanded && (
+          <div className="p-4 border-t border-gray-100 animate-in fade-in duration-150">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">Tìm kiếm</label>
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Mã lô, mô tả..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-8 pr-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">Từ ngày</label>
+                <input 
+                  type="date" 
+                  value={ngayKeoVeTu}
+                  onChange={(e) => setNgayKeoVeTu(e.target.value)}
+                  className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">Đến ngày</label>
+                <input 
+                  type="date" 
+                  value={ngayKeoVeDen}
+                  onChange={(e) => setNgayKeoVeDen(e.target.value)}
+                  className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">Khách hàng</label>
+                <select
+                  value={maKhachHang}
+                  onChange={(e) => setMaKhachHang(e.target.value)}
+                  className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                >
+                  <option value="">-- Tất cả --</option>
+                  {khachHangs.map(k => (
+                    <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Từ ngày</label>
-            <input 
-              type="date" 
-              value={ngayKeoVeTu}
-              onChange={(e) => setNgayKeoVeTu(e.target.value)}
-              className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Đến ngày</label>
-            <input 
-              type="date" 
-              value={ngayKeoVeDen}
-              onChange={(e) => setNgayKeoVeDen(e.target.value)}
-              className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Khách hàng</label>
-            <select
-              value={maKhachHang}
-              onChange={(e) => setMaKhachHang(e.target.value)}
-              className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">-- Tất cả --</option>
-              {khachHangs.map(k => (
-                <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* 1. Toolbar */}

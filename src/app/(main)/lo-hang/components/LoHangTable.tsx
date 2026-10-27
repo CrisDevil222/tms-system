@@ -1,5 +1,5 @@
 ﻿"use client";
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import { 
@@ -58,14 +58,40 @@ const TRANG_THAI_STATUS: Record<string, StatusType> = {
 };
 
 const TRANG_THAI_LABELS: Record<string, string> = {
-  "chua_gan_xe": "Chưa gắn xe",
-  "da_gan_xe": "Đã gắn xe",
+  "chua_gan_xe": "Chưa gán xe",
+  "da_gan_xe": "Đã gán xe",
   "dang_van_chuyen": "Đang vận chuyển",
   "cat_mooc_ha_cont": "Cắt mooc hạ cont",
   "hoan_tat": "Hoàn tất",
   "huy": "Hủy",
 };
 
+const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
+  stt: 55,
+  ngayKeoVe: 105,
+  gioHenLay: 85,
+  tenKhachHang: 170,
+  soCong: 90,
+  loaiHangHoa: 100,
+  loaiCont: 90,
+  soToKhai: 130,
+  soBookBill: 130,
+  soChi: 130,
+  hangTau: 120,
+  daiLy: 100,
+  cangNang: 130,
+  diemDongTraHang: 220,
+  cangHa: 130,
+  tenNhaXeNgoai: 100,
+  bienSoXeNgoai: 120,
+  laiXeName: 130,
+  saleName: 100,
+  ghiChu: 180,
+  sdtLaiXeNhanh: 150,
+  actions: 85,
+};
+
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths";
 
 function InlinePhoneCell({
   rowId,
@@ -126,7 +152,7 @@ function InlinePhoneCell({
         onBlur={() => handleSave(val)}
         placeholder="Nhập SĐT..."
         className={clsx(
-          "w-full text-xs px-2 py-1 rounded border transition-colors outline-none",
+          "w-full px-2 py-0.5 rounded border transition-colors outline-none",
           savedSuccess
             ? "border-green-500 bg-green-50 text-green-800 font-medium"
             : saving
@@ -157,7 +183,6 @@ interface LoHangTableProps {
   onDelete?: (id: number) => void;
   onPrint?: (id: number) => void;
 }
-
 export default function LoHangTable({ 
   data = [], 
   groupedData,
@@ -179,6 +204,25 @@ export default function LoHangTable({
   } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   
+  // Column Widths with LocalStorage persistence
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(DEFAULT_COLUMN_WIDTHS);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_COL_WIDTHS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setColumnWidths(prev => ({ ...prev, ...parsed }));
+      }
+    } catch (e) {}
+  }, []);
+
+  const handleSaveWidths = (newWidths: Record<string, number>) => {
+    try {
+      localStorage.setItem(STORAGE_KEY_COL_WIDTHS, JSON.stringify(newWidths));
+    } catch (e) {}
+  };
+
   // Dragging state to prevent accidental row clicks after drag-scroll
   const isDraggingRef = useRef(false);
 
@@ -191,7 +235,6 @@ export default function LoHangTable({
   const rafIdRef = useRef<number | null>(null);
 
   const registerContainer = useCallback((groupName: string, el: HTMLDivElement | null) => {
-    // Clean up existing drag listeners for this group if any
     const existingCleanup = cleanupFnsRef.current.get(groupName);
     if (existingCleanup) {
       existingCleanup();
@@ -200,7 +243,6 @@ export default function LoHangTable({
 
     if (el) {
       scrollContainersRef.current.set(groupName, el);
-      // Attach mouse drag-to-scroll to this section container
       const cleanup = attachMouseDragScroll(el, isDraggingRef, 1);
       cleanupFnsRef.current.set(groupName, cleanup);
     } else {
@@ -208,7 +250,7 @@ export default function LoHangTable({
     }
   }, []);
 
-  // Butter-smooth, zero-jank synchronized scrolling
+  // Synchronized scrolling
   const handleSyncScroll = (sourceGroup: string) => {
     if (activeSourceRef.current && activeSourceRef.current !== sourceGroup) {
       return;
@@ -231,13 +273,11 @@ export default function LoHangTable({
 
     if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     rafIdRef.current = requestAnimationFrame(() => {
-      // Sync all table section containers
       scrollContainersRef.current.forEach((targetEl, groupName) => {
         if (groupName !== sourceGroup && targetEl) {
           targetEl.scrollLeft = left;
         }
       });
-      // Sync top scrollbar if it wasn't the source
       if (sourceGroup !== "__top__" && topScrollRef.current) {
         topScrollRef.current.scrollLeft = left;
       }
@@ -260,7 +300,7 @@ export default function LoHangTable({
     }
   }, [activeDropdown]);
 
-  // Enable smooth Shift + Mouse Wheel horizontal scrolling
+  // Enable Shift + Wheel horizontal scroll
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
       if (e.shiftKey && e.deltaY !== 0) {
@@ -278,11 +318,51 @@ export default function LoHangTable({
       window.removeEventListener("wheel", handleWheel);
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
-      // Clean up all drag handlers on unmount
       cleanupFnsRef.current.forEach((fn) => fn());
       cleanupFnsRef.current.clear();
     };
   }, []);
+
+  // Resizable column dragging logic
+  const startResize = (colKey: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const startX = e.clientX;
+    const startWidth = columnWidths[colKey] || DEFAULT_COLUMN_WIDTHS[colKey] || 100;
+    const minWidth = colKey === "stt" ? 35 : 50;
+
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    let latestWidth = startWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const delta = moveEvent.clientX - startX;
+      const newWidth = Math.max(minWidth, Math.round(startWidth + delta));
+      latestWidth = newWidth;
+      setColumnWidths(prev => ({
+        ...prev,
+        [colKey]: newWidth
+      }));
+    };
+
+    const onMouseUp = () => {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+
+      setColumnWidths(prev => {
+        const updated = { ...prev, [colKey]: latestWidth };
+        handleSaveWidths(updated);
+        return updated;
+      });
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
 
   const toggleGroup = (groupName: string) => {
     setCollapsedGroups(prev => ({
@@ -306,7 +386,7 @@ export default function LoHangTable({
     setActiveDropdown({
       row,
       top: openUpward ? rect.top - 6 : rect.bottom + 6,
-      left: Math.max(10, rect.right - 176), // 176px is w-44
+      left: Math.max(10, rect.right - 176),
       openUpward,
     });
   };
@@ -356,50 +436,189 @@ export default function LoHangTable({
     }
   };
 
+  // Dynamic sticky offsets
+  const leftStt = 0;
+  const leftNgay = columnWidths.stt;
+  const leftGio = columnWidths.stt + columnWidths.ngayKeoVe;
+  const leftTen = columnWidths.stt + columnWidths.ngayKeoVe + columnWidths.gioHenLay;
+
+  const totalTableWidth = useMemo(() => {
+    return Object.values(columnWidths).reduce((a, b) => a + b, 0);
+  }, [columnWidths]);
+
+  const renderResizeHandle = (colKey: string) => (
+    <div
+      className="absolute right-0 top-0 bottom-0 w-2 cursor-col-resize select-none touch-none group hover:bg-blue-500/70 active:bg-blue-600 transition-colors z-40"
+      onMouseDown={(e) => startResize(colKey, e)}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        const def = DEFAULT_COLUMN_WIDTHS[colKey];
+        setColumnWidths(prev => {
+          const updated = { ...prev, [colKey]: def };
+          handleSaveWidths(updated);
+          return updated;
+        });
+      }}
+      title="Kéo để chỉnh độ rộng (nhấp đúp để đặt lại mặc định)"
+    >
+      <div className="w-[1px] h-full bg-slate-300 mx-auto group-hover:bg-blue-600" />
+    </div>
+  );
+
   const renderTableHeader = () => (
-    <thead className="bg-slate-100 text-slate-800 uppercase font-bold border-b border-gray-200 text-xs sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <thead className="bg-slate-100 text-slate-800 uppercase font-bold border-b border-gray-200 sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
       <tr>
-        {/* --- KHOÁ CỨNG BÊN TRÁI: 100% NỀN ĐẶC (SOLID bg-slate-100) VÀ Z-INDEX 30 --- */}
-        <th className="sticky left-0 bg-slate-100 z-30 w-[55px] min-w-[55px] max-w-[55px] px-2 py-2.5 text-center border-r border-gray-200 select-none">
-          STT
-        </th>
-        <th className="sticky left-[55px] bg-slate-100 z-30 w-[105px] min-w-[105px] max-w-[105px] px-2.5 py-2.5 text-center border-r border-gray-200 select-none">
-          Ngày KH
-        </th>
-        <th className="sticky left-[160px] bg-slate-100 z-30 w-[85px] min-w-[85px] max-w-[85px] px-2 py-2.5 text-center border-r border-gray-200 select-none">
-          Giờ KH
-        </th>
-        <th className="sticky left-[245px] bg-slate-100 z-30 w-[170px] min-w-[170px] max-w-[170px] px-3 py-2.5 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] select-none">
-          Tên Khách Hàng
+        {/* --- KHÓA CỨNG BÊN TRÁI --- */}
+        {/* 1. STT */}
+        <th 
+          style={{ left: `${leftStt}px`, width: `${columnWidths.stt}px` }}
+          className="sticky bg-slate-100 z-30 px-2 py-2.5 text-center border-r border-gray-200 select-none relative group/th"
+        >
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">STT</div>
+          {renderResizeHandle("stt")}
         </th>
 
-        {/* --- CÁC CỘT CUỘN THEO HÌNH 2: z-10 TRONG THEAD --- */}
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[150px] min-w-[150px]">SĐT Lái Xe</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center">Số Công</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-center">Phân Loại</th>
-        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center">Loại Cont</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Tờ Khai</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">BKK/Bill</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Số Cont/Chì</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]">Hãng Tàu</th>
-        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px]">Đại Lý</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Cảng Nâng</th>
-        <th className="relative z-10 bg-slate-100 px-3.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[220px] min-w-[220px]">Địa Chỉ Trả Hàng</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Cảng Hạ</th>
-        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px]">Sub</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px]">BKS/Loại Xe</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px]">Tên Lái Xe</th>
-        <th className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px]">Sale</th>
-        <th className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 whitespace-nowrap w-[180px] min-w-[180px]">Ghi Chú</th>
+        {/* 2. Ngày KH */}
+        <th 
+          style={{ left: `${leftNgay}px`, width: `${columnWidths.ngayKeoVe}px` }}
+          className="sticky bg-slate-100 z-30 px-2 py-2.5 text-center border-r border-gray-200 select-none relative group/th"
+        >
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Ngày KH</div>
+          {renderResizeHandle("ngayKeoVe")}
+        </th>
 
-        {/* --- KHOÁ CỨNG BÊN PHẢI: 100% NỀN ĐẶC VÀ Z-INDEX 30 --- */}
-        <th className="sticky right-0 bg-slate-100 z-30 w-[85px] min-w-[85px] max-w-[85px] px-2 py-2.5 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] select-none">
-          Thao Tác
+        {/* 3. Giờ KH */}
+        <th 
+          style={{ left: `${leftGio}px`, width: `${columnWidths.gioHenLay}px` }}
+          className="sticky bg-slate-100 z-30 px-2 py-2.5 text-center border-r border-gray-200 select-none relative group/th"
+        >
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Giờ KH</div>
+          {renderResizeHandle("gioHenLay")}
+        </th>
+
+        {/* 4. Tên KH (đổi tiêu đề từ 'Tên Khách Hàng' thành 'Tên KH') */}
+        <th 
+          style={{ left: `${leftTen}px`, width: `${columnWidths.tenKhachHang}px` }}
+          className="sticky bg-slate-100 z-30 px-3 py-2.5 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] select-none relative group/th"
+        >
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Tên KH</div>
+          {renderResizeHandle("tenKhachHang")}
+        </th>
+
+        {/* --- CÁC CỘT CUỘN --- */}
+        {/* 5. Số Công */}
+        <th style={{ width: `${columnWidths.soCong}px` }} className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 text-center group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Số Công</div>
+          {renderResizeHandle("soCong")}
+        </th>
+
+        {/* 6. Phân Loại */}
+        <th style={{ width: `${columnWidths.loaiHangHoa}px` }} className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 text-center group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Phân Loại</div>
+          {renderResizeHandle("loaiHangHoa")}
+        </th>
+
+        {/* 7. Loại Cont */}
+        <th style={{ width: `${columnWidths.loaiCont}px` }} className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 text-center group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Loại Cont</div>
+          {renderResizeHandle("loaiCont")}
+        </th>
+
+        {/* 8. Tờ Khai */}
+        <th style={{ width: `${columnWidths.soToKhai}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Tờ Khai</div>
+          {renderResizeHandle("soToKhai")}
+        </th>
+
+        {/* 9. BKK/Bill */}
+        <th style={{ width: `${columnWidths.soBookBill}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">BKK/Bill</div>
+          {renderResizeHandle("soBookBill")}
+        </th>
+
+        {/* 10. Số Cont/Chì */}
+        <th style={{ width: `${columnWidths.soChi}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Số Cont/Chì</div>
+          {renderResizeHandle("soChi")}
+        </th>
+
+        {/* 11. Hãng Tàu */}
+        <th style={{ width: `${columnWidths.hangTau}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Hãng Tàu</div>
+          {renderResizeHandle("hangTau")}
+        </th>
+
+        {/* 12. Đại Lý */}
+        <th style={{ width: `${columnWidths.daiLy}px` }} className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Đại Lý</div>
+          {renderResizeHandle("daiLy")}
+        </th>
+
+        {/* 13. Cảng Nâng */}
+        <th style={{ width: `${columnWidths.cangNang}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Cảng Nâng</div>
+          {renderResizeHandle("cangNang")}
+        </th>
+
+        {/* 14. Địa Chỉ Trả Hàng */}
+        <th style={{ width: `${columnWidths.diemDongTraHang}px` }} className="relative z-10 bg-slate-100 px-3.5 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Địa Chỉ Trả Hàng</div>
+          {renderResizeHandle("diemDongTraHang")}
+        </th>
+
+        {/* 15. Cảng Hạ */}
+        <th style={{ width: `${columnWidths.cangHa}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Cảng Hạ</div>
+          {renderResizeHandle("cangHa")}
+        </th>
+
+        {/* 16. Sub */}
+        <th style={{ width: `${columnWidths.tenNhaXeNgoai}px` }} className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Sub</div>
+          {renderResizeHandle("tenNhaXeNgoai")}
+        </th>
+
+        {/* 17. BKS/Loại Xe */}
+        <th style={{ width: `${columnWidths.bienSoXeNgoai}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">BKS/Loại Xe</div>
+          {renderResizeHandle("bienSoXeNgoai")}
+        </th>
+
+        {/* 18. Tên Lái Xe */}
+        <th style={{ width: `${columnWidths.laiXeName}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Tên Lái Xe</div>
+          {renderResizeHandle("laiXeName")}
+        </th>
+
+        {/* 19. Sale */}
+        <th style={{ width: `${columnWidths.saleName}px` }} className="relative z-10 bg-slate-100 px-2.5 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Sale</div>
+          {renderResizeHandle("saleName")}
+        </th>
+
+        {/* 20. Ghi Chú */}
+        <th style={{ width: `${columnWidths.ghiChu}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Ghi Chú</div>
+          {renderResizeHandle("ghiChu")}
+        </th>
+
+        {/* 21. SĐT Lái Xe (dời xuống cuối cùng trước Thao tác) */}
+        <th style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} className="relative z-10 bg-slate-100 px-3 py-2.5 border-r border-gray-200 group/th select-none">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">SĐT Lái Xe</div>
+          {renderResizeHandle("sdtLaiXeNhanh")}
+        </th>
+
+        {/* --- KHÓA CỨNG BÊN PHẢI --- */}
+        {/* 22. Thao Tác */}
+        <th 
+          style={{ width: `${columnWidths.actions}px` }}
+          className="sticky right-0 bg-slate-100 z-30 px-2 py-2.5 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] select-none"
+        >
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Thao Tác</div>
         </th>
       </tr>
     </thead>
   );
-
   const renderRow = (row: LoHangType, index: number) => {
     const isSelected = row.id === selectedRowId;
 
@@ -423,45 +642,202 @@ export default function LoHangTable({
           if (onRowClick) onRowClick(row);
         }}
       >
-        {/* --- KHOÁ CỨNG TRÁI: Z-INDEX 20 VÀ NỀN ĐẶC TUYỆT ĐỐI --- */}
         {/* 1. STT */}
-        <td className={clsx(
-          isCompact ? "px-2 py-1.5" : "px-3 py-2",
-          "sticky left-0 z-20 w-[55px] min-w-[55px] max-w-[55px] text-center font-semibold text-slate-600 border-r border-gray-200 select-none",
-          solidStickyBg
-        )}>
+        <td 
+          style={{ left: `${leftStt}px`, width: `${columnWidths.stt}px` }}
+          className={clsx(
+            isCompact ? "px-2 py-1.5" : "px-3 py-2",
+            "sticky z-20 text-center font-semibold text-slate-600 border-r border-gray-200 select-none",
+            solidStickyBg
+          )}
+        >
           {index + 1}
         </td>
 
         {/* 2. Ngày kế hoạch */}
-        <td className={clsx(
-          isCompact ? "px-2.5 py-1.5" : "px-3 py-2",
-          "sticky left-[55px] z-20 w-[105px] min-w-[105px] max-w-[105px] text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center",
-          solidStickyBg
-        )}>
+        <td 
+          style={{ left: `${leftNgay}px`, width: `${columnWidths.ngayKeoVe}px` }}
+          className={clsx(
+            isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
+            "sticky z-20 text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center",
+            solidStickyBg
+          )}
+        >
           {row.ngayKeoVe ? format(new Date(row.ngayKeoVe), "dd/MM/yyyy") : "-"}
         </td>
 
         {/* 3. Giờ kế hoạch */}
-        <td className={clsx(
-          isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
-          "sticky left-[160px] z-20 w-[85px] min-w-[85px] max-w-[85px] font-medium text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center",
-          solidStickyBg
-        )}>
+        <td 
+          style={{ left: `${leftGio}px`, width: `${columnWidths.gioHenLay}px` }}
+          className={clsx(
+            isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
+            "sticky z-20 font-medium text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center",
+            solidStickyBg
+          )}
+        >
           {row.gioHenLay || "-"}
         </td>
 
         {/* 4. Khách hàng */}
-        <td className={clsx(
-          isCompact ? "px-2.5 py-1.5" : "px-3 py-2",
-          "sticky left-[245px] z-20 w-[170px] min-w-[170px] max-w-[170px] font-semibold text-slate-800 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] whitespace-nowrap overflow-hidden text-ellipsis",
-          solidStickyBg
-        )} title={row.tenKhachHang || ""}>
+        <td 
+          style={{ left: `${leftTen}px`, width: `${columnWidths.tenKhachHang}px` }}
+          className={clsx(
+            isCompact ? "px-2.5 py-1.5" : "px-3 py-2",
+            "sticky z-20 font-semibold text-slate-800 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] whitespace-nowrap overflow-hidden text-ellipsis",
+            solidStickyBg
+          )} 
+          title={row.tenKhachHang || ""}
+        >
           {row.tenKhachHang || "-"}
         </td>
 
-        {/* --- CÁC CỘT CUỘN NGANG: Z-INDEX 0 --- */}
-        <td className={clsx(isCompact ? "px-2 py-1" : "px-2.5 py-1.5", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[150px] min-w-[150px]")}>
+        {/* 5. Số công */}
+        <td 
+          style={{ width: `${columnWidths.soCong}px` }}
+          className={clsx(isCompact ? "px-2 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-center font-medium text-slate-700")}
+        >
+          {row.soCong != null && row.soCong !== "" ? row.soCong : "-"}
+        </td>
+
+        {/* 6. Phân loại */}
+        <td 
+          style={{ width: `${columnWidths.loaiHangHoa}px` }}
+          className={clsx(isCompact ? "px-2 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-center")}
+        >
+          {row.loaiHangHoa === "le" ? (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              Lẻ
+            </span>
+          ) : row.loaiHangHoa === "khac" ? (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              Khác
+            </span>
+          ) : (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-medium bg-gray-50 text-gray-500 border border-gray-200">
+              {row.loaiHangHoa || "-"}
+            </span>
+          )}
+        </td>
+
+        {/* 7. Loại Cont */}
+        <td 
+          style={{ width: `${columnWidths.loaiCont}px` }}
+          className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-center font-medium text-slate-700")}
+        >
+          {row.loaiCont || "-"}
+        </td>
+
+        {/* 8. Tờ khai */}
+        <td 
+          style={{ width: `${columnWidths.soToKhai}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.soToKhai || "-"}
+        </td>
+
+        {/* 9. BKK/Bill */}
+        <td 
+          style={{ width: `${columnWidths.soBookBill}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.soBookBill || "-"}
+        </td>
+
+        {/* 10. Số Cont/Chì */}
+        <td 
+          style={{ width: `${columnWidths.soChi}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.soChi || "-"}
+        </td>
+
+        {/* 11. Hãng tàu */}
+        <td 
+          style={{ width: `${columnWidths.hangTau}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.hangTau?.tenHangTau || "-"}
+        </td>
+
+        {/* 12. Đại lý */}
+        <td 
+          style={{ width: `${columnWidths.daiLy}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.daiLy || "-"}
+        </td>
+
+        {/* 13. Cảng nâng */}
+        <td 
+          style={{ width: `${columnWidths.cangNang}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.cangNang?.tenCang || row.cangNangText || "-"}
+        </td>
+
+        {/* 14. Điểm đóng trả */}
+        <td 
+          style={{ width: `${columnWidths.diemDongTraHang}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700")} 
+          title={row.diemDongTraHang || ""}
+        >
+          {row.diemDongTraHang || "-"}
+        </td>
+
+        {/* 15. Cảng hạ */}
+        <td 
+          style={{ width: `${columnWidths.cangHa}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.cangHa?.tenCang || row.cangHaText || "-"}
+        </td>
+
+        {/* 16. Sub */}
+        <td 
+          style={{ width: `${columnWidths.tenNhaXeNgoai}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.tenNhaXeNgoai || "-"}
+        </td>
+
+        {/* 17. Biển số xe */}
+        <td 
+          style={{ width: `${columnWidths.bienSoXeNgoai}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap font-medium text-slate-800")}
+        >
+          {row.bienSoXeNgoai || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
+        </td>
+
+        {/* 18. Lái xe */}
+        <td 
+          style={{ width: `${columnWidths.laiXeName}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-700")}
+        >
+          {row.laiXeName || "-"}
+        </td>
+
+        {/* 19. Sale */}
+        <td 
+          style={{ width: `${columnWidths.saleName}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap text-slate-600")}
+        >
+          {row.saleName || "-"}
+        </td>
+
+        {/* 20. Ghi chú */}
+        <td 
+          style={{ width: `${columnWidths.ghiChu}px` }}
+          className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600")} 
+          title={row.ghiChu || ""}
+        >
+          {row.ghiChu || "-"}
+        </td>
+
+        {/* 21. SĐT Lái Xe (dời xuống cuối cùng trước Thao tác) */}
+        <td 
+          style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }}
+          className={clsx(isCompact ? "px-2 py-1" : "px-2.5 py-1.5", "relative z-0 border-r border-gray-200 whitespace-nowrap")}
+        >
           <InlinePhoneCell
             rowId={row.id}
             initialPhone={row.sdtLaiXeNhanh}
@@ -471,88 +847,15 @@ export default function LoHangTable({
           />
         </td>
 
-        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center font-medium text-slate-700")}>
-          {row.soCong != null && row.soCong !== "" ? row.soCong : "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-center")}>
-          {row.loaiHangHoa === "le" ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-              Lẻ
-            </span>
-          ) : row.loaiHangHoa === "khac" ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-              Khác
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-50 text-gray-500 border border-gray-200">
-              {row.loaiHangHoa || "-"}
-            </span>
+        {/* 22. Thao Tác */}
+        <td 
+          style={{ width: `${columnWidths.actions}px` }}
+          className={clsx(
+            isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
+            "sticky right-0 z-20 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)]",
+            solidStickyBg
           )}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[90px] min-w-[90px] text-center font-medium text-slate-700")}>
-          {row.loaiCont || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] font-mono text-xs text-slate-600")}>
-          {row.soToKhai || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] font-mono text-xs text-slate-600")}>
-          {row.soBookBill || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] font-mono text-xs text-slate-600")}>
-          {row.soChi || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px] text-slate-700")}>
-          {row.hangTau?.tenHangTau || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
-          {row.daiLy || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] text-slate-700")}>
-          {row.cangNang?.tenCang || row.cangNangText || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[220px] min-w-[220px] max-w-[220px] overflow-hidden text-ellipsis text-slate-700")} title={row.diemDongTraHang || ""}>
-          {row.diemDongTraHang || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] text-slate-700")}>
-          {row.cangHa?.tenCang || row.cangHaText || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-700")}>
-          {row.tenNhaXeNgoai || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[120px] min-w-[120px] font-medium text-slate-800")}>
-          {row.bienSoXeNgoai || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[130px] min-w-[130px] text-slate-700")}>
-          {row.laiXeName || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-2.5 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[100px] min-w-[100px] text-slate-600")}>
-          {row.saleName || "-"}
-        </td>
-
-        <td className={clsx(isCompact ? "px-2.5 py-1.5" : "px-3 py-2", "relative z-0 border-r border-gray-200 whitespace-nowrap w-[180px] min-w-[180px] max-w-[180px] overflow-hidden text-ellipsis text-slate-600")} title={row.ghiChu || ""}>
-          {row.ghiChu || "-"}
-        </td>
-
-        {/* --- KHOÁ CỨNG PHẢI: Z-INDEX 20 VÀ NỀN ĐẶC TUYỆT ĐỐI --- */}
-        <td className={clsx(
-          isCompact ? "px-2 py-1.5" : "px-2.5 py-2",
-          "sticky right-0 z-20 w-[85px] min-w-[85px] max-w-[85px] text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)]",
-          solidStickyBg
-        )}>
+        >
           <div className="flex justify-center items-center">
             <button
               onClick={(e) => handleOpenDropdown(e, row)}
@@ -593,14 +896,30 @@ export default function LoHangTable({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lo-hang-excel-table-container">
+      {/* SCOPED FONT CHO TOÀN BỘ BẢNG DỮ LIỆU: TIMES NEW ROMAN 11PX */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        .lo-hang-excel-table-container table,
+        .lo-hang-excel-table-container th,
+        .lo-hang-excel-table-container td,
+        .lo-hang-excel-table-container td span,
+        .lo-hang-excel-table-container th span,
+        .lo-hang-excel-table-container input {
+          font-family: "Times New Roman", Times, serif !important;
+          font-size: 11px !important;
+        }
+        .lo-hang-excel-table-container th {
+          font-weight: 700 !important;
+        }
+      `}} />
+
       {/* THANH CUỘN NGANG TRÊN (TOP SCROLLBAR) */}
       <div 
         ref={topScrollRef}
         onScroll={() => handleSyncScroll("__top__")}
         className="w-full overflow-x-auto overflow-y-hidden custom-scrollbar h-3 bg-slate-100 border border-gray-200 rounded-md cursor-pointer select-none"
       >
-        <div style={{ width: "2410px", height: "1px" }} />
+        <div style={{ width: `${totalTableWidth}px`, height: "1px" }} />
       </div>
 
       {sections.map(([groupName, groupItems]) => {
@@ -645,7 +964,34 @@ export default function LoHangTable({
                   maxHeightClass
                 )}
               >
-                <table className={clsx("w-full text-left table-auto border-collapse min-w-[2410px]", isCompact ? "text-xs" : "text-sm")}>
+                <table 
+                  style={{ minWidth: `${totalTableWidth}px`, width: `${totalTableWidth}px` }}
+                  className="text-left table-fixed border-collapse"
+                >
+                  <colgroup>
+                    <col style={{ width: `${columnWidths.stt}px` }} />
+                    <col style={{ width: `${columnWidths.ngayKeoVe}px` }} />
+                    <col style={{ width: `${columnWidths.gioHenLay}px` }} />
+                    <col style={{ width: `${columnWidths.tenKhachHang}px` }} />
+                    <col style={{ width: `${columnWidths.soCong}px` }} />
+                    <col style={{ width: `${columnWidths.loaiHangHoa}px` }} />
+                    <col style={{ width: `${columnWidths.loaiCont}px` }} />
+                    <col style={{ width: `${columnWidths.soToKhai}px` }} />
+                    <col style={{ width: `${columnWidths.soBookBill}px` }} />
+                    <col style={{ width: `${columnWidths.soChi}px` }} />
+                    <col style={{ width: `${columnWidths.hangTau}px` }} />
+                    <col style={{ width: `${columnWidths.daiLy}px` }} />
+                    <col style={{ width: `${columnWidths.cangNang}px` }} />
+                    <col style={{ width: `${columnWidths.diemDongTraHang}px` }} />
+                    <col style={{ width: `${columnWidths.cangHa}px` }} />
+                    <col style={{ width: `${columnWidths.tenNhaXeNgoai}px` }} />
+                    <col style={{ width: `${columnWidths.bienSoXeNgoai}px` }} />
+                    <col style={{ width: `${columnWidths.laiXeName}px` }} />
+                    <col style={{ width: `${columnWidths.saleName}px` }} />
+                    <col style={{ width: `${columnWidths.ghiChu}px` }} />
+                    <col style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} />
+                    <col style={{ width: `${columnWidths.actions}px` }} />
+                  </colgroup>
                   {renderTableHeader()}
                   <tbody className="divide-y divide-gray-100">
                     {groupItems.map((row, index) => renderRow(row, index))}
@@ -674,7 +1020,7 @@ export default function LoHangTable({
               bottom: activeDropdown.openUpward ? (window.innerHeight - activeDropdown.top) : undefined,
               left: activeDropdown.left,
             }}
-            className="w-44 bg-white rounded-lg shadow-2xl z-[9999] border border-gray-200 py-1.5 text-xs text-left animate-in fade-in zoom-in-95 duration-100 select-none"
+            className="w-44 bg-white rounded-lg shadow-2xl z-[9999] border border-gray-200 py-1.5 text-xs text-left animate-in fade-in zoom-in-95 duration-100 select-none font-sans"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -694,30 +1040,27 @@ export default function LoHangTable({
               }}
               className="flex items-center w-full px-3 py-2 text-gray-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 mr-2 text-indigo-600" /> Xem chi tiết
+              <Eye className="w-3.5 h-3.5 mr-2 text-emerald-600" /> Xem chi tiết
             </button>
             
             <button
               onClick={() => {
-                onPrint ? onPrint(activeDropdown.row.id) : handlePrint(activeDropdown.row.id);
+                handlePrint(activeDropdown.row.id);
                 setActiveDropdown(null);
               }}
-              className="flex items-center w-full px-3 py-2 text-emerald-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
+              className="flex items-center w-full px-3 py-2 text-gray-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 mr-2 text-emerald-600" /> In lệnh
+              <Printer className="w-3.5 h-3.5 mr-2 text-purple-600" /> In lệnh
             </button>
-
-            <div className="border-t border-gray-100 my-1"></div>
-
+            
             <button
               onClick={() => {
-                const id = activeDropdown.row.id;
+                handleDelete(activeDropdown.row.id);
                 setActiveDropdown(null);
-                onDelete ? onDelete(id) : handleDelete(id);
               }}
               className="flex items-center w-full px-3 py-2 text-red-600 hover:bg-red-50 font-medium transition-colors cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5 mr-2 text-red-600" /> Xóa lô hàng
+              <Trash2 className="w-3.5 h-3.5 mr-2" /> Xóa lô hàng
             </button>
           </div>
         </>,
