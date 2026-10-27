@@ -71,17 +71,22 @@
 
 
 /* Hide horizontal scrollbar while keeping scrolling functional */
+.hide-x-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
 .hide-x-scrollbar::-webkit-scrollbar:horizontal {
   display: none !important;
   height: 0px !important;
 }
 
 .hide-x-scrollbar::-webkit-scrollbar {
+  display: none !important;
   height: 0px !important;
-  width: 8px;
+  width: 0px !important;
 }
 
 .hide-x-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+  background: transparent !important;
 }

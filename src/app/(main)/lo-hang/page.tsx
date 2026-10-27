@@ -1,7 +1,8 @@
 "use client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Filter, ChevronDown, Edit, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
+import Link from "next/link";
+import { Plus, Search, Filter, ChevronDown, ChevronRight, Edit, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
 import LoHangTable from "./components/LoHangTable";
 import LoHangFormModal from "./components/LoHangFormModal";
 import LoHangDetailsModal from "./components/LoHangDetailsModal";
@@ -67,13 +68,13 @@ export default function LoHangPage() {
 
   // Layout enhancements
   const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
-  const [isCompact, setIsCompact] = useState(false);
+  const [isCompact, setIsCompact] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
     const saved = localStorage.getItem("tms_lo_hang_compact");
-    if (saved === "true") setIsCompact(true);
+    if (saved !== null) setIsCompact(saved === "true");
   }, []);
 
   const toggleCompact = () => {
@@ -306,168 +307,184 @@ export default function LoHangPage() {
   }
 
   return (
-    <div className="pb-24">
-      <PageHeader 
-        title="Danh sách lô hàng"
-        breadcrumbs={[
-          { label: "Trang chủ", href: "/" },
-          { label: "Điều hành", href: "/lo-hang" },
-          { label: "Lô hàng" },
-        ]}
-      />
+    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
+      {/* 1. Header gọn gàng (tiêu đề + breadcrumb 1 hàng) */}
+      <div className="bg-white border-b px-3 py-1 flex items-center justify-between shadow-sm flex-shrink-0 z-20">
+        <div className="flex items-center gap-3">
+          <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none">Danh sách lô hàng</h1>
+          <nav className="flex items-center text-[11px] text-gray-400 uppercase">
+            <Link href="/" className="hover:text-blue-600 hover:underline">Trang chủ</Link>
+            <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
+            <Link href="/lo-hang" className="hover:text-blue-600 hover:underline">Điều hành</Link>
+            <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
+            <span className="text-gray-600 font-medium">Lô hàng</span>
+          </nav>
+        </div>
+      </div>
 
-      {/* 3. Expandable Filter Block */}
-      <div className="bg-white rounded-lg shadow-sm border mb-4 overflow-hidden transition-all duration-200">
-        <button
-          type="button"
-          onClick={toggleFilterExpanded}
-          className="w-full flex items-center justify-between px-4 py-2.5 bg-white hover:bg-slate-50 transition-colors text-sm font-semibold text-slate-700 cursor-pointer select-none"
-        >
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-blue-600" />
-            <span>Bộ lọc</span>
-            {isFilterActive && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-                Đang áp dụng lọc
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-normal">
-            <span>{isFilterExpanded ? "Thu gọn" : "Mở rộng"}</span>
-            <ChevronDown
-              className={clsx(
-                "w-4 h-4 text-slate-500 transition-transform duration-200",
-                isFilterExpanded && "rotate-180"
+      {/* 2. Top Controls: Bộ lọc + Toolbar */}
+      <div className="px-2.5 pt-1 pb-0.5 flex-shrink-0 space-y-1">
+        {/* Bộ lọc (Expandable, thu gọn mặc định) */}
+        <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden transition-all duration-200">
+          <button
+            type="button"
+            onClick={toggleFilterExpanded}
+            className="w-full flex items-center justify-between px-2.5 py-1 bg-white hover:bg-slate-50 transition-colors text-xs font-semibold text-slate-700 cursor-pointer select-none"
+          >
+            <div className="flex items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-blue-600" />
+              <span>Bộ lọc</span>
+              {isFilterActive && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-blue-100 text-blue-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                  Đang lọc
+                </span>
               )}
-            />
-          </div>
-        </button>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-normal">
+              <span>{isFilterExpanded ? "Thu gọn" : "Mở rộng"}</span>
+              <ChevronDown
+                className={clsx(
+                  "w-3.5 h-3.5 text-slate-500 transition-transform duration-200",
+                  isFilterExpanded && "rotate-180"
+                )}
+              />
+            </div>
+          </button>
 
-        {isFilterExpanded && (
-          <div className="p-4 border-t border-gray-100 animate-in fade-in duration-150">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Tìm kiếm</label>
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Mã lô, mô tả..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-8 pr-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+          {isFilterExpanded && (
+            <div className="p-3 border-t border-gray-100 animate-in fade-in duration-150">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Tìm kiếm</label>
+                  <div className="relative">
+                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Mã lô, mô tả..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="pl-7 pr-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Từ ngày</label>
+                  <input 
+                    type="date" 
+                    value={ngayKeoVeTu}
+                    onChange={(e) => setNgayKeoVeTu(e.target.value)}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Từ ngày</label>
-                <input 
-                  type="date" 
-                  value={ngayKeoVeTu}
-                  onChange={(e) => setNgayKeoVeTu(e.target.value)}
-                  className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Đến ngày</label>
-                <input 
-                  type="date" 
-                  value={ngayKeoVeDen}
-                  onChange={(e) => setNgayKeoVeDen(e.target.value)}
-                  className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Khách hàng</label>
-                <select
-                  value={maKhachHang}
-                  onChange={(e) => setMaKhachHang(e.target.value)}
-                  className="px-3 py-1.5 w-full border rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">-- Tất cả --</option>
-                  {khachHangs.map(k => (
-                    <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
-                  ))}
-                </select>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Đến ngày</label>
+                  <input 
+                    type="date" 
+                    value={ngayKeoVeDen}
+                    onChange={(e) => setNgayKeoVeDen(e.target.value)}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Khách hàng</label>
+                  <select
+                    value={maKhachHang}
+                    onChange={(e) => setMaKhachHang(e.target.value)}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="">-- Tất cả --</option>
+                    {khachHangs.map(k => (
+                      <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
+          )}
+        </div>
+
+        {/* 1. Toolbar (1 hàng) */}
+        <div className="bg-white rounded border border-gray-200 px-2 py-0.5 flex items-center justify-between gap-1.5 shadow-sm flex-nowrap overflow-x-auto hide-x-scrollbar">
+          <div className="flex items-center gap-1.5 flex-nowrap">
+            <button
+              onClick={handleOpenAdd}
+              className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1 text-green-600" />
+              Thêm
+            </button>
+            
+            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+            
+            <button
+              disabled={!selectedRow}
+              onClick={() => selectedRow && handleEdit(selectedRow)}
+              className={clsx(
+                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+              )}
+            >
+              <Edit className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-blue-600" : "text-gray-300")} />
+              Sửa
+            </button>
+            <button
+              disabled={!selectedRow}
+              onClick={() => selectedRow && handleDelete(selectedRow.id)}
+              className={clsx(
+                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+              )}
+            >
+              <Trash2 className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-red-600" : "text-gray-300")} />
+              Xóa
+            </button>
+            <button
+              disabled={!selectedRow}
+              onClick={() => selectedRow && handlePrint(selectedRow.id)}
+              className={clsx(
+                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+              )}
+            >
+              <Printer className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-purple-600" : "text-gray-300")} />
+              In lệnh
+            </button>
+            
+            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+            
+            <button 
+              onClick={handleExportExcel} 
+              className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 mr-1 text-teal-600" />
+              Xuất Excel
+            </button>
           </div>
-        )}
-      </div>
-
-      {/* 1. Toolbar */}
-      <div className="bg-white rounded-t-lg shadow-sm border border-b-0 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleOpenAdd}
-            className="flex items-center px-3 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-md text-sm font-medium transition-colors"
-          >
-            <Plus className="w-4 h-4 mr-1.5 text-green-600" />
-            Thêm
-          </button>
           
-          <div className="w-px h-5 bg-gray-300 mx-1"></div>
-          
-          <button
-            disabled={!selectedRow}
-            onClick={() => selectedRow && handleEdit(selectedRow)}
-            className={clsx(
-              "flex items-center px-3 py-1.5 border rounded-md text-sm font-medium transition-colors",
-              selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-            )}
-          >
-            <Edit className={clsx("w-4 h-4 mr-1.5", selectedRow ? "text-blue-600" : "text-gray-300")} />
-            Sửa
-          </button>
-          <button
-            disabled={!selectedRow}
-            onClick={() => selectedRow && handleDelete(selectedRow.id)}
-            className={clsx(
-              "flex items-center px-3 py-1.5 border rounded-md text-sm font-medium transition-colors",
-              selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-            )}
-          >
-            <Trash2 className={clsx("w-4 h-4 mr-1.5", selectedRow ? "text-red-600" : "text-gray-300")} />
-            Xóa
-          </button>
-          <button
-            disabled={!selectedRow}
-            onClick={() => selectedRow && handlePrint(selectedRow.id)}
-            className={clsx(
-              "flex items-center px-3 py-1.5 border rounded-md text-sm font-medium transition-colors",
-              selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-            )}
-          >
-            <Printer className={clsx("w-4 h-4 mr-1.5", selectedRow ? "text-purple-600" : "text-gray-300")} />
-            In lệnh
-          </button>
-          
-          <div className="w-px h-5 bg-gray-300 mx-1"></div>
-          
-          <button onClick={handleExportExcel} className="flex items-center px-3 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-md text-sm font-medium transition-colors"><Download className="w-4 h-4 mr-1.5 text-teal-600" /> Xuất Excel </button>
-        </div>
-        
-        {/* 4. Compact Toggle */}
-        <div className="flex items-center">
-          <button
-            onClick={toggleCompact}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 border rounded-md hover:bg-gray-50 transition-colors bg-white"
-            title="Chuyển đổi chế độ xem Gọn/Thoáng"
-          >
-            {!isMounted ? <Columns className="w-4 h-4" /> : isCompact ? <LayoutTemplate className="w-4 h-4" /> : <Columns className="w-4 h-4" />}
-            {!isMounted ? "Gọn" : isCompact ? "Thoáng" : "Gọn"}
-          </button>
+          {/* 4. Compact Toggle */}
+          <div className="flex items-center flex-shrink-0">
+            <button
+              onClick={toggleCompact}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 border rounded hover:bg-gray-50 transition-colors bg-white whitespace-nowrap"
+              title="Chuyển đổi chế độ xem Gọn/Thoáng"
+            >
+              {!isMounted ? <Columns className="w-3.5 h-3.5" /> : isCompact ? <LayoutTemplate className="w-3.5 h-3.5" /> : <Columns className="w-3.5 h-3.5" />}
+              <span>{!isMounted ? "Gọn" : isCompact ? "Thoáng" : "Gọn"}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="space-y-4">
+      {/* 3. VÙNG BẢNG CHIẾM HẾT CHIỀU CAO CÒN LẠI: flex-1, min-h-0, overflow-hidden */}
+      <div className="flex-1 min-h-0 px-2 py-0.5 flex flex-col overflow-hidden">
         {loading ? (
-          <div className="bg-white rounded-b-lg shadow-sm border border-t-0 p-8 text-center text-gray-500">
+          <div className="flex-1 bg-white rounded border border-gray-200 p-8 flex items-center justify-center text-gray-500 font-medium text-sm">
+            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-2"></div>
             Đang tải dữ liệu...
           </div>
         ) : data.length === 0 ? (
-          <div className="bg-white rounded-b-lg shadow-sm border border-t-0 p-8 text-center text-gray-500">
+          <div className="flex-1 bg-white rounded border border-gray-200 p-8 flex items-center justify-center text-gray-500 font-medium text-sm">
             Không tìm thấy lô hàng nào phù hợp
           </div>
         ) : (
@@ -487,34 +504,36 @@ export default function LoHangPage() {
         )}
       </div>
 
-      {!loading && totalPages > 1 && (
-        <div className="mt-4 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm border">
-          <div className="text-sm text-gray-600">
-            Hiển thị trang {page} / {totalPages} (tổng {totalCount} bản ghi)
-          </div>
-          <div className="flex space-x-2">
-            <button
-              disabled={page === 1}
-              onClick={() => setPage(p => p - 1)}
-              className="px-3 py-1 border rounded-md disabled:opacity-50 hover:bg-gray-50 text-sm"
-            >
-              Trước
-            </button>
-            <button
-              disabled={page === totalPages}
-              onClick={() => setPage(p => p + 1)}
-              className="px-3 py-1 border rounded-md disabled:opacity-50 hover:bg-gray-50 text-sm"
-            >
-              Tiếp
-            </button>
-          </div>
+      {/* 4. THANH PHÂN TRANG DÍNH ĐÁY: flex-shrink-0 */}
+      <div className="flex-shrink-0 bg-white border-t border-gray-200 px-3 py-1 flex justify-between items-center z-20 text-xs shadow-sm">
+        <div className="text-gray-600">
+          Hiển thị trang <span className="font-semibold text-gray-800">{page}</span> / <span className="font-semibold text-gray-800">{totalPages || 1}</span> (tổng <span className="font-semibold text-blue-600">{totalCount}</span> bản ghi)
         </div>
-      )}
+        <div className="flex items-center space-x-1.5">
+          <button
+            disabled={page === 1}
+            onClick={() => setPage(p => p - 1)}
+            className="px-2.5 py-1 border border-gray-200 rounded disabled:opacity-40 hover:bg-gray-50 text-xs font-medium transition-colors"
+          >
+            Trước
+          </button>
+          <span className="px-2 py-0.5 text-xs text-gray-500">
+            {page} / {totalPages || 1}
+          </span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage(p => p + 1)}
+            className="px-2.5 py-1 border border-gray-200 rounded disabled:opacity-40 hover:bg-gray-50 text-xs font-medium transition-colors"
+          >
+            Tiếp
+          </button>
+        </div>
+      </div>
 
-      {/* 2. Status Bar */}
-      <div className="fixed bottom-0 left-0 right-0 md:left-64 bg-slate-800 text-white shadow-lg border-t border-slate-700 z-40 transition-all duration-300">
-        <div className="flex flex-wrap items-center justify-between px-4 py-2 text-xs md:text-sm font-medium">
-          <div className="flex items-center divide-x divide-slate-600">
+      {/* 5. STATUS BAR DÍNH ĐÁY: flex-shrink-0 */}
+      <div className="flex-shrink-0 bg-slate-800 text-white border-t border-slate-700 z-30">
+        <div className="flex flex-wrap items-center justify-between px-4 py-1 text-xs font-medium">
+          <div className="flex items-center divide-x divide-slate-600 overflow-x-auto hide-x-scrollbar py-0.5">
             <div className="pr-3 text-slate-300">Tổng: <span className="text-white font-bold ml-1">{stats.t}</span></div>
             <div className="px-3 text-blue-300">Nhập: <span className="text-white font-bold ml-1">{stats.nhap}</span></div>
             <div className="px-3 text-green-300">Xuất: <span className="text-white font-bold ml-1">{stats.xuat}</span></div>
