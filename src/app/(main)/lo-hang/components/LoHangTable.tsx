@@ -68,31 +68,38 @@ const TRANG_THAI_LABELS: Record<string, string> = {
 
 // ĐỘ RỘNG MẶC ĐỊNH MỚI TINH CHỈNH GỌN GÀNG, SÁT NỘI DUNG
 const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
-  stt: 38,             // Sát khít 1-2 chữ số
-  ngayKeoVe: 74,       // Sát khít dd/MM/yyyy
-  gioHenLay: 58,       // Sát khít giờ (VD: 8h, 13h30)
-  tenKhachHang: 150,   // Tên KH
-  soCong: 65,          // Số công gọn gàng
-  loaiHangHoa: 70,     // Phân loại gọn gàng
-  loaiCont: 68,        // Loại cont (20DC, 40HC...)
-  soToKhai: 68,        // Giảm 50% so với trước (130 -> 68)
-  soBookBill: 68,      // Bằng đúng Số Tờ khai sau giảm (68)
-  soChi: 156,          // Tăng 20% so với trước (130 -> 156)
-  hangTau: 85,         // Thu nhỏ vừa khít nội dung
-  daiLy: 75,           // Thu nhỏ vừa khít nội dung
-  cangNang: 95,        // Thu nhỏ vừa khít nội dung
-  diemDongTraHang: 240,// Giữ rộng cho "Địa chỉ giao nhận hàng"
-  cangHa: 95,          // Thu nhỏ vừa khít nội dung
-  tenNhaXeNgoai: 75,   // Sub - thu nhỏ vừa khít
-  bienSoXeNgoai: 85,   // BKS/Loại xe - thu nhỏ vừa khít
-  laiXeName: 105,      // Tên lái xe - thu nhỏ vừa khít
-  saleName: 75,        // Sale - thu nhỏ vừa khít
-  ghiChu: 130,         // Ghi chú - thu nhỏ vừa khít
-  sdtLaiXeNhanh: 105,  // SĐT Lái xe - sát nội dung
-  actions: 65,         // Thao tác
+  // Cột hẹp, vừa khít nội dung
+  stt: 46,             // STT (1-2 chữ số)
+  gioHenLay: 66,       // Giờ KH (VD: 8h, 13h30)
+  soCong: 66,          // Số công
+  loaiHangHoa: 80,     // Phân loại
+  loaiCont: 76,        // Loại cont (20DC, 40HC...)
+  bienSoXeNgoai: 85,   // BKS/Loại xe
+  daiLy: 80,           // Đại lý
+  actions: 70,         // Thao tác
+
+  // Cột vừa
+  ngayKeoVe: 96,       // Ngày KH (dd/MM/yyyy)
+  soToKhai: 120,       // Số Tờ khai (hai cột này bằng nhau)
+  soBookBill: 120,     // Bill/Booking (hai cột này bằng nhau)
+  hangTau: 105,        // Hãng tàu
+  cangNang: 110,       // Cảng nâng
+  sdtLaiXeNhanh: 115,  // SĐT lái xe
+
+  // Cột rộng
+  tenKhachHang: 200,   // Tên KH
+  soChi: 190,          // Số Cont/Chì (1 cột gộp, hiển thị trọn cả số container / số chì không bị cắt)
+  diemDongTraHang: 250,// Địa chỉ giao nhận hàng (cho xuống tối đa 2-3 dòng)
+
+  // Cột còn lại
+  cangHa: 110,         // Cảng hạ
+  tenNhaXeNgoai: 80,   // Nhà xe
+  laiXeName: 110,      // Tên lái xe
+  saleName: 80,        // Sale
+  ghiChu: 120,         // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v2";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v3";
 
 function InlinePhoneCell({
   rowId,
@@ -204,6 +211,7 @@ export default function LoHangTable({
     openUpward: boolean;
   } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [resizingCol, setResizingCol] = useState<string | null>(null);
   
   // Column Widths with LocalStorage persistence
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(DEFAULT_COLUMN_WIDTHS);
@@ -335,6 +343,7 @@ export default function LoHangTable({
 
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
+    setResizingCol(colKey);
 
     let latestWidth = startWidth;
 
@@ -351,6 +360,7 @@ export default function LoHangTable({
     const onMouseUp = () => {
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
+      setResizingCol(null);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
 
@@ -447,29 +457,40 @@ export default function LoHangTable({
     return Object.values(columnWidths).reduce((a, b) => a + b, 0);
   }, [columnWidths]);
 
-  const renderResizeHandle = (colKey: string) => (
-    <div
-      className="absolute right-0 top-0 bottom-0 w-2 cursor-col-resize select-none touch-none group hover:bg-blue-500/70 active:bg-blue-600 transition-colors z-40"
-      onMouseDown={(e) => startResize(colKey, e)}
-      onDoubleClick={(e) => {
-        e.stopPropagation();
-        const def = DEFAULT_COLUMN_WIDTHS[colKey];
-        setColumnWidths(prev => {
-          const updated = { ...prev, [colKey]: def };
-          handleSaveWidths(updated);
-          return updated;
-        });
-      }}
-      title="Kéo để chỉnh độ rộng (nhấp đúp để đặt lại mặc định)"
-    >
-      <div className="w-[1px] h-full bg-slate-300 mx-auto group-hover:bg-blue-600" />
-    </div>
-  );
+  const renderResizeHandle = (colKey: string) => {
+    const isThisResizing = resizingCol === colKey;
+    return (
+      <div
+        className="absolute right-0 top-0 bottom-0 h-full w-[6px] bg-transparent cursor-col-resize select-none touch-none z-30 group/handle"
+        onMouseDown={(e) => startResize(colKey, e)}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          const def = DEFAULT_COLUMN_WIDTHS[colKey];
+          if (def) {
+            setColumnWidths(prev => {
+              const updated = { ...prev, [colKey]: def };
+              handleSaveWidths(updated);
+              return updated;
+            });
+          }
+        }}
+        title="Kéo để chỉnh độ rộng (nhấp đúp để đặt lại mặc định)"
+      >
+        <div
+          className={clsx(
+            "w-[2px] h-full ml-auto transition-opacity duration-150",
+            isThisResizing
+              ? "bg-blue-600 opacity-100"
+              : "bg-blue-500 opacity-0 group-hover/handle:opacity-100 group-hover/th:opacity-100"
+          )}
+        />
+      </div>
+    );
+  };
 
   const renderTableHeader = () => (
-    <thead className="bg-slate-100 text-slate-800 uppercase font-bold border-b border-gray-200 sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <thead className="bg-slate-100 text-slate-800 uppercase font-bold text-[11px] border-b border-gray-200 sticky top-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
       <tr>
-        {/* --- KHÓA CỨNG BÊN TRÁI: KHÔNG GIÃN THỪA, VỪA KHÍT NỘI DUNG --- */}
         {/* 1. STT */}
         <th 
           style={{ 
@@ -478,9 +499,11 @@ export default function LoHangTable({
             minWidth: `${columnWidths.stt}px`, 
             maxWidth: `${columnWidths.stt}px` 
           }}
-          className="sticky bg-slate-100 z-30 px-1 py-2 text-center border-r border-gray-200 select-none relative group/th overflow-hidden"
+          className="sticky bg-slate-100 z-30 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">STT</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            STT
+          </div>
           {renderResizeHandle("stt")}
         </th>
 
@@ -492,9 +515,11 @@ export default function LoHangTable({
             minWidth: `${columnWidths.ngayKeoVe}px`, 
             maxWidth: `${columnWidths.ngayKeoVe}px` 
           }}
-          className="sticky bg-slate-100 z-30 px-1.5 py-2 text-center border-r border-gray-200 select-none relative group/th overflow-hidden"
+          className="sticky bg-slate-100 z-30 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Ngày KH</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Ngày KH
+          </div>
           {renderResizeHandle("ngayKeoVe")}
         </th>
 
@@ -506,9 +531,11 @@ export default function LoHangTable({
             minWidth: `${columnWidths.gioHenLay}px`, 
             maxWidth: `${columnWidths.gioHenLay}px` 
           }}
-          className="sticky bg-slate-100 z-30 px-1.5 py-2 text-center border-r border-gray-200 select-none relative group/th overflow-hidden"
+          className="sticky bg-slate-100 z-30 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Giờ KH</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Giờ KH
+          </div>
           {renderResizeHandle("gioHenLay")}
         </th>
 
@@ -520,192 +547,221 @@ export default function LoHangTable({
             minWidth: `${columnWidths.tenKhachHang}px`, 
             maxWidth: `${columnWidths.tenKhachHang}px` 
           }}
-          className="sticky bg-slate-100 z-30 px-2.5 py-2 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] select-none relative group/th overflow-hidden"
+          className="sticky bg-slate-100 z-30 px-1.5 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Tên KH</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Tên KH
+          </div>
           {renderResizeHandle("tenKhachHang")}
         </th>
 
-        {/* --- CÁC CỘT CUỘN: ĐỘ RỘNG SÁT NỘI DUNG --- */}
-        {/* 5. Số Công */}
+        {/* 5. Số công */}
         <th 
           style={{ 
             width: `${columnWidths.soCong}px`, 
             minWidth: `${columnWidths.soCong}px`, 
             maxWidth: `${columnWidths.soCong}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 text-center group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Số Công</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Số công
+          </div>
           {renderResizeHandle("soCong")}
         </th>
 
-        {/* 6. Phân Loại */}
+        {/* 6. Phân loại */}
         <th 
           style={{ 
             width: `${columnWidths.loaiHangHoa}px`, 
             minWidth: `${columnWidths.loaiHangHoa}px`, 
             maxWidth: `${columnWidths.loaiHangHoa}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 text-center group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Phân Loại</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Phân loại
+          </div>
           {renderResizeHandle("loaiHangHoa")}
         </th>
 
-        {/* 7. Loại Cont */}
+        {/* 7. Loại cont */}
         <th 
           style={{ 
             width: `${columnWidths.loaiCont}px`, 
             minWidth: `${columnWidths.loaiCont}px`, 
             maxWidth: `${columnWidths.loaiCont}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 text-center group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Loại Cont</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Loại cont
+          </div>
           {renderResizeHandle("loaiCont")}
         </th>
 
-        {/* 8. Tờ Khai (giảm 50% độ rộng) */}
+        {/* 8. Số Tờ khai */}
         <th 
           style={{ 
             width: `${columnWidths.soToKhai}px`, 
             minWidth: `${columnWidths.soToKhai}px`, 
             maxWidth: `${columnWidths.soToKhai}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Tờ Khai</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Số Tờ khai
+          </div>
           {renderResizeHandle("soToKhai")}
         </th>
 
-        {/* 9. BKK/Bill (bằng với Số Tờ khai sau giảm) */}
+        {/* 9. Bill/Booking */}
         <th 
           style={{ 
             width: `${columnWidths.soBookBill}px`, 
             minWidth: `${columnWidths.soBookBill}px`, 
             maxWidth: `${columnWidths.soBookBill}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">BKK/Bill</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Bill/Booking
+          </div>
           {renderResizeHandle("soBookBill")}
         </th>
 
-        {/* 10. Số Cont/Chì (tăng thêm 20%) */}
+        {/* 10. Số Cont/Chì */}
         <th 
           style={{ 
             width: `${columnWidths.soChi}px`, 
             minWidth: `${columnWidths.soChi}px`, 
             maxWidth: `${columnWidths.soChi}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-2 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Số Cont/Chì</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Số Cont/Chì
+          </div>
           {renderResizeHandle("soChi")}
         </th>
 
-        {/* 11. Hãng Tàu */}
+        {/* 11. Hãng tàu */}
         <th 
           style={{ 
             width: `${columnWidths.hangTau}px`, 
             minWidth: `${columnWidths.hangTau}px`, 
             maxWidth: `${columnWidths.hangTau}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Hãng Tàu</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Hãng tàu
+          </div>
           {renderResizeHandle("hangTau")}
         </th>
 
-        {/* 12. Đại Lý */}
+        {/* 12. Đại lý */}
         <th 
           style={{ 
             width: `${columnWidths.daiLy}px`, 
             minWidth: `${columnWidths.daiLy}px`, 
             maxWidth: `${columnWidths.daiLy}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Đại Lý</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Đại lý
+          </div>
           {renderResizeHandle("daiLy")}
         </th>
 
-        {/* 13. Cảng Nâng */}
+        {/* 13. Cảng nâng */}
         <th 
           style={{ 
             width: `${columnWidths.cangNang}px`, 
             minWidth: `${columnWidths.cangNang}px`, 
             maxWidth: `${columnWidths.cangNang}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Cảng Nâng</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Cảng nâng
+          </div>
           {renderResizeHandle("cangNang")}
         </th>
 
-        {/* 14. Địa Chỉ Giao Nhận Hàng (đổi tên theo mục 3) */}
+        {/* 14. Địa chỉ giao nhận hàng */}
         <th 
           style={{ 
             width: `${columnWidths.diemDongTraHang}px`, 
             minWidth: `${columnWidths.diemDongTraHang}px`, 
             maxWidth: `${columnWidths.diemDongTraHang}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-2.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Địa Chỉ Giao Nhận Hàng</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Địa chỉ giao nhận hàng
+          </div>
           {renderResizeHandle("diemDongTraHang")}
         </th>
 
-        {/* 15. Cảng Hạ */}
+        {/* 15. Cảng hạ */}
         <th 
           style={{ 
             width: `${columnWidths.cangHa}px`, 
             minWidth: `${columnWidths.cangHa}px`, 
             maxWidth: `${columnWidths.cangHa}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Cảng Hạ</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Cảng hạ
+          </div>
           {renderResizeHandle("cangHa")}
         </th>
 
-        {/* 16. Sub */}
+        {/* 16. Nhà xe */}
         <th 
           style={{ 
             width: `${columnWidths.tenNhaXeNgoai}px`, 
             minWidth: `${columnWidths.tenNhaXeNgoai}px`, 
             maxWidth: `${columnWidths.tenNhaXeNgoai}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Sub</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Nhà xe
+          </div>
           {renderResizeHandle("tenNhaXeNgoai")}
         </th>
 
-        {/* 17. BKS/Loại Xe */}
+        {/* 17. BKS/Loại xe */}
         <th 
           style={{ 
             width: `${columnWidths.bienSoXeNgoai}px`, 
             minWidth: `${columnWidths.bienSoXeNgoai}px`, 
             maxWidth: `${columnWidths.bienSoXeNgoai}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">BKS/Loại Xe</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            BKS/Loại xe
+          </div>
           {renderResizeHandle("bienSoXeNgoai")}
         </th>
 
-        {/* 18. Tên Lái Xe */}
+        {/* 18. Tên lái xe */}
         <th 
           style={{ 
             width: `${columnWidths.laiXeName}px`, 
             minWidth: `${columnWidths.laiXeName}px`, 
             maxWidth: `${columnWidths.laiXeName}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Tên Lái Xe</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Tên lái xe
+          </div>
           {renderResizeHandle("laiXeName")}
         </th>
 
@@ -716,52 +772,61 @@ export default function LoHangTable({
             minWidth: `${columnWidths.saleName}px`, 
             maxWidth: `${columnWidths.saleName}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Sale</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Sale
+          </div>
           {renderResizeHandle("saleName")}
         </th>
 
-        {/* 20. Ghi Chú */}
+        {/* 20. Ghi chú */}
         <th 
           style={{ 
             width: `${columnWidths.ghiChu}px`, 
             minWidth: `${columnWidths.ghiChu}px`, 
             maxWidth: `${columnWidths.ghiChu}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Ghi Chú</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Ghi chú
+          </div>
           {renderResizeHandle("ghiChu")}
         </th>
 
-        {/* 21. SĐT Lái Xe */}
+        {/* 21. SĐT lái xe */}
         <th 
           style={{ 
             width: `${columnWidths.sdtLaiXeNhanh}px`, 
             minWidth: `${columnWidths.sdtLaiXeNhanh}px`, 
             maxWidth: `${columnWidths.sdtLaiXeNhanh}px` 
           }} 
-          className="relative z-10 bg-slate-100 px-1.5 py-2 border-r border-gray-200 group/th select-none overflow-hidden"
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">SĐT Lái Xe</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            SĐT lái xe
+          </div>
           {renderResizeHandle("sdtLaiXeNhanh")}
         </th>
 
-        {/* 22. Thao Tác */}
+        {/* 22. Thao tác */}
         <th 
           style={{ 
             width: `${columnWidths.actions}px`, 
             minWidth: `${columnWidths.actions}px`, 
             maxWidth: `${columnWidths.actions}px` 
           }}
-          className="sticky right-0 bg-slate-100 z-30 px-1.5 py-2 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] select-none overflow-hidden"
+          className="sticky right-0 bg-slate-100 z-30 px-1 py-1.5 text-center border-l border-gray-200 select-none align-middle"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap">Thao Tác</div>
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[34px] px-0.5">
+            Thao tác
+          </div>
         </th>
       </tr>
     </thead>
   );
+
   const renderRow = (row: LoHangType, index: number) => {
     const isSelected = row.id === selectedRowId;
 
@@ -842,7 +907,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.tenKhachHang}px` 
           }}
           className={clsx(
-            "sticky z-20 px-2 py-1 font-semibold text-slate-800 border-r-2 border-slate-300 shadow-[4px_0_8px_rgba(0,0,0,0.12)] whitespace-nowrap overflow-hidden text-ellipsis",
+            "sticky z-20 px-2 py-1 font-semibold text-slate-800 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
             solidStickyBg
           )} 
           title={row.tenKhachHang || ""}
@@ -983,10 +1048,12 @@ export default function LoHangTable({
             minWidth: `${columnWidths.diemDongTraHang}px`, 
             maxWidth: `${columnWidths.diemDongTraHang}px` 
           }}
-          className="relative z-0 px-2 py-1 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700" 
+          className="relative z-0 px-2 py-1 border-r border-gray-200 text-slate-700 overflow-hidden leading-snug" 
           title={row.diemDongTraHang || ""}
         >
-          {row.diemDongTraHang || "-"}
+          <div className="line-clamp-3 break-words text-xs">
+            {row.diemDongTraHang || "-"}
+          </div>
         </td>
 
         {/* 15. Cảng hạ */}
@@ -1093,7 +1160,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.actions}px` 
           }}
           className={clsx(
-            "sticky right-0 z-20 px-1 py-1 text-center border-l-2 border-slate-300 shadow-[-4px_0_8px_rgba(0,0,0,0.12)] overflow-hidden",
+            "sticky right-0 z-20 px-1 py-1 text-center border-l border-gray-200 overflow-hidden",
             solidStickyBg
           )}
         >
