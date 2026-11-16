@@ -27,7 +27,16 @@ export async function GET(req: NextRequest) {
           { hoTen: { contains: search } }
         ]
       } : undefined,
-      select: { id: true, email: true, hoTen: true, vaiTro: true, vaiTroId: true, vaiTroRef: { select: { tenVaiTro: true } }, trangThai: true, createdAt: true },
+      select: {
+        id: true,
+        email: true,
+        hoTen: true,
+        vaiTro: true,
+        vaiTroId: true,
+        vaiTroRef: { select: { tenVaiTro: true, laHeThong: true } },
+        trangThai: true,
+        createdAt: true,
+      },
       orderBy: { createdAt: "desc" }
     });
 
@@ -47,6 +56,23 @@ export async function POST(req: NextRequest) {
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
     if (existing) return NextResponse.json({ error: "Email đã tồn tại" }, { status: 400 });
 
+    if (body.matKhau && String(body.matKhau).length < 6) {
+      return NextResponse.json({ error: "Mật khẩu phải có ít nhất 6 ký tự" }, { status: 400 });
+    }
+
+    let resolvedVaiTroId: number | null = body.vaiTroId ? Number(body.vaiTroId) : null;
+    let resolvedVaiTro = body.vaiTro || "nhan_vien";
+    if (resolvedVaiTroId && !Number.isNaN(resolvedVaiTroId)) {
+      const role = await prisma.vaiTro.findUnique({ where: { id: resolvedVaiTroId } });
+      if (!role) {
+        return NextResponse.json({ error: "Vai trò không tồn tại" }, { status: 400 });
+      }
+      resolvedVaiTroId = role.id;
+      resolvedVaiTro = role.laHeThong ? "admin" : "nhan_vien";
+    } else {
+      resolvedVaiTroId = null;
+    }
+
     const rawPassword = body.matKhau || generatePassword(10);
     const hash = await bcrypt.hash(rawPassword, 10);
 
@@ -54,12 +80,12 @@ export async function POST(req: NextRequest) {
       data: {
         email: body.email,
         hoTen: body.hoTen,
-        vaiTro: body.vaiTro || "nhan_vien",
-        vaiTroId: body.vaiTroId || null,
+        vaiTro: resolvedVaiTro,
+        vaiTroId: resolvedVaiTroId,
         trangThai: body.trangThai || "hoat_dong",
         matKhauHash: hash
       },
-      select: { id: true, email: true, hoTen: true, vaiTro: true, trangThai: true }
+      select: { id: true, email: true, hoTen: true, vaiTro: true, vaiTroId: true, trangThai: true }
     });
 
     return NextResponse.json({ data: newUser, tempPassword: rawPassword, message: "Tạo tài khoản thành công" });

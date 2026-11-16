@@ -1,12 +1,21 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   try {
     const vaiTros = await prisma.vaiTro.findMany({
-      orderBy: { createdAt: 'asc' }
+      orderBy: { createdAt: 'asc' },
+      include: {
+        _count: {
+          select: { users: true }
+        }
+      }
     });
-    return NextResponse.json(vaiTros);
+    const result = vaiTros.map(({ _count, ...v }) => ({
+      ...v,
+      soNguoiDung: _count.users
+    }));
+    return NextResponse.json(result);
   } catch (error) {
     return NextResponse.json({ error: "Lỗi lấy danh sách vai trò" }, { status: 500 });
   }
@@ -32,7 +41,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json(newVaiTro);
+    return NextResponse.json({ ...newVaiTro, soNguoiDung: 0 });
   } catch (error: any) {
     if (error.code === 'P2002') {
       return NextResponse.json({ error: "Tên vai trò đã tồn tại" }, { status: 400 });
