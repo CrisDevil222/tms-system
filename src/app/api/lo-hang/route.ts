@@ -68,17 +68,14 @@ export async function GET(req: NextRequest) {
     }
 
     // Hidden ordering rule:
-    // 0: Nhap (not Le) -> 1: Xuat (not Le) -> 2: Nhap L (Nhap + Le) -> 3: Xuat L (Xuat + Le) -> 4: Everything else
+    // 0: Nhập -> 1: Xuất -> 2: Khác
     // Within each tier: cluster identical/similar tenKhachHang together, with the newest added on top.
-    const getOrderTier = (loaiHang: string | null, loaiHangHoa: string | null): number => {
+    const getOrderTier = (loaiHang: string | null): number => {
       const lh = (loaiHang || "").trim().toLowerCase();
-      const lhh = (loaiHangHoa || "").trim().toLowerCase();
 
-      if (lh === "nhap l" || (lh === "nhap" && lhh === "le")) return 2;
-      if (lh === "xuat l" || (lh === "xuat" && lhh === "le")) return 3;
-      if (lh === "nhap") return 0;
-      if (lh === "xuat") return 1;
-      return 4;
+      if (lh === "nhap" || lh === "nhap l") return 0;
+      if (lh === "xuat" || lh === "xuat l") return 1;
+      return 2;
     };
 
     const allMeta = await prisma.loHang.findMany({
@@ -86,7 +83,6 @@ export async function GET(req: NextRequest) {
       select: {
         id: true,
         loaiHang: true,
-        loaiHangHoa: true,
         tenKhachHang: true,
         createdAt: true,
       },
@@ -94,9 +90,9 @@ export async function GET(req: NextRequest) {
 
     const totalCount = allMeta.length;
 
-    const tiers: typeof allMeta[] = [[], [], [], [], []];
+    const tiers: typeof allMeta[] = [[], [], []];
     for (const row of allMeta) {
-      tiers[getOrderTier(row.loaiHang, row.loaiHangHoa)].push(row);
+      tiers[getOrderTier(row.loaiHang)].push(row);
     }
 
     const compareNewestFirst = (a: { createdAt: Date; id: number }, b: { createdAt: Date; id: number }) => {
