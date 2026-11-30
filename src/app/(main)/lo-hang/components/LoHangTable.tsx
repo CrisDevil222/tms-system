@@ -101,6 +101,14 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
 
 const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v9";
 
+function formatBienSoXe(raw?: string | null): string {
+  if (!raw) return "";
+  const cleaned = raw.trim().toUpperCase().replace(/[\s.\-]+/g, "");
+  const match = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{4,5})$/);
+  if (match) return `${match[1]}-${match[2]}`;
+  return raw.trim().toUpperCase();
+}
+
 function InlinePhoneCell({
   rowId,
   initialPhone,
@@ -1123,9 +1131,9 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.bienSoXeNgoai}px`
           }}
           className="relative z-0 px-1.5 py-1 border-r border-gray-200 whitespace-nowrap font-medium text-slate-800 overflow-hidden text-ellipsis"
-          title={row.xe?.bienSoXe || row.bienSoXeNgoai || ""}
+          title={formatBienSoXe(row.xe?.bienSoXe || row.bienSoXeNgoai)}
         >
-          {row.xe?.bienSoXe || row.bienSoXeNgoai || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
+          {formatBienSoXe(row.xe?.bienSoXe || row.bienSoXeNgoai) || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
         </td>
 
         {/* 17. Lái xe */}
