@@ -16,6 +16,7 @@ export default function LoHangPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
   
   // Filters
   const [search, setSearch] = useState("");
@@ -128,6 +129,21 @@ export default function LoHangPage() {
       const json = await res.json();
       setData(json.data || []);
       setTotalCount(json.totalCount || 0);
+      if (json.isDateLimited && json.dateLimitWindow) {
+        setDateLimitWindow(json.dateLimitWindow);
+        setNgayKeoVeTu((prev) =>
+          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+            ? json.dateLimitWindow.min
+            : prev
+        );
+        setNgayKeoVeDen((prev) =>
+          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+            ? json.dateLimitWindow.max
+            : prev
+        );
+      } else {
+        setDateLimitWindow(null);
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -342,6 +358,8 @@ export default function LoHangPage() {
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Từ ngày</label>
                   <input 
                     type="date" 
+                    min={dateLimitWindow?.min}
+                    max={dateLimitWindow?.max}
                     value={ngayKeoVeTu}
                     onChange={(e) => setNgayKeoVeTu(e.target.value)}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -351,6 +369,8 @@ export default function LoHangPage() {
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Đến ngày</label>
                   <input 
                     type="date" 
+                    min={dateLimitWindow?.min}
+                    max={dateLimitWindow?.max}
                     value={ngayKeoVeDen}
                     onChange={(e) => setNgayKeoVeDen(e.target.value)}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"

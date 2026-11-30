@@ -1,4 +1,4 @@
-﻿import { auth } from "@/auth";
+import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 
 export async function checkPermission(
@@ -44,6 +44,32 @@ export async function checkPermission(
     return phanQuyen[hanhDong] === true || phanQuyen.toanQuyen === true;
   } catch (error) {
     console.error("Lỗi khi kiểm tra quyền:", error);
+    return false;
+  }
+}
+
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  try {
+    const session = await auth();
+    if (!session || !session.user || !session.user.id) return false;
+
+    const userId = parseInt(session.user.id as string);
+    if (isNaN(userId)) return false;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { vaiTroRef: true },
+    });
+
+    if (!user) return false;
+
+    if (user.vaiTro?.toLowerCase() === "admin") return true;
+    if (user.vaiTroRef?.laHeThong) return true;
+    if (user.vaiTroRef?.tenVaiTro?.toLowerCase() === "admin") return true;
+
+    return false;
+  } catch (error) {
+    console.error("Lỗi khi kiểm tra quyền admin:", error);
     return false;
   }
 }

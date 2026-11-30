@@ -2,13 +2,13 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { format } from "date-fns";
-import { 
-  MoreHorizontal, 
-  Edit, 
-  Trash2, 
-  Printer, 
-  Eye, 
-  ChevronDown, 
+import {
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  Printer,
+  Eye,
+  ChevronDown,
   ChevronRight,
 } from "lucide-react";
 import clsx from "clsx";
@@ -72,7 +72,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   stt: 34,             // STT
   gioHenLay: 41,       // Giờ KH
   loaiCont: 51,        // Loại xe
-  loaiHangHoa: 58,     // Phân loại (Nhập/Xuất/Khác)
+  loaiHangHoa: 72,     // Phân loại (Nhập/Xuất/Khác) hoặc Trạng thái (Chưa/Đã gán xe)
   daiLy: 56,           // Đại lý
   tenNhaXeNgoai: 63,   // Nhà xe
 
@@ -97,7 +97,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   ghiChu: 127,         // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v8";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v9";
 
 function InlinePhoneCell({
   rowId,
@@ -165,8 +165,8 @@ function InlinePhoneCell({
           savedSuccess
             ? "border-green-500 bg-green-50 text-green-800 font-medium"
             : saving
-            ? "border-blue-400 bg-blue-50 text-slate-500"
-            : "border-gray-200 hover:border-gray-300 focus:border-blue-500 bg-white/70 focus:bg-white text-slate-800"
+              ? "border-blue-400 bg-blue-50 text-slate-500"
+              : "border-gray-200 hover:border-gray-300 focus:border-blue-500 bg-white/70 focus:bg-white text-slate-800"
         )}
       />
       {saving && (
@@ -183,6 +183,7 @@ interface LoHangTableProps {
   data?: LoHangType[];
   groupedData?: Record<string, LoHangType[]>;
   loading: boolean;
+  mode?: "lo-hang" | "dieu-xe";
   onEdit?: (row: any) => void;
   onView?: (id: number) => void;
   onRefresh?: () => void;
@@ -193,19 +194,20 @@ interface LoHangTableProps {
   onDelete?: (id: number) => void;
   onPrint?: (id: number) => void;
 }
-export default function LoHangTable({ 
-  data = [], 
+export default function LoHangTable({
+  data = [],
   groupedData,
   loading, 
+  mode = "lo-hang",
   onEdit, 
   onView, 
   onRefresh, 
   onRowClick, 
   onRowDoubleClick,
-  selectedRowId, 
-  isCompact, 
-  onDelete, 
-  onPrint 
+  selectedRowId,
+  isCompact,
+  onDelete,
+  onPrint
 }: LoHangTableProps) {
   const [activeDropdown, setActiveDropdown] = useState<{
     row: LoHangType;
@@ -215,7 +217,7 @@ export default function LoHangTable({
   } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [resizingCol, setResizingCol] = useState<string | null>(null);
-  
+
   // Column Widths with LocalStorage persistence
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(DEFAULT_COLUMN_WIDTHS);
 
@@ -226,13 +228,13 @@ export default function LoHangTable({
         const parsed = JSON.parse(saved);
         setColumnWidths(prev => ({ ...prev, ...parsed }));
       }
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   const handleSaveWidths = (newWidths: Record<string, number>) => {
     try {
       localStorage.setItem(STORAGE_KEY_COL_WIDTHS, JSON.stringify(newWidths));
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Dragging state to prevent accidental row clicks after drag-scroll
@@ -422,7 +424,7 @@ export default function LoHangTable({
       const tplRes = await fetch("/api/mau-don-phieu");
       const tplData = await tplRes.json();
       const firstTemplate = tplData.data?.find((t: any) => t.loaiMau === "lenh_van_chuyen");
-      
+
       if (!firstTemplate) {
         alert("Chưa có mẫu in lệnh vận chuyển nào trong hệ thống.");
         return;
@@ -503,12 +505,12 @@ export default function LoHangTable({
     <thead className="sticky top-0 z-30 bg-slate-100 text-slate-800 uppercase font-bold text-[11px] border-b border-gray-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
       <tr>
         {/* 1. STT */}
-        <th 
-          style={{ 
-            left: `${leftStt}px`, 
-            width: `${columnWidths.stt}px`, 
-            minWidth: `${columnWidths.stt}px`, 
-            maxWidth: `${columnWidths.stt}px` 
+        <th
+          style={{
+            left: `${leftStt}px`,
+            width: `${columnWidths.stt}px`,
+            minWidth: `${columnWidths.stt}px`,
+            maxWidth: `${columnWidths.stt}px`
           }}
           className="sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
@@ -519,12 +521,12 @@ export default function LoHangTable({
         </th>
 
         {/* 2. Ngày KH */}
-        <th 
-          style={{ 
-            left: `${leftNgay}px`, 
-            width: `${columnWidths.ngayKeoVe}px`, 
-            minWidth: `${columnWidths.ngayKeoVe}px`, 
-            maxWidth: `${columnWidths.ngayKeoVe}px` 
+        <th
+          style={{
+            left: `${leftNgay}px`,
+            width: `${columnWidths.ngayKeoVe}px`,
+            minWidth: `${columnWidths.ngayKeoVe}px`,
+            maxWidth: `${columnWidths.ngayKeoVe}px`
           }}
           className="sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
@@ -535,12 +537,12 @@ export default function LoHangTable({
         </th>
 
         {/* 3. Giờ KH */}
-        <th 
-          style={{ 
-            left: `${leftGio}px`, 
-            width: `${columnWidths.gioHenLay}px`, 
-            minWidth: `${columnWidths.gioHenLay}px`, 
-            maxWidth: `${columnWidths.gioHenLay}px` 
+        <th
+          style={{
+            left: `${leftGio}px`,
+            width: `${columnWidths.gioHenLay}px`,
+            minWidth: `${columnWidths.gioHenLay}px`,
+            maxWidth: `${columnWidths.gioHenLay}px`
           }}
           className="sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
@@ -551,12 +553,12 @@ export default function LoHangTable({
         </th>
 
         {/* 4. Tên KH */}
-        <th 
-          style={{ 
-            left: `${leftTen}px`, 
-            width: `${columnWidths.tenKhachHang}px`, 
-            minWidth: `${columnWidths.tenKhachHang}px`, 
-            maxWidth: `${columnWidths.tenKhachHang}px` 
+        <th
+          style={{
+            left: `${leftTen}px`,
+            width: `${columnWidths.tenKhachHang}px`,
+            minWidth: `${columnWidths.tenKhachHang}px`,
+            maxWidth: `${columnWidths.tenKhachHang}px`
           }}
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
         >
@@ -567,13 +569,13 @@ export default function LoHangTable({
         </th>
 
         {/* 5. Loại xe */}
-        <th 
-          style={{ 
+        <th
+          style={{
             left: `${leftLoaiXe}px`,
-            width: `${columnWidths.loaiCont}px`, 
-            minWidth: `${columnWidths.loaiCont}px`, 
-            maxWidth: `${columnWidths.loaiCont}px` 
-          }} 
+            width: `${columnWidths.loaiCont}px`,
+            minWidth: `${columnWidths.loaiCont}px`,
+            maxWidth: `${columnWidths.loaiCont}px`
+          }}
           className="sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -582,30 +584,30 @@ export default function LoHangTable({
           {renderResizeHandle("loaiCont")}
         </th>
 
-        {/* 6. Phân loại */}
-        <th 
-          style={{ 
+        {/* 6. Phân loại / Trạng thái gán xe */}
+        <th
+          style={{
             left: `${leftPhanLoai}px`,
-            width: `${columnWidths.loaiHangHoa}px`, 
-            minWidth: `${columnWidths.loaiHangHoa}px`, 
-            maxWidth: `${columnWidths.loaiHangHoa}px` 
-          }} 
+            width: `${columnWidths.loaiHangHoa}px`,
+            minWidth: `${columnWidths.loaiHangHoa}px`,
+            maxWidth: `${columnWidths.loaiHangHoa}px`
+          }}
           className="sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Phân loại
+            {mode === "dieu-xe" ? "Trạng thái" : "Phân loại"}
           </div>
           {renderResizeHandle("loaiHangHoa")}
         </th>
 
         {/* 7. Số Tờ khai */}
-        <th 
-          style={{ 
+        <th
+          style={{
             left: `${leftSoToKhai}px`,
-            width: `${columnWidths.soToKhai}px`, 
-            minWidth: `${columnWidths.soToKhai}px`, 
-            maxWidth: `${columnWidths.soToKhai}px` 
-          }} 
+            width: `${columnWidths.soToKhai}px`,
+            minWidth: `${columnWidths.soToKhai}px`,
+            maxWidth: `${columnWidths.soToKhai}px`
+          }}
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -615,13 +617,13 @@ export default function LoHangTable({
         </th>
 
         {/* 8. Bill/Booking */}
-        <th 
-          style={{ 
+        <th
+          style={{
             left: `${leftBill}px`,
-            width: `${columnWidths.soBookBill}px`, 
-            minWidth: `${columnWidths.soBookBill}px`, 
-            maxWidth: `${columnWidths.soBookBill}px` 
-          }} 
+            width: `${columnWidths.soBookBill}px`,
+            minWidth: `${columnWidths.soBookBill}px`,
+            maxWidth: `${columnWidths.soBookBill}px`
+          }}
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -631,13 +633,13 @@ export default function LoHangTable({
         </th>
 
         {/* 9. Chi tiết hàng */}
-        <th 
-          style={{ 
+        <th
+          style={{
             left: `${leftChiTiet}px`,
-            width: `${columnWidths.soChi}px`, 
-            minWidth: `${columnWidths.soChi}px`, 
-            maxWidth: `${columnWidths.soChi}px` 
-          }} 
+            width: `${columnWidths.soChi}px`,
+            minWidth: `${columnWidths.soChi}px`,
+            maxWidth: `${columnWidths.soChi}px`
+          }}
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -647,12 +649,12 @@ export default function LoHangTable({
         </th>
 
         {/* 11. Hãng tàu */}
-        <th 
-          style={{ 
-            width: `${columnWidths.hangTau}px`, 
-            minWidth: `${columnWidths.hangTau}px`, 
-            maxWidth: `${columnWidths.hangTau}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.hangTau}px`,
+            minWidth: `${columnWidths.hangTau}px`,
+            maxWidth: `${columnWidths.hangTau}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -662,12 +664,12 @@ export default function LoHangTable({
         </th>
 
         {/* 12. Đại lý */}
-        <th 
-          style={{ 
-            width: `${columnWidths.daiLy}px`, 
-            minWidth: `${columnWidths.daiLy}px`, 
-            maxWidth: `${columnWidths.daiLy}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.daiLy}px`,
+            minWidth: `${columnWidths.daiLy}px`,
+            maxWidth: `${columnWidths.daiLy}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -677,12 +679,12 @@ export default function LoHangTable({
         </th>
 
         {/* 13. Cảng nâng */}
-        <th 
-          style={{ 
-            width: `${columnWidths.cangNang}px`, 
-            minWidth: `${columnWidths.cangNang}px`, 
-            maxWidth: `${columnWidths.cangNang}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.cangNang}px`,
+            minWidth: `${columnWidths.cangNang}px`,
+            maxWidth: `${columnWidths.cangNang}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -692,12 +694,12 @@ export default function LoHangTable({
         </th>
 
         {/* 13. Tuyến đường vận chuyển */}
-        <th 
-          style={{ 
-            width: `${columnWidths.diemDongTraHang}px`, 
-            minWidth: `${columnWidths.diemDongTraHang}px`, 
-            maxWidth: `${columnWidths.diemDongTraHang}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.diemDongTraHang}px`,
+            minWidth: `${columnWidths.diemDongTraHang}px`,
+            maxWidth: `${columnWidths.diemDongTraHang}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -707,12 +709,12 @@ export default function LoHangTable({
         </th>
 
         {/* 15. Cảng hạ */}
-        <th 
-          style={{ 
-            width: `${columnWidths.cangHa}px`, 
-            minWidth: `${columnWidths.cangHa}px`, 
-            maxWidth: `${columnWidths.cangHa}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.cangHa}px`,
+            minWidth: `${columnWidths.cangHa}px`,
+            maxWidth: `${columnWidths.cangHa}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -722,12 +724,12 @@ export default function LoHangTable({
         </th>
 
         {/* 16. Nhà xe */}
-        <th 
-          style={{ 
-            width: `${columnWidths.tenNhaXeNgoai}px`, 
-            minWidth: `${columnWidths.tenNhaXeNgoai}px`, 
-            maxWidth: `${columnWidths.tenNhaXeNgoai}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.tenNhaXeNgoai}px`,
+            minWidth: `${columnWidths.tenNhaXeNgoai}px`,
+            maxWidth: `${columnWidths.tenNhaXeNgoai}px`
+          }}
           className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -737,12 +739,12 @@ export default function LoHangTable({
         </th>
 
         {/* 16. BKS */}
-        <th 
-          style={{ 
-            width: `${columnWidths.bienSoXeNgoai}px`, 
-            minWidth: `${columnWidths.bienSoXeNgoai}px`, 
-            maxWidth: `${columnWidths.bienSoXeNgoai}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.bienSoXeNgoai}px`,
+            minWidth: `${columnWidths.bienSoXeNgoai}px`,
+            maxWidth: `${columnWidths.bienSoXeNgoai}px`
+          }}
           className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -752,12 +754,12 @@ export default function LoHangTable({
         </th>
 
         {/* 17. Tên lái xe */}
-        <th 
-          style={{ 
-            width: `${columnWidths.laiXeName}px`, 
-            minWidth: `${columnWidths.laiXeName}px`, 
-            maxWidth: `${columnWidths.laiXeName}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.laiXeName}px`,
+            minWidth: `${columnWidths.laiXeName}px`,
+            maxWidth: `${columnWidths.laiXeName}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -767,12 +769,12 @@ export default function LoHangTable({
         </th>
 
         {/* 18. SĐT lái xe */}
-        <th 
-          style={{ 
-            width: `${columnWidths.sdtLaiXeNhanh}px`, 
-            minWidth: `${columnWidths.sdtLaiXeNhanh}px`, 
-            maxWidth: `${columnWidths.sdtLaiXeNhanh}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.sdtLaiXeNhanh}px`,
+            minWidth: `${columnWidths.sdtLaiXeNhanh}px`,
+            maxWidth: `${columnWidths.sdtLaiXeNhanh}px`
+          }}
           className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -782,12 +784,12 @@ export default function LoHangTable({
         </th>
 
         {/* 19. Sale */}
-        <th 
-          style={{ 
-            width: `${columnWidths.saleName}px`, 
-            minWidth: `${columnWidths.saleName}px`, 
-            maxWidth: `${columnWidths.saleName}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.saleName}px`,
+            minWidth: `${columnWidths.saleName}px`,
+            maxWidth: `${columnWidths.saleName}px`
+          }}
           className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -797,12 +799,12 @@ export default function LoHangTable({
         </th>
 
         {/* 20. Ghi chú */}
-        <th 
-          style={{ 
-            width: `${columnWidths.ghiChu}px`, 
-            minWidth: `${columnWidths.ghiChu}px`, 
-            maxWidth: `${columnWidths.ghiChu}px` 
-          }} 
+        <th
+          style={{
+            width: `${columnWidths.ghiChu}px`,
+            minWidth: `${columnWidths.ghiChu}px`,
+            maxWidth: `${columnWidths.ghiChu}px`
+          }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
@@ -818,21 +820,21 @@ export default function LoHangTable({
     const isSelected = row.id === selectedRowId;
     const cellPy = isCompact ? "py-[2px]" : "py-1";
 
-    const solidStickyBg = isSelected 
-      ? "bg-blue-100" 
+    const solidStickyBg = isSelected
+      ? "bg-blue-100"
       : (index % 2 === 0 ? "bg-white group-hover:bg-slate-100" : "bg-slate-50 group-hover:bg-slate-100");
 
-    const rowBg = isSelected 
-      ? "bg-blue-100" 
+    const rowBg = isSelected
+      ? "bg-blue-100"
       : (index % 2 === 0 ? "bg-white hover:bg-slate-100" : "bg-slate-50 hover:bg-slate-100");
 
     return (
-      <tr 
-        key={row.id} data-malo={row.maLo} 
+      <tr
+        key={row.id} data-malo={row.maLo}
         className={clsx(
-          "cursor-pointer group", 
+          "cursor-pointer group",
           rowBg
-        )} 
+        )}
         onClick={() => {
           if (isDraggingRef.current) return;
           if (onRowClick) onRowClick(row);
@@ -843,12 +845,12 @@ export default function LoHangTable({
         }}
       >
         {/* 1. STT */}
-        <td 
-          style={{ 
-            left: `${leftStt}px`, 
-            width: `${columnWidths.stt}px`, 
-            minWidth: `${columnWidths.stt}px`, 
-            maxWidth: `${columnWidths.stt}px` 
+        <td
+          style={{
+            left: `${leftStt}px`,
+            width: `${columnWidths.stt}px`,
+            minWidth: `${columnWidths.stt}px`,
+            maxWidth: `${columnWidths.stt}px`
           }}
           className={clsx(
             "sticky z-20 px-1 text-center font-semibold text-slate-600 border-r border-gray-200 select-none overflow-hidden whitespace-nowrap",
@@ -860,12 +862,12 @@ export default function LoHangTable({
         </td>
 
         {/* 2. Ngày kế hoạch */}
-        <td 
-          style={{ 
-            left: `${leftNgay}px`, 
-            width: `${columnWidths.ngayKeoVe}px`, 
-            minWidth: `${columnWidths.ngayKeoVe}px`, 
-            maxWidth: `${columnWidths.ngayKeoVe}px` 
+        <td
+          style={{
+            left: `${leftNgay}px`,
+            width: `${columnWidths.ngayKeoVe}px`,
+            minWidth: `${columnWidths.ngayKeoVe}px`,
+            maxWidth: `${columnWidths.ngayKeoVe}px`
           }}
           className={clsx(
             "sticky z-20 px-1 text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center overflow-hidden",
@@ -877,12 +879,12 @@ export default function LoHangTable({
         </td>
 
         {/* 3. Giờ kế hoạch */}
-        <td 
-          style={{ 
-            left: `${leftGio}px`, 
-            width: `${columnWidths.gioHenLay}px`, 
-            minWidth: `${columnWidths.gioHenLay}px`, 
-            maxWidth: `${columnWidths.gioHenLay}px` 
+        <td
+          style={{
+            left: `${leftGio}px`,
+            width: `${columnWidths.gioHenLay}px`,
+            minWidth: `${columnWidths.gioHenLay}px`,
+            maxWidth: `${columnWidths.gioHenLay}px`
           }}
           className={clsx(
             "sticky z-20 px-1 font-medium text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center overflow-hidden",
@@ -894,30 +896,30 @@ export default function LoHangTable({
         </td>
 
         {/* 4. Tên KH */}
-        <td 
-          style={{ 
-            left: `${leftTen}px`, 
-            width: `${columnWidths.tenKhachHang}px`, 
-            minWidth: `${columnWidths.tenKhachHang}px`, 
-            maxWidth: `${columnWidths.tenKhachHang}px` 
+        <td
+          style={{
+            left: `${leftTen}px`,
+            width: `${columnWidths.tenKhachHang}px`,
+            minWidth: `${columnWidths.tenKhachHang}px`,
+            maxWidth: `${columnWidths.tenKhachHang}px`
           }}
           className={clsx(
             "sticky z-20 px-1.5 font-semibold text-slate-800 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
             solidStickyBg,
             cellPy
-          )} 
+          )}
           title={row.tenKhachHang || ""}
         >
           {row.tenKhachHang || "-"}
         </td>
 
         {/* 5. Loại xe */}
-        <td 
-          style={{ 
+        <td
+          style={{
             left: `${leftLoaiXe}px`,
-            width: `${columnWidths.loaiCont}px`, 
-            minWidth: `${columnWidths.loaiCont}px`, 
-            maxWidth: `${columnWidths.loaiCont}px` 
+            width: `${columnWidths.loaiCont}px`,
+            minWidth: `${columnWidths.loaiCont}px`,
+            maxWidth: `${columnWidths.loaiCont}px`
           }}
           className={clsx(
             "sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center font-medium text-slate-700 overflow-hidden text-ellipsis",
@@ -928,13 +930,13 @@ export default function LoHangTable({
           {row.loaiCont || "-"}
         </td>
 
-        {/* 6. Phân loại (Nhập / Xuất / Khác) */}
-        <td 
-          style={{ 
+        {/* 6. Phân loại (Nhập / Xuất / Khác) hoặc Trạng thái gán xe (Chưa / Đã gán xe) */}
+        <td
+          style={{
             left: `${leftPhanLoai}px`,
-            width: `${columnWidths.loaiHangHoa}px`, 
-            minWidth: `${columnWidths.loaiHangHoa}px`, 
-            maxWidth: `${columnWidths.loaiHangHoa}px` 
+            width: `${columnWidths.loaiHangHoa}px`,
+            minWidth: `${columnWidths.loaiHangHoa}px`,
+            maxWidth: `${columnWidths.loaiHangHoa}px`
           }}
           className={clsx(
             "sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center overflow-hidden",
@@ -942,7 +944,17 @@ export default function LoHangTable({
             cellPy
           )}
         >
-          {(() => {
+          {mode === "dieu-xe" ? (
+            row.trangThai === "chua_gan_xe" ? (
+              <span className="inline-flex items-center px-1 py-0.5 rounded font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                Chưa gán xe
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-1 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Đã gán xe
+              </span>
+            )
+          ) : (() => {
             const lh = (row.loaiHang || "").trim().toLowerCase();
 
             if (lh === "nhap" || lh === "nhap l") {
@@ -968,12 +980,12 @@ export default function LoHangTable({
         </td>
 
         {/* 7. Tờ khai */}
-        <td 
-          style={{ 
+        <td
+          style={{
             left: `${leftSoToKhai}px`,
-            width: `${columnWidths.soToKhai}px`, 
-            minWidth: `${columnWidths.soToKhai}px`, 
-            maxWidth: `${columnWidths.soToKhai}px` 
+            width: `${columnWidths.soToKhai}px`,
+            minWidth: `${columnWidths.soToKhai}px`,
+            maxWidth: `${columnWidths.soToKhai}px`
           }}
           className={clsx(
             "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis",
@@ -986,12 +998,12 @@ export default function LoHangTable({
         </td>
 
         {/* 8. Bill/Booking */}
-        <td 
-          style={{ 
+        <td
+          style={{
             left: `${leftBill}px`,
-            width: `${columnWidths.soBookBill}px`, 
-            minWidth: `${columnWidths.soBookBill}px`, 
-            maxWidth: `${columnWidths.soBookBill}px` 
+            width: `${columnWidths.soBookBill}px`,
+            minWidth: `${columnWidths.soBookBill}px`,
+            maxWidth: `${columnWidths.soBookBill}px`
           }}
           className={clsx(
             "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis",
@@ -1004,12 +1016,12 @@ export default function LoHangTable({
         </td>
 
         {/* 9. Chi tiết hàng */}
-        <td 
-          style={{ 
+        <td
+          style={{
             left: `${leftChiTiet}px`,
-            width: `${columnWidths.soChi}px`, 
-            minWidth: `${columnWidths.soChi}px`, 
-            maxWidth: `${columnWidths.soChi}px` 
+            width: `${columnWidths.soChi}px`,
+            minWidth: `${columnWidths.soChi}px`,
+            maxWidth: `${columnWidths.soChi}px`
           }}
           className={clsx(
             "sticky z-20 px-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis",
@@ -1022,11 +1034,11 @@ export default function LoHangTable({
         </td>
 
         {/* 11. Hãng tàu */}
-        <td 
-          style={{ 
-            width: `${columnWidths.hangTau}px`, 
-            minWidth: `${columnWidths.hangTau}px`, 
-            maxWidth: `${columnWidths.hangTau}px` 
+        <td
+          style={{
+            width: `${columnWidths.hangTau}px`,
+            minWidth: `${columnWidths.hangTau}px`,
+            maxWidth: `${columnWidths.hangTau}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
           title={row.hangTau?.tenHangTau || ""}
@@ -1035,11 +1047,11 @@ export default function LoHangTable({
         </td>
 
         {/* 12. Đại lý */}
-        <td 
-          style={{ 
-            width: `${columnWidths.daiLy}px`, 
-            minWidth: `${columnWidths.daiLy}px`, 
-            maxWidth: `${columnWidths.daiLy}px` 
+        <td
+          style={{
+            width: `${columnWidths.daiLy}px`,
+            minWidth: `${columnWidths.daiLy}px`,
+            maxWidth: `${columnWidths.daiLy}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
           title={row.daiLy || ""}
@@ -1048,11 +1060,11 @@ export default function LoHangTable({
         </td>
 
         {/* 13. Cảng nâng */}
-        <td 
-          style={{ 
-            width: `${columnWidths.cangNang}px`, 
-            minWidth: `${columnWidths.cangNang}px`, 
-            maxWidth: `${columnWidths.cangNang}px` 
+        <td
+          style={{
+            width: `${columnWidths.cangNang}px`,
+            minWidth: `${columnWidths.cangNang}px`,
+            maxWidth: `${columnWidths.cangNang}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
           title={row.cangNang?.tenCang || row.cangNangText || ""}
@@ -1061,13 +1073,13 @@ export default function LoHangTable({
         </td>
 
         {/* 14. Địa Chỉ Giao Nhận Hàng */}
-        <td 
-          style={{ 
-            width: `${columnWidths.diemDongTraHang}px`, 
-            minWidth: `${columnWidths.diemDongTraHang}px`, 
-            maxWidth: `${columnWidths.diemDongTraHang}px` 
+        <td
+          style={{
+            width: `${columnWidths.diemDongTraHang}px`,
+            minWidth: `${columnWidths.diemDongTraHang}px`,
+            maxWidth: `${columnWidths.diemDongTraHang}px`
           }}
-          className={clsx("relative z-0 px-1.5 border-r border-gray-200 text-slate-700 overflow-hidden leading-tight", cellPy)} 
+          className={clsx("relative z-0 px-1.5 border-r border-gray-200 text-slate-700 overflow-hidden leading-tight", cellPy)}
           title={row.diemDongTraHang || ""}
         >
           <div className="line-clamp-2 break-words text-[11px] leading-tight">
@@ -1076,11 +1088,11 @@ export default function LoHangTable({
         </td>
 
         {/* 15. Cảng hạ */}
-        <td 
-          style={{ 
-            width: `${columnWidths.cangHa}px`, 
-            minWidth: `${columnWidths.cangHa}px`, 
-            maxWidth: `${columnWidths.cangHa}px` 
+        <td
+          style={{
+            width: `${columnWidths.cangHa}px`,
+            minWidth: `${columnWidths.cangHa}px`,
+            maxWidth: `${columnWidths.cangHa}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
           title={row.cangHa?.tenCang || row.cangHaText || ""}
@@ -1089,11 +1101,11 @@ export default function LoHangTable({
         </td>
 
         {/* 16. Sub */}
-        <td 
-          style={{ 
-            width: `${columnWidths.tenNhaXeNgoai}px`, 
-            minWidth: `${columnWidths.tenNhaXeNgoai}px`, 
-            maxWidth: `${columnWidths.tenNhaXeNgoai}px` 
+        <td
+          style={{
+            width: `${columnWidths.tenNhaXeNgoai}px`,
+            minWidth: `${columnWidths.tenNhaXeNgoai}px`,
+            maxWidth: `${columnWidths.tenNhaXeNgoai}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
           title={row.tenNhaXeNgoai || ""}
@@ -1102,11 +1114,11 @@ export default function LoHangTable({
         </td>
 
         {/* 17. Biển số xe */}
-        <td 
-          style={{ 
-            width: `${columnWidths.bienSoXeNgoai}px`, 
-            minWidth: `${columnWidths.bienSoXeNgoai}px`, 
-            maxWidth: `${columnWidths.bienSoXeNgoai}px` 
+        <td
+          style={{
+            width: `${columnWidths.bienSoXeNgoai}px`,
+            minWidth: `${columnWidths.bienSoXeNgoai}px`,
+            maxWidth: `${columnWidths.bienSoXeNgoai}px`
           }}
           className="relative z-0 px-1.5 py-1 border-r border-gray-200 whitespace-nowrap font-medium text-slate-800 overflow-hidden text-ellipsis"
           title={row.bienSoXeNgoai || ""}
@@ -1115,11 +1127,11 @@ export default function LoHangTable({
         </td>
 
         {/* 17. Lái xe */}
-        <td 
-          style={{ 
-            width: `${columnWidths.laiXeName}px`, 
-            minWidth: `${columnWidths.laiXeName}px`, 
-            maxWidth: `${columnWidths.laiXeName}px` 
+        <td
+          style={{
+            width: `${columnWidths.laiXeName}px`,
+            minWidth: `${columnWidths.laiXeName}px`,
+            maxWidth: `${columnWidths.laiXeName}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
           title={row.laiXeName || ""}
@@ -1128,11 +1140,11 @@ export default function LoHangTable({
         </td>
 
         {/* 18. SĐT Lái Xe */}
-        <td 
-          style={{ 
-            width: `${columnWidths.sdtLaiXeNhanh}px`, 
-            minWidth: `${columnWidths.sdtLaiXeNhanh}px`, 
-            maxWidth: `${columnWidths.sdtLaiXeNhanh}px` 
+        <td
+          style={{
+            width: `${columnWidths.sdtLaiXeNhanh}px`,
+            minWidth: `${columnWidths.sdtLaiXeNhanh}px`,
+            maxWidth: `${columnWidths.sdtLaiXeNhanh}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap overflow-hidden", isCompact ? "py-0" : "py-0.5")}
         >
@@ -1147,11 +1159,11 @@ export default function LoHangTable({
         </td>
 
         {/* 19. Sale */}
-        <td 
-          style={{ 
-            width: `${columnWidths.saleName}px`, 
-            minWidth: `${columnWidths.saleName}px`, 
-            maxWidth: `${columnWidths.saleName}px` 
+        <td
+          style={{
+            width: `${columnWidths.saleName}px`,
+            minWidth: `${columnWidths.saleName}px`,
+            maxWidth: `${columnWidths.saleName}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-600 overflow-hidden text-ellipsis", cellPy)}
           title={row.saleName || ""}
@@ -1160,13 +1172,13 @@ export default function LoHangTable({
         </td>
 
         {/* 20. Ghi chú */}
-        <td 
-          style={{ 
-            width: `${columnWidths.ghiChu}px`, 
-            minWidth: `${columnWidths.ghiChu}px`, 
-            maxWidth: `${columnWidths.ghiChu}px` 
+        <td
+          style={{
+            width: `${columnWidths.ghiChu}px`,
+            minWidth: `${columnWidths.ghiChu}px`,
+            maxWidth: `${columnWidths.ghiChu}px`
           }}
-          className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600", cellPy)} 
+          className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600", cellPy)}
           title={row.ghiChu || ""}
         >
           {row.ghiChu || "-"}
@@ -1199,7 +1211,8 @@ export default function LoHangTable({
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden lo-hang-excel-table-container">
       {/* SCOPED FONT & ĐƯỜNG KẺ BẢNG EXCEL CHO TOÀN BỘ BẢNG DỮ LIỆU */}
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .lo-hang-excel-table-container table,
         .lo-hang-excel-table-container th,
         .lo-hang-excel-table-container td,
@@ -1226,7 +1239,7 @@ export default function LoHangTable({
       `}} />
 
       {/* THANH CUỘN NGANG TRÊN (TOP SCROLLBAR) */}
-      <div 
+      <div
         ref={topScrollRef}
         onScroll={() => handleSyncScroll("__top__")}
         className="w-full overflow-x-auto overflow-y-hidden custom-scrollbar h-2 bg-slate-100 border border-gray-200 rounded cursor-pointer select-none flex-shrink-0 mb-0.5"
@@ -1241,7 +1254,7 @@ export default function LoHangTable({
           onScroll={() => handleSyncScroll("main")}
           className="flex-1 min-h-0 w-full overflow-auto custom-scrollbar cursor-grab [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]"
         >
-          <table 
+          <table
             style={{ minWidth: `${totalTableWidth}px`, width: `${totalTableWidth}px` }}
             className="text-left table-fixed border-separate border-spacing-0"
           >

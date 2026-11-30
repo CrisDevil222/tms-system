@@ -7,34 +7,16 @@ import LoHangTable from "../lo-hang/components/LoHangTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
 import clsx from "clsx";
 
-function formatLocalYMD(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function getDieuXeDateWindow() {
-  const now = new Date();
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  const dayAfterTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
-  return {
-    minDateStr: formatLocalYMD(yesterday),
-    maxDateStr: formatLocalYMD(dayAfterTomorrow),
-  };
-}
-
 export default function DieuXePage() {
-  const { minDateStr, maxDateStr } = useMemo(() => getDieuXeDateWindow(), []);
-
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
 
-  // Filters (Luật Điều xe: chỉ hiển thị trong phạm vi hôm qua -> ngày kia)
+  // Filters (Admin xem toàn bộ; tài khoản khác bị giới hạn 4 ngày: hôm qua -> ngày kia từ API)
   const [search, setSearch] = useState("");
   const [ganXeFilter, setGanXeFilter] = useState("chua_gan_xe");
-  const [ngayKeoVeTu, setNgayKeoVeTu] = useState(minDateStr);
-  const [ngayKeoVeDen, setNgayKeoVeDen] = useState(maxDateStr);
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState("2024-01-01");
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState("2026-12-31");
   const [maKhachHang, setMaKhachHang] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
@@ -59,14 +41,16 @@ export default function DieuXePage() {
   };
 
   const isFilterActive = useMemo(() => {
+    const defaultFrom = dateLimitWindow?.min || "2024-01-01";
+    const defaultTo = dateLimitWindow?.max || "2026-12-31";
     return Boolean(
       (search && search.trim() !== "") ||
         (maKhachHang && maKhachHang !== "") ||
         ganXeFilter !== "chua_gan_xe" ||
-        (ngayKeoVeTu && ngayKeoVeTu !== minDateStr) ||
-        (ngayKeoVeDen && ngayKeoVeDen !== maxDateStr)
+        (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
+        (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, minDateStr, maxDateStr]);
+  }, [search, maKhachHang, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   // Pagination
   const [page, setPage] = useState(1);
@@ -138,22 +122,32 @@ export default function DieuXePage() {
       if (ganXeFilter && ganXeFilter !== "tat_ca") {
         query.append("ganXeFilter", ganXeFilter);
       }
-      // Luôn giới hạn trong khung 4 ngày: hôm qua -> ngày kia
-      const effectiveFrom =
-        ngayKeoVeTu && ngayKeoVeTu >= minDateStr && ngayKeoVeTu <= maxDateStr
-          ? ngayKeoVeTu
-          : minDateStr;
-      const effectiveTo =
-        ngayKeoVeDen && ngayKeoVeDen >= minDateStr && ngayKeoVeDen <= maxDateStr
-          ? ngayKeoVeDen
-          : maxDateStr;
-      query.append("ngayKeoVe", `${effectiveFrom}_${effectiveTo}`);
+      if (ngayKeoVeTu && ngayKeoVeDen) {
+        query.append("ngayKeoVe", `${ngayKeoVeTu}_${ngayKeoVeDen}`);
+      } else if (ngayKeoVeTu) {
+        query.append("ngayKeoVe", ngayKeoVeTu);
+      }
       if (maKhachHang) query.append("maKhachHang", maKhachHang);
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
       const json = await res.json();
       setData(json.data || []);
       setTotalCount(json.totalCount || 0);
+      if (json.isDateLimited && json.dateLimitWindow) {
+        setDateLimitWindow(json.dateLimitWindow);
+        setNgayKeoVeTu((prev) =>
+          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+            ? json.dateLimitWindow.min
+            : prev
+        );
+        setNgayKeoVeDen((prev) =>
+          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+            ? json.dateLimitWindow.max
+            : prev
+        );
+      } else {
+        setDateLimitWindow(null);
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -300,12 +294,11 @@ export default function DieuXePage() {
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Từ ngày</label>
                   <input
                     type="date"
-                    min={minDateStr}
-                    max={maxDateStr}
+                    min={dateLimitWindow?.min}
+                    max={dateLimitWindow?.max}
                     value={ngayKeoVeTu}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      setNgayKeoVeTu(val && val >= minDateStr && val <= maxDateStr ? val : minDateStr);
+                      setNgayKeoVeTu(e.target.value);
                       setPage(1);
                     }}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -315,12 +308,11 @@ export default function DieuXePage() {
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Đến ngày</label>
                   <input
                     type="date"
-                    min={minDateStr}
-                    max={maxDateStr}
+                    min={dateLimitWindow?.min}
+                    max={dateLimitWindow?.max}
                     value={ngayKeoVeDen}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      setNgayKeoVeDen(val && val >= minDateStr && val <= maxDateStr ? val : maxDateStr);
+                      setNgayKeoVeDen(e.target.value);
                       setPage(1);
                     }}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -421,6 +413,7 @@ export default function DieuXePage() {
           <LoHangTable
             data={data}
             loading={loading}
+            mode="dieu-xe"
             onRefresh={loadData}
             onRowClick={handleRowClick}
             onRowDoubleClick={handleOpenGanXe}

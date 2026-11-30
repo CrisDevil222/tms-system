@@ -1,4 +1,4 @@
-import { checkPermission } from "@/lib/checkPermission";
+import { checkPermission, isCurrentUserAdmin } from "@/lib/checkPermission";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -6,6 +6,8 @@ export async function GET(req: NextRequest) {
   try {
     const hasPerm = await checkPermission("lo_hang", "xem");
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền xem chức năng này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+
+    const isAdmin = await isCurrentUserAdmin();
 
     const searchParams = req.nextUrl.searchParams;
     const search = searchParams.get("search") || "";
@@ -53,6 +55,35 @@ export async function GET(req: NextRequest) {
           lt: nextDay
         };
       }
+    }
+
+    // Non-admin limit: chỉ được xem các lô hàng trong hôm qua, hôm nay, ngày mai và ngày kia (theo giờ VN UTC+7)
+    let dateLimitWindow: { min: string; max: string } | null = null;
+    if (!isAdmin) {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const vnYear = vnNow.getUTCFullYear();
+      const vnMonth = vnNow.getUTCMonth();
+      const vnDay = vnNow.getUTCDate();
+
+      const minDate = new Date(Date.UTC(vnYear, vnMonth, vnDay - 1));
+      const maxDateInclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 2));
+      const maxDateExclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 3));
+
+      dateLimitWindow = {
+        min: minDate.toISOString().slice(0, 10),
+        max: maxDateInclusive.toISOString().slice(0, 10),
+      };
+
+      const existingGte: Date | undefined = whereClause.ngayKeoVe?.gte;
+      const existingLt: Date | undefined = whereClause.ngayKeoVe?.lt;
+
+      const clampedGte = existingGte && existingGte > minDate ? existingGte : minDate;
+      const clampedLt = existingLt && existingLt < maxDateExclusive ? existingLt : maxDateExclusive;
+
+      whereClause.ngayKeoVe = {
+        gte: clampedGte,
+        lt: clampedLt,
+      };
     }
     
     if (search) {
@@ -190,7 +221,14 @@ export async function GET(req: NextRequest) {
       loHangs = pageIds.map((id) => byId.get(id)).filter(Boolean);
     }
 
-    return NextResponse.json({ data: loHangs, totalCount, page, limit });
+    return NextResponse.json({
+      data: loHangs,
+      totalCount,
+      page,
+      limit,
+      isDateLimited: !isAdmin,
+      dateLimitWindow,
+    });
   } catch (error) {
     return NextResponse.json({ error: "Lỗi lấy danh sách lô hàng" }, { status: 500 });
   }
