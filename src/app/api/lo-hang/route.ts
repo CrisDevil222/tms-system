@@ -1,4 +1,4 @@
-﻿import { checkPermission } from "@/lib/checkPermission";
+import { checkPermission } from "@/lib/checkPermission";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -67,15 +67,83 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const loHangs = await prisma.loHang.findMany({
+    // Hidden ordering rule:
+    // 0: Nhap (not Le) -> 1: Xuat (not Le) -> 2: Nhap L (Nhap + Le) -> 3: Xuat L (Xuat + Le) -> 4: Everything else
+    // Within each tier: cluster identical/similar tenKhachHang together, with the newest added on top.
+    const getOrderTier = (loaiHang: string | null, loaiHangHoa: string | null): number => {
+      const lh = (loaiHang || "").trim().toLowerCase();
+      const lhh = (loaiHangHoa || "").trim().toLowerCase();
+
+      if (lh === "nhap l" || (lh === "nhap" && lhh === "le")) return 2;
+      if (lh === "xuat l" || (lh === "xuat" && lhh === "le")) return 3;
+      if (lh === "nhap") return 0;
+      if (lh === "xuat") return 1;
+      return 4;
+    };
+
+    const allMeta = await prisma.loHang.findMany({
       where: whereClause,
-      include: { hangTau: true, cangNang: true, cangHa: true },
-      orderBy: [{ ngayKeoVe: "desc" }, { createdAt: "desc" }],
-      skip,
-      take: limit
+      select: {
+        id: true,
+        loaiHang: true,
+        loaiHangHoa: true,
+        tenKhachHang: true,
+        createdAt: true,
+      },
     });
-    
-    const totalCount = await prisma.loHang.count({ where: whereClause });
+
+    const totalCount = allMeta.length;
+
+    const tiers: typeof allMeta[] = [[], [], [], [], []];
+    for (const row of allMeta) {
+      tiers[getOrderTier(row.loaiHang, row.loaiHangHoa)].push(row);
+    }
+
+    const compareNewestFirst = (a: { createdAt: Date; id: number }, b: { createdAt: Date; id: number }) => {
+      const timeDiff = b.createdAt.getTime() - a.createdAt.getTime();
+      return timeDiff !== 0 ? timeDiff : b.id - a.id;
+    };
+
+    const orderedIds: number[] = [];
+    for (const tierRows of tiers) {
+      if (tierRows.length === 0) continue;
+
+      const customerGroups = new Map<string, typeof tierRows>();
+      for (const row of tierRows) {
+        const key = (row.tenKhachHang || "").trim().replace(/\s+/g, " ").toLowerCase() || `__empty_${row.id}`;
+        const group = customerGroups.get(key);
+        if (group) {
+          group.push(row);
+        } else {
+          customerGroups.set(key, [row]);
+        }
+      }
+
+      const sortedGroups = Array.from(customerGroups.values()).map((group) => {
+        group.sort(compareNewestFirst);
+        return group;
+      });
+
+      sortedGroups.sort((a, b) => compareNewestFirst(a[0], b[0]));
+
+      for (const group of sortedGroups) {
+        for (const row of group) {
+          orderedIds.push(row.id);
+        }
+      }
+    }
+
+    const pageIds = orderedIds.slice(Math.max(0, skip), Math.max(0, skip) + limit);
+
+    let loHangs: any[] = [];
+    if (pageIds.length > 0) {
+      const fetched = await prisma.loHang.findMany({
+        where: { id: { in: pageIds } },
+        include: { hangTau: true, cangNang: true, cangHa: true },
+      });
+      const byId = new Map(fetched.map((item) => [item.id, item]));
+      loHangs = pageIds.map((id) => byId.get(id)).filter(Boolean);
+    }
 
     return NextResponse.json({ data: loHangs, totalCount, page, limit });
   } catch (error) {

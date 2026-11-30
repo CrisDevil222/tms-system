@@ -9,7 +9,6 @@ import LoHangDetailsModal from "./components/LoHangDetailsModal";
 import PageHeader from "@/components/ui/PageHeader";
 import clsx from "clsx";
 
-const FCL_CONT_TYPES = ['20DC', '40DC', '40HC', '45HC'];
 
 export default function LoHangPage() { 
   const { can } = usePermissions();
@@ -210,7 +209,7 @@ export default function LoHangPage() {
       alert("Không có dữ liệu để xuất");
       return;
     }
-    const headers = ["STT", "Ngày kế hoạch", "Giờ", "Khách hàng", "Hàng hóa", "Mã lô", "Loại Cont", "Trạng thái"];
+    const headers = ["STT", "Ngày kế hoạch", "Giờ", "Khách hàng", "Hàng hóa", "Mã lô", "Loại xe", "Trạng thái"];
     const rows = data.map((item, index) => [
       index + 1,
       item.ngayKeoVe ? new Date(item.ngayKeoVe).toLocaleDateString("vi-VN") : "",
@@ -234,35 +233,6 @@ export default function LoHangPage() {
   };
 
 
-  // Group data
-  const groupedData = useMemo(() => {
-    const groups: Record<string, any[]> = {
-      "HÀNG CHỈ ĐỊNH": [],
-      "FCL NHẬP": [],
-      "FCL XUẤT": [],
-      "LCL NHẬP SEA/AIR": [],
-      "LCL XUẤT SEA/AIR": [],
-      "KHÁC": []
-    };
-
-    data.forEach(item => {
-      if (item.isHangChiDinh) {
-        groups["HÀNG CHỈ ĐỊNH"].push(item);
-      } else if (item.loaiHang === 'Nhap' && FCL_CONT_TYPES.includes(item.loaiCont)) {
-        groups["FCL NHẬP"].push(item);
-      } else if (item.loaiHang === 'Xuat' && FCL_CONT_TYPES.includes(item.loaiCont)) {
-        groups["FCL XUẤT"].push(item);
-      } else if (item.loaiHang === 'Nhap' && item.loaiHangHoa === 'le') {
-        groups["LCL NHẬP SEA/AIR"].push(item);
-      } else if (item.loaiHang === 'Xuat' && item.loaiHangHoa === 'le') {
-        groups["LCL XUẤT SEA/AIR"].push(item);
-      } else {
-        groups["KHÁC"].push(item);
-      }
-    });
-
-    return groups;
-  }, [data]);
 
   const stats = useMemo(() => {
     let nhap = 0, xuat = 0, cont20 = 0, cont40 = 0, cont45 = 0;
@@ -490,7 +460,6 @@ export default function LoHangPage() {
         ) : (
           <LoHangTable 
             data={data}
-            groupedData={groupedData}
             loading={loading} 
             onEdit={handleEdit}
             onView={handleView}
