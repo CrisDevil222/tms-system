@@ -66,39 +66,39 @@ const TRANG_THAI_LABELS: Record<string, string> = {
   "huy": "Hủy",
 };
 
-// ĐỘ RỘNG MẶC ĐỊNH CO DÃN GỌN THEO MẪU (NHÌN ĐƯỢC TỚI CỘT TÊN LÁI XE, TUYẾN ĐƯỜNG VẬN CHUYỂN RỘNG RÃI)
+// ĐỘ RỘNG MẶC ĐỊNH CO DÃN (+21% SO VỚI V6 ĐỂ LẤP ĐẦY MÀN HÌNH)
 const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   // Cột hẹp
-  stt: 28,             // STT
-  gioHenLay: 34,       // Giờ KH
-  loaiCont: 42,        // Loại xe
-  loaiHangHoa: 48,     // Phân loại (Nhập/Xuất/Khác)
-  daiLy: 46,           // Đại lý
-  tenNhaXeNgoai: 52,   // Nhà xe
-  actions: 46,         // Thao tác
+  stt: 34,             // STT
+  gioHenLay: 41,       // Giờ KH
+  loaiCont: 51,        // Loại xe
+  loaiHangHoa: 58,     // Phân loại (Nhập/Xuất/Khác)
+  daiLy: 56,           // Đại lý
+  tenNhaXeNgoai: 63,   // Nhà xe
+  actions: 56,         // Thao tác
 
   // Cột vừa
-  ngayKeoVe: 58,       // Ngày KH
-  soToKhai: 54,        // Số Tờ khai
-  hangTau: 52,         // Hãng tàu
-  cangNang: 58,        // Cảng nâng
-  cangHa: 56,          // Cảng hạ
-  bienSoXeNgoai: 58,   // BKS
-  laiXeName: 66,       // Tên lái xe
-  soBookBill: 76,      // Bill/Booking
-  soChi: 74,           // Chi tiết hàng
+  ngayKeoVe: 70,       // Ngày KH
+  soToKhai: 65,        // Số Tờ khai
+  hangTau: 63,         // Hãng tàu
+  cangNang: 70,        // Cảng nâng
+  cangHa: 68,          // Cảng hạ
+  bienSoXeNgoai: 70,   // BKS
+  laiXeName: 80,       // Tên lái xe
+  soBookBill: 92,      // Bill/Booking
+  soChi: 90,           // Chi tiết hàng
 
   // Cột rộng
-  tenKhachHang: 92,    // Tên KH
-  diemDongTraHang: 210,// Tuyến đường vận chuyển
+  tenKhachHang: 111,   // Tên KH
+  diemDongTraHang: 254,// Tuyến đường vận chuyển
 
   // Các cột phía sau Tên lái xe
-  sdtLaiXeNhanh: 82,   // SĐT lái xe
-  saleName: 54,        // Sale
-  ghiChu: 105,         // Ghi chú
+  sdtLaiXeNhanh: 99,   // SĐT lái xe
+  saleName: 65,        // Sale
+  ghiChu: 127,         // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v6";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v7";
 
 function InlinePhoneCell({
   rowId,
