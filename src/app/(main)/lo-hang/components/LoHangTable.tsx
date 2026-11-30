@@ -75,7 +75,6 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   loaiHangHoa: 58,     // Phân loại (Nhập/Xuất/Khác)
   daiLy: 56,           // Đại lý
   tenNhaXeNgoai: 63,   // Nhà xe
-  actions: 56,         // Thao tác
 
   // Cột vừa
   ngayKeoVe: 70,       // Ngày KH
@@ -98,7 +97,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   ghiChu: 127,         // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v7";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v8";
 
 function InlinePhoneCell({
   rowId,
@@ -184,10 +183,11 @@ interface LoHangTableProps {
   data?: LoHangType[];
   groupedData?: Record<string, LoHangType[]>;
   loading: boolean;
-  onEdit: (row: any) => void;
-  onView: (id: number) => void;
-  onRefresh: () => void;
+  onEdit?: (row: any) => void;
+  onView?: (id: number) => void;
+  onRefresh?: () => void;
   onRowClick?: (row: any) => void;
+  onRowDoubleClick?: (row: any) => void;
   selectedRowId?: number;
   isCompact?: boolean;
   onDelete?: (id: number) => void;
@@ -201,6 +201,7 @@ export default function LoHangTable({
   onView, 
   onRefresh, 
   onRowClick, 
+  onRowDoubleClick,
   selectedRowId, 
   isCompact, 
   onDelete, 
@@ -412,7 +413,7 @@ export default function LoHangTable({
         alert(json.error || "Bạn không có quyền thực hiện thao tác này");
         return;
       }
-      if (res.ok) onRefresh();
+      if (res.ok && onRefresh) onRefresh();
     }
   };
 
@@ -809,20 +810,6 @@ export default function LoHangTable({
           </div>
           {renderResizeHandle("ghiChu")}
         </th>
-
-        {/* 21. Thao tác */}
-        <th 
-          style={{ 
-            width: `${columnWidths.actions}px`, 
-            minWidth: `${columnWidths.actions}px`, 
-            maxWidth: `${columnWidths.actions}px` 
-          }}
-          className="sticky right-0 bg-slate-100 z-40 px-1 py-1.5 text-center border-l border-gray-200 select-none align-middle"
-        >
-          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Thao tác
-          </div>
-        </th>
       </tr>
     </thead>
   );
@@ -843,12 +830,16 @@ export default function LoHangTable({
       <tr 
         key={row.id} data-malo={row.maLo} 
         className={clsx(
-          "cursor-pointer group border-b border-gray-200 last:border-b-0", 
+          "cursor-pointer group", 
           rowBg
         )} 
         onClick={() => {
           if (isDraggingRef.current) return;
           if (onRowClick) onRowClick(row);
+        }}
+        onDoubleClick={() => {
+          if (isDraggingRef.current) return;
+          if (onRowDoubleClick) onRowDoubleClick(row);
         }}
       >
         {/* 1. STT */}
@@ -1180,30 +1171,6 @@ export default function LoHangTable({
         >
           {row.ghiChu || "-"}
         </td>
-
-        {/* 22. Thao Tác */}
-        <td 
-          style={{ 
-            width: `${columnWidths.actions}px`, 
-            minWidth: `${columnWidths.actions}px`, 
-            maxWidth: `${columnWidths.actions}px` 
-          }}
-          className={clsx(
-            "sticky right-0 z-20 px-1 text-center border-l border-gray-200 overflow-hidden",
-            solidStickyBg,
-            cellPy
-          )}
-        >
-          <div className="flex justify-center items-center">
-            <button
-              onClick={(e) => handleOpenDropdown(e, row)}
-              className={clsx("hover:bg-slate-200 rounded transition-colors text-slate-600 hover:text-slate-900 cursor-pointer", isCompact ? "p-0.5" : "p-1")}
-              title="Thao tác"
-            >
-              <MoreHorizontal className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </td>
       </tr>
     );
   };
@@ -1231,7 +1198,7 @@ export default function LoHangTable({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden lo-hang-excel-table-container">
-      {/* SCOPED FONT CHO TOÀN BỘ BẢNG DỮ LIỆU: TIMES NEW ROMAN 11PX */}
+      {/* SCOPED FONT & ĐƯỜNG KẺ BẢNG EXCEL CHO TOÀN BỘ BẢNG DỮ LIỆU */}
       <style dangerouslySetInnerHTML={{ __html: `
         .lo-hang-excel-table-container table,
         .lo-hang-excel-table-container th,
@@ -1245,6 +1212,16 @@ export default function LoHangTable({
         }
         .lo-hang-excel-table-container th {
           font-weight: 700 !important;
+          border-right: 1px solid #cbd5e1 !important;
+          border-bottom: 1px solid #94a3b8 !important;
+        }
+        .lo-hang-excel-table-container td {
+          border-right: 1px solid #cbd5e1 !important;
+          border-bottom: 1px solid #cbd5e1 !important;
+        }
+        .lo-hang-excel-table-container th:last-child,
+        .lo-hang-excel-table-container td:last-child {
+          border-right: none !important;
         }
       `}} />
 
@@ -1258,7 +1235,7 @@ export default function LoHangTable({
       </div>
 
       {/* VÙNG CUỘN CHÍNH CHO BẢNG THỐNG NHẤT */}
-      <div className="flex-1 min-h-0 bg-white rounded border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 bg-white rounded border border-slate-300 shadow-sm overflow-hidden flex flex-col">
         <div
           ref={(el) => registerContainer("main", el)}
           onScroll={() => handleSyncScroll("main")}
@@ -1266,7 +1243,7 @@ export default function LoHangTable({
         >
           <table 
             style={{ minWidth: `${totalTableWidth}px`, width: `${totalTableWidth}px` }}
-            className="text-left table-fixed border-collapse"
+            className="text-left table-fixed border-separate border-spacing-0"
           >
             <colgroup>
               <col style={{ width: `${columnWidths.stt}px` }} />
@@ -1289,10 +1266,9 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} />
               <col style={{ width: `${columnWidths.saleName}px` }} />
               <col style={{ width: `${columnWidths.ghiChu}px` }} />
-              <col style={{ width: `${columnWidths.actions}px` }} />
             </colgroup>
             {renderTableHeader()}
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {data.map((row, index) => renderRow(row, index))}
             </tbody>
           </table>

@@ -1,50 +1,159 @@
-﻿"use client";
+"use client";
 
-import { useState, useEffect } from "react";
-import PageHeader from "@/components/ui/PageHeader";
-import DataTable from "@/components/ui/DataTable";
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { Search, Filter, ChevronDown, ChevronRight, Truck, Download, LayoutTemplate, Columns } from "lucide-react";
+import LoHangTable from "../lo-hang/components/LoHangTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
-import { createColumnHelper } from "@tanstack/react-table";
-import { Search, Loader2, Truck, Filter } from "lucide-react";
-import { format } from "date-fns";
 import clsx from "clsx";
-import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 
-const columnHelper = createColumnHelper<any>();
+function formatLocalYMD(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
-const TRANG_THAI_STATUS: Record<string, StatusType> = {
-  "chua_gan_xe": "warning",
-  "da_gan_xe": "info",
-  "dang_van_chuyen": "info",
-  "cat_mooc_ha_cont": "info",
-  "hoan_tat": "success",
-  "huy": "danger",
-};
-
-const TRANG_THAI_LABELS: Record<string, string> = {
-  "chua_gan_xe": "Chưa gán xe",
-  "da_gan_xe": "Đã gán xe",
-  "dang_van_chuyen": "Đang vận chuyển",
-  "cat_mooc_ha_cont": "Cắt mooc hạ cont",
-  "hoan_tat": "Hoàn tất",
-  "huy": "Hủy",
-};
-
+function getDieuXeDateWindow() {
+  const now = new Date();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const dayAfterTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+  return {
+    minDateStr: formatLocalYMD(yesterday),
+    maxDateStr: formatLocalYMD(dayAfterTomorrow),
+  };
+}
 
 export default function DieuXePage() {
+  const { minDateStr, maxDateStr } = useMemo(() => getDieuXeDateWindow(), []);
+
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Filters (Luật Điều xe: chỉ hiển thị trong phạm vi hôm qua -> ngày kia)
   const [search, setSearch] = useState("");
   const [ganXeFilter, setGanXeFilter] = useState("chua_gan_xe");
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState(minDateStr);
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState(maxDateStr);
+  const [maKhachHang, setMaKhachHang] = useState("");
+  const [khachHangs, setKhachHangs] = useState<any[]>([]);
+
+  // Filter expand/collapse
+  const [isFilterExpanded, setIsFilterExpanded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tms_dieu_xe_filter_expanded");
+      if (saved === "true") setIsFilterExpanded(true);
+    } catch (e) {}
+  }, []);
+
+  const toggleFilterExpanded = () => {
+    setIsFilterExpanded((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("tms_dieu_xe_filter_expanded", String(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
+  const isFilterActive = useMemo(() => {
+    return Boolean(
+      (search && search.trim() !== "") ||
+        (maKhachHang && maKhachHang !== "") ||
+        ganXeFilter !== "chua_gan_xe" ||
+        (ngayKeoVeTu && ngayKeoVeTu !== minDateStr) ||
+        (ngayKeoVeDen && ngayKeoVeDen !== maxDateStr)
+    );
+  }, [search, maKhachHang, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, minDateStr, maxDateStr]);
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const limit = 150;
+
+  // Modal & selection
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState<any>(null);
+  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
+
+  // Layout compact toggle
+  const [isCompact, setIsCompact] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    try {
+      const saved = localStorage.getItem("tms_lo_hang_compact");
+      if (saved !== null) setIsCompact(saved === "true");
+    } catch (e) {}
+  }, []);
+
+  const toggleCompact = () => {
+    setIsCompact((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("tms_lo_hang_compact", String(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
+  const selectedRow = useMemo(() => {
+    if (!selectedRowId) return null;
+    return data.find((item) => item.id === selectedRowId) || null;
+  }, [selectedRowId, data]);
+
+  const handleRowClick = (row: any) => {
+    if (selectedRowId === row.id) {
+      setSelectedRowId(null);
+    } else {
+      setSelectedRowId(row.id);
+    }
+  };
+
+  const handleOpenGanXe = (row: any) => {
+    setEditingData(row);
+    setIsModalOpen(true);
+  };
+
+  useEffect(() => {
+    fetch("/api/khach-hang")
+      .then((res) => res.json())
+      .then((res) => {
+        if (res.data) setKhachHangs(res.data);
+      })
+      .catch(() => {});
+  }, []);
 
   const loadData = async () => {
     setLoading(true);
+    setSelectedRowId(null);
     try {
-      const res = await fetch(`/api/lo-hang?ganXeFilter=${ganXeFilter}&search=${encodeURIComponent(search)}`);
+      const query = new URLSearchParams({
+        search,
+        page: page.toString(),
+      });
+      if (ganXeFilter && ganXeFilter !== "tat_ca") {
+        query.append("ganXeFilter", ganXeFilter);
+      }
+      // Luôn giới hạn trong khung 4 ngày: hôm qua -> ngày kia
+      const effectiveFrom =
+        ngayKeoVeTu && ngayKeoVeTu >= minDateStr && ngayKeoVeTu <= maxDateStr
+          ? ngayKeoVeTu
+          : minDateStr;
+      const effectiveTo =
+        ngayKeoVeDen && ngayKeoVeDen >= minDateStr && ngayKeoVeDen <= maxDateStr
+          ? ngayKeoVeDen
+          : maxDateStr;
+      query.append("ngayKeoVe", `${effectiveFrom}_${effectiveTo}`);
+      if (maKhachHang) query.append("maKhachHang", maKhachHang);
+
+      const res = await fetch(`/api/lo-hang?${query.toString()}`);
       const json = await res.json();
-      if (json.data) setData(json.data);
+      setData(json.data || []);
+      setTotalCount(json.totalCount || 0);
     } catch (error) {
       console.error(error);
     } finally {
@@ -53,169 +162,316 @@ export default function DieuXePage() {
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadData();
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [search, ganXeFilter]);
+    loadData();
+  }, [search, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, page]);
 
-  const columns = [
-        columnHelper.accessor("maLo", { 
-      header: "Mã lô", 
-      cell: (info) => <span className="font-semibold text-blue-600 font-mono">{info.getValue()}</span> 
-    }),
-    columnHelper.accessor("trangThai", { 
-      header: "Trạng thái", 
-      cell: (info) => {
-        const val = info.getValue() as string;
-        return (
-          <StatusBadge 
-            status={TRANG_THAI_STATUS[val] || "default"} 
-            label={TRANG_THAI_LABELS[val] || val} 
-          />
-        );
-      }
-    }),
-    columnHelper.accessor("tenHangHoa", { 
-      header: "Hàng hóa", 
-      cell: (info) => (
-        <span className="font-medium text-slate-700 whitespace-nowrap max-w-[200px] overflow-hidden text-ellipsis block" title={info.getValue() || ""}>
-          {info.getValue() || "-"}
-        </span>
-      )
-    }),
-    columnHelper.accessor("tenKhachHang", { 
-      header: "Khách hàng", 
-      cell: (info) => <span className="font-medium text-slate-800 whitespace-nowrap">{info.getValue() || "-"}</span> 
-    }),
-    columnHelper.accessor("ngayKeoVe", { 
-      header: "Ngày kéo về", 
-      cell: (info) => <span className="whitespace-nowrap">{info.getValue() ? format(new Date(info.getValue()), "dd/MM/yyyy") : "-"}</span>
-    }),
-    columnHelper.accessor("loaiCont", { 
-      header: "Loại Cont", 
-      cell: (info) => <span className="whitespace-nowrap font-medium text-slate-700">{info.getValue() || "-"}</span> 
-    }),
-    columnHelper.accessor("diemDongTraHang", { 
-      header: "Điểm đóng trả", 
-      cell: (info) => (
-        <div className="max-w-[420px] min-w-[280px] overflow-hidden text-ellipsis whitespace-nowrap text-slate-700" title={info.getValue() || ""}>
-          {info.getValue() || "-"}
-        </div>
-      )
-    }),
-    // Additional columns when viewing assigned
-    ...(ganXeFilter !== "chua_gan_xe" ? [
-      columnHelper.accessor("xe.bienSoXe", { 
-        header: "Xe", 
-        cell: (info) => <span className="whitespace-nowrap font-medium">{info.row.original.xe?.bienSoXe || "-"}</span> 
-      }),
-      columnHelper.accessor("romooc.bienSoRoMooc", { 
-        header: "Rơ-mooc", 
-        cell: (info) => <span className="whitespace-nowrap font-medium">{info.row.original.romooc?.bienSoRoMooc || "-"}</span> 
-      }),
-      columnHelper.accessor("laiXeName", { 
-        header: "Tài xế", 
-        cell: (info) => <span className="whitespace-nowrap">{info.getValue() || "-"}</span> 
-      }),
-    ] : []),
-    columnHelper.display({
-      id: "actions",
-      header: "Thao tác",
-      cell: (info) => {
-        const isAssigned = info.row.original.trangThai !== "chua_gan_xe";
-        return (
-          <button 
-            onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }}
-            className={clsx(
-              "px-3 py-1.5 text-white rounded-md text-xs font-semibold flex items-center shadow-sm transition-all hover:shadow cursor-pointer select-none whitespace-nowrap",
-              isAssigned 
-                ? "bg-amber-600 hover:bg-amber-700 active:bg-amber-800" 
-                : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
-            )}
-            title={isAssigned ? "Sửa thông tin gán xe" : "Gán xe cho lô hàng"}
-          >
-            <Truck className="w-3.5 h-3.5 mr-1.5" />
-            <span>{isAssigned ? "Sửa gán xe" : "Gán xe"}</span>
-          </button>
-        );
-      }
-    }),
-  ];
+  const handleExportExcel = () => {
+    if (!data || data.length === 0) {
+      alert("Không có dữ liệu để xuất");
+      return;
+    }
+    const headers = ["STT", "Ngày kế hoạch", "Giờ", "Khách hàng", "Hàng hóa", "Mã lô", "Loại xe", "Trạng thái"];
+    const rows = data.map((item, index) => [
+      index + 1,
+      item.ngayKeoVe ? new Date(item.ngayKeoVe).toLocaleDateString("vi-VN") : "",
+      item.gioHenLay || "",
+      item.tenKhachHang || "",
+      item.tenHangHoa || "",
+      item.maLo || "",
+      item.loaiCont || "",
+      item.trangThai || "",
+    ]);
+    const csvContent =
+      "data:text/csv;charset=utf-8,\uFEFF" +
+      [
+        headers.join(","),
+        ...rows.map((e) => e.map((cell) => '"' + (cell || "").toString().replace(/"/g, '""') + '"').join(",")),
+      ].join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "Danh_sach_dieu_xe_" + new Date().getTime() + ".csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const stats = useMemo(() => {
+    let nhap = 0,
+      xuat = 0,
+      cont20 = 0,
+      cont40 = 0,
+      cont45 = 0;
+    data.forEach((item) => {
+      if (item.loaiHang === "Nhap") nhap++;
+      if (item.loaiHang === "Xuat") xuat++;
+      if (item.loaiCont === "20DC") cont20++;
+      if (item.loaiCont === "40DC" || item.loaiCont === "40HC") cont40++;
+      if (item.loaiCont === "45HC") cont45++;
+    });
+    return { t: data.length, nhap, xuat, cont20, cont40, cont45 };
+  }, [data]);
+
+  const totalPages = Math.ceil(totalCount / limit);
+  const isSelectedAssigned = selectedRow ? selectedRow.trangThai !== "chua_gan_xe" : false;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
-      <PageHeader 
-        title="Điều xe" 
-        breadcrumbs={[
-          { label: "Điều hành", href: "#" },
-          { label: "Điều xe" }
-        ]}
-      />
+    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
+      {/* 1. Header gọn gàng (tiêu đề + breadcrumb 1 hàng) */}
+      <div className="bg-white border-b px-3 py-1 flex items-center justify-between shadow-sm flex-shrink-0 z-20">
+        <div className="flex items-center gap-3">
+          <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none">Điều xe</h1>
+          <nav className="flex items-center text-[11px] text-gray-400 uppercase">
+            <Link href="/" className="hover:text-blue-600 hover:underline">Trang chủ</Link>
+            <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
+            <Link href="/lo-hang" className="hover:text-blue-600 hover:underline">Điều hành</Link>
+            <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
+            <span className="text-gray-600 font-medium">Điều xe</span>
+          </nav>
+        </div>
+      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex items-center gap-4">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
-            <Truck className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-sm text-gray-500 font-medium">Số lô hàng hiển thị</div>
-            <div className="text-2xl font-bold text-gray-900">{data.length}</div>
-          </div>
+      {/* 2. Top Controls: Bộ lọc + Toolbar */}
+      <div className="px-2.5 pt-1 pb-0.5 flex-shrink-0 space-y-1">
+        {/* Bộ lọc (Expandable, thu gọn mặc định) */}
+        <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden transition-all duration-200">
+          <button
+            type="button"
+            onClick={toggleFilterExpanded}
+            className="w-full flex items-center justify-between px-2.5 py-1 bg-white hover:bg-slate-50 transition-colors text-xs font-semibold text-slate-700 cursor-pointer select-none"
+          >
+            <div className="flex items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-blue-600" />
+              <span>Bộ lọc</span>
+              {isFilterActive && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-blue-100 text-blue-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                  Đang lọc
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-normal">
+              <span>{isFilterExpanded ? "Thu gọn" : "Mở rộng"}</span>
+              <ChevronDown
+                className={clsx(
+                  "w-3.5 h-3.5 text-slate-500 transition-transform duration-200",
+                  isFilterExpanded && "rotate-180"
+                )}
+              />
+            </div>
+          </button>
+
+          {isFilterExpanded && (
+            <div className="p-3 border-t border-gray-100 animate-in fade-in duration-150">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Tìm kiếm</label>
+                  <div className="relative">
+                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Mã lô, mô tả..."
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                      }}
+                      className="pl-7 pr-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Trạng thái gán xe</label>
+                  <select
+                    value={ganXeFilter}
+                    onChange={(e) => {
+                      setGanXeFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="chua_gan_xe">Chưa gán xe</option>
+                    <option value="da_gan_xe">Đã gán xe</option>
+                    <option value="tat_ca">Tất cả</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Từ ngày</label>
+                  <input
+                    type="date"
+                    min={minDateStr}
+                    max={maxDateStr}
+                    value={ngayKeoVeTu}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNgayKeoVeTu(val && val >= minDateStr && val <= maxDateStr ? val : minDateStr);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Đến ngày</label>
+                  <input
+                    type="date"
+                    min={minDateStr}
+                    max={maxDateStr}
+                    value={ngayKeoVeDen}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNgayKeoVeDen(val && val >= minDateStr && val <= maxDateStr ? val : maxDateStr);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Khách hàng</label>
+                  <select
+                    value={maKhachHang}
+                    onChange={(e) => {
+                      setMaKhachHang(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="">-- Tất cả --</option>
+                    {khachHangs.map((k) => (
+                      <option key={k.maKhachHang} value={k.maKhachHang}>
+                        {k.tenKhachHang}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-          <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="flex gap-4 items-center">
-              <div className="flex items-center text-gray-600 gap-2">
-                 <Filter className="w-4 h-4" />
-                 <span className="text-sm font-medium">Lọc:</span>
-              </div>
-              <select 
-                value={ganXeFilter} 
-                onChange={e => setGanXeFilter(e.target.value)}
-                className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none text-sm bg-white cursor-pointer"
-              >
-                <option value="chua_gan_xe">Chưa gán xe</option>
-                <option value="da_gan_xe">Đã gán xe</option>
-                <option value="tat_ca">Tất cả</option>
-              </select>
-            </div>
-            
-            <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Tìm kiếm..." 
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm"
-              />
-            </div>
+        {/* Toolbar (1 hàng giống Lô hàng) */}
+        <div className="bg-white rounded border border-gray-200 px-2 py-0.5 flex items-center justify-between gap-1.5 shadow-sm flex-nowrap overflow-x-auto hide-x-scrollbar">
+          <div className="flex items-center gap-1.5 flex-nowrap">
+            <button
+              disabled={!selectedRow}
+              onClick={() => selectedRow && handleOpenGanXe(selectedRow)}
+              className={clsx(
+                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                selectedRow
+                  ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700"
+                  : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+              )}
+            >
+              <Truck className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? (isSelectedAssigned ? "text-amber-600" : "text-blue-600") : "text-gray-300")} />
+              {isSelectedAssigned ? "Sửa gán xe" : "Gán xe"}
+            </button>
+
+            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+
+            <select
+              value={ganXeFilter}
+              onChange={(e) => {
+                setGanXeFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-2 py-1 border border-gray-200 rounded text-xs font-medium text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+            >
+              <option value="chua_gan_xe">Chưa gán xe</option>
+              <option value="da_gan_xe">Đã gán xe</option>
+              <option value="tat_ca">Tất cả</option>
+            </select>
+
+            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+
+            <button
+              onClick={handleExportExcel}
+              className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 mr-1 text-teal-600" />
+              Xuất Excel
+            </button>
           </div>
 
-          <div className="p-0">
-            {loading ? (
-              <div className="py-12 flex justify-center text-gray-400">
-                <Loader2 className="w-8 h-8 animate-spin" />
-              </div>
-            ) : (
-              <DataTable 
-                columns={columns as any} 
-                data={data} 
-                minTableWidth="min-w-[1350px]"
-                onRowDoubleClick={(row) => {
-                  setEditingData(row);
-                  setIsModalOpen(true);
-                }}
-              />
-            )}
+          {/* Compact Toggle */}
+          <div className="flex items-center flex-shrink-0">
+            <button
+              onClick={toggleCompact}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 border rounded hover:bg-gray-50 transition-colors bg-white whitespace-nowrap"
+              title="Chuyển đổi chế độ xem Gọn/Thoáng"
+            >
+              {!isMounted ? <Columns className="w-3.5 h-3.5" /> : isCompact ? <LayoutTemplate className="w-3.5 h-3.5" /> : <Columns className="w-3.5 h-3.5" />}
+              <span>{!isMounted ? "Gọn" : isCompact ? "Thoáng" : "Gọn"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. VÙNG BẢNG CHIẾM HẾT CHIỀU CAO CÒN LẠI */}
+      <div className="flex-1 min-h-0 px-2 py-0.5 flex flex-col overflow-hidden">
+        {loading ? (
+          <div className="flex-1 bg-white rounded border border-gray-200 p-8 flex items-center justify-center text-gray-500 font-medium text-sm">
+            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-2"></div>
+            Đang tải dữ liệu...
+          </div>
+        ) : data.length === 0 ? (
+          <div className="flex-1 bg-white rounded border border-gray-200 p-8 flex items-center justify-center text-gray-500 font-medium text-sm">
+            Không tìm thấy lô hàng nào phù hợp
+          </div>
+        ) : (
+          <LoHangTable
+            data={data}
+            loading={loading}
+            onRefresh={loadData}
+            onRowClick={handleRowClick}
+            onRowDoubleClick={handleOpenGanXe}
+            selectedRowId={selectedRowId || undefined}
+            isCompact={isCompact}
+          />
+        )}
+      </div>
+
+      {/* 4. THANH PHÂN TRANG DÍNH ĐÁY */}
+      <div className="flex-shrink-0 bg-white border-t border-gray-200 px-3 py-1 flex justify-between items-center z-20 text-xs shadow-sm">
+        <div className="text-gray-600">
+          Hiển thị trang <span className="font-semibold text-gray-800">{page}</span> / <span className="font-semibold text-gray-800">{totalPages || 1}</span> (tổng <span className="font-semibold text-blue-600">{totalCount}</span> bản ghi)
+        </div>
+        <div className="flex items-center space-x-1.5">
+          <button
+            disabled={page === 1}
+            onClick={() => setPage((p) => p - 1)}
+            className="px-2.5 py-1 border border-gray-200 rounded disabled:opacity-40 hover:bg-gray-50 text-xs font-medium transition-colors"
+          >
+            Trước
+          </button>
+          <span className="px-2 py-0.5 text-xs text-gray-500">
+            {page} / {totalPages || 1}
+          </span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-2.5 py-1 border border-gray-200 rounded disabled:opacity-40 hover:bg-gray-50 text-xs font-medium transition-colors"
+          >
+            Tiếp
+          </button>
+        </div>
+      </div>
+
+      {/* 5. STATUS BAR DÍNH ĐÁY */}
+      <div className="flex-shrink-0 bg-slate-800 text-white border-t border-slate-700 z-30">
+        <div className="flex flex-wrap items-center justify-between px-4 py-1 text-xs font-medium">
+          <div className="flex items-center divide-x divide-slate-600 overflow-x-auto hide-x-scrollbar py-0.5">
+            <div className="pr-3 text-slate-300">Tổng: <span className="text-white font-bold ml-1">{stats.t}</span></div>
+            <div className="px-3 text-blue-300">Nhập: <span className="text-white font-bold ml-1">{stats.nhap}</span></div>
+            <div className="px-3 text-green-300">Xuất: <span className="text-white font-bold ml-1">{stats.xuat}</span></div>
+            <div className="px-3 text-amber-300">Cont 20&apos;: <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
+            <div className="px-3 text-purple-300">Cont 40&apos;: <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
+            <div className="pl-3 text-rose-300">Cont 45&apos;: <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
           </div>
         </div>
       </div>
 
       {isModalOpen && (
-        <DieuXeFormModal 
+        <DieuXeFormModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onSuccess={loadData}
