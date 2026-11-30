@@ -217,7 +217,25 @@ export async function GET(req: NextRequest) {
         where: { id: { in: pageIds } },
         include: { hangTau: true, cangNang: true, cangHa: true },
       });
-      const byId = new Map(fetched.map((item) => [item.id, item]));
+
+      const xeIds = Array.from(
+        new Set(fetched.map((item) => item.xeId).filter((id): id is number => id != null))
+      );
+      const xeMap = new Map<number, { id: number; bienSoXe: string }>();
+      if (xeIds.length > 0) {
+        const xes = await prisma.xe.findMany({
+          where: { id: { in: xeIds } },
+          select: { id: true, bienSoXe: true },
+        });
+        for (const x of xes) xeMap.set(x.id, x);
+      }
+
+      const byId = new Map(
+        fetched.map((item) => [
+          item.id,
+          { ...item, xe: item.xeId ? xeMap.get(item.xeId) || null : null },
+        ])
+      );
       loHangs = pageIds.map((id) => byId.get(id)).filter(Boolean);
     }
 

@@ -42,6 +42,8 @@ export type LoHangType = {
   cangHa?: { id: number; tenCang: string } | null;
   cangHaText?: string | null;
   laiXeName?: string | null;
+  xeId?: number | null;
+  xe?: { id: number; bienSoXe: string } | null;
   bienSoXeNgoai?: string | null;
   tenNhaXeNgoai?: string | null;
   ghiChu?: string | null;
@@ -1121,9 +1123,9 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.bienSoXeNgoai}px`
           }}
           className="relative z-0 px-1.5 py-1 border-r border-gray-200 whitespace-nowrap font-medium text-slate-800 overflow-hidden text-ellipsis"
-          title={row.bienSoXeNgoai || ""}
+          title={row.xe?.bienSoXe || row.bienSoXeNgoai || ""}
         >
-          {row.bienSoXeNgoai || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
+          {row.xe?.bienSoXe || row.bienSoXeNgoai || (row.loaiXeYeuCau === "xe_dau_keo" ? "Đầu kéo" : row.loaiXeYeuCau === "xe_tai" ? "Xe tải" : "-")}
         </td>
 
         {/* 17. Lái xe */}
