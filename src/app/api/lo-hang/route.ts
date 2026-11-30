@@ -68,8 +68,9 @@ export async function GET(req: NextRequest) {
     }
 
     // Hidden ordering rule:
-    // 0: Nhập -> 1: Xuất -> 2: Khác
-    // Within each tier: cluster identical/similar tenKhachHang together, with the newest added on top.
+    // 1. Tier: 0 (Nhập) -> 1 (Xuất) -> 2 (Khác)
+    // 2. Date (ngayKeoVe desc, null last) & Hour (gioHenLay asc 00h->23h, empty last)
+    // 3. Within each (tier, date, hour): cluster identical/similar tenKhachHang together, newest added on top.
     const getOrderTier = (loaiHang: string | null): number => {
       const lh = (loaiHang || "").trim().toLowerCase();
 
@@ -78,11 +79,28 @@ export async function GET(req: NextRequest) {
       return 2;
     };
 
+    const getDateKey = (d: Date | null): string => {
+      if (!d) return "";
+      return d.toISOString().slice(0, 10);
+    };
+
+    const parseHourMinutes = (gio: string | null): number => {
+      if (!gio) return Number.POSITIVE_INFINITY;
+      const m = gio.trim().match(/^(\d{1,2})(?:[:hH](\d{1,2}))?/);
+      if (!m) return Number.POSITIVE_INFINITY;
+      const hh = parseInt(m[1], 10);
+      const mm = m[2] ? parseInt(m[2], 10) : 0;
+      if (Number.isNaN(hh) || hh < 0 || hh > 23) return Number.POSITIVE_INFINITY;
+      return hh * 60 + (Number.isNaN(mm) ? 0 : mm);
+    };
+
     const allMeta = await prisma.loHang.findMany({
       where: whereClause,
       select: {
         id: true,
         loaiHang: true,
+        ngayKeoVe: true,
+        gioHenLay: true,
         tenKhachHang: true,
         createdAt: true,
       },
@@ -104,27 +122,58 @@ export async function GET(req: NextRequest) {
     for (const tierRows of tiers) {
       if (tierRows.length === 0) continue;
 
-      const customerGroups = new Map<string, typeof tierRows>();
+      // Branch: group by (date, hour) first
+      const dateHourBuckets = new Map<
+        string,
+        { dateKey: string; hourMinutes: number; rows: typeof tierRows }
+      >();
+
       for (const row of tierRows) {
-        const key = (row.tenKhachHang || "").trim().replace(/\s+/g, " ").toLowerCase() || `__empty_${row.id}`;
-        const group = customerGroups.get(key);
-        if (group) {
-          group.push(row);
+        const dateKey = getDateKey(row.ngayKeoVe);
+        const hourMinutes = parseHourMinutes(row.gioHenLay);
+        const bucketKey = `${dateKey}|${hourMinutes}`;
+        const bucket = dateHourBuckets.get(bucketKey);
+        if (bucket) {
+          bucket.rows.push(row);
         } else {
-          customerGroups.set(key, [row]);
+          dateHourBuckets.set(bucketKey, { dateKey, hourMinutes, rows: [row] });
         }
       }
 
-      const sortedGroups = Array.from(customerGroups.values()).map((group) => {
-        group.sort(compareNewestFirst);
-        return group;
+      // Sort (date, hour) buckets: newest date first (empty last), then earliest hour 00h->23h (empty last)
+      const sortedDateHourBuckets = Array.from(dateHourBuckets.values()).sort((a, b) => {
+        if (a.dateKey !== b.dateKey) {
+          if (!a.dateKey) return 1;
+          if (!b.dateKey) return -1;
+          return b.dateKey.localeCompare(a.dateKey);
+        }
+        return a.hourMinutes - b.hourMinutes;
       });
 
-      sortedGroups.sort((a, b) => compareNewestFirst(a[0], b[0]));
+      // Within each (date, hour) bucket: cluster similar tenKhachHang together, newest added on top
+      for (const bucket of sortedDateHourBuckets) {
+        const customerGroups = new Map<string, typeof tierRows>();
+        for (const row of bucket.rows) {
+          const key = (row.tenKhachHang || "").trim().replace(/\s+/g, " ").toLowerCase() || `__empty_${row.id}`;
+          const group = customerGroups.get(key);
+          if (group) {
+            group.push(row);
+          } else {
+            customerGroups.set(key, [row]);
+          }
+        }
 
-      for (const group of sortedGroups) {
-        for (const row of group) {
-          orderedIds.push(row.id);
+        const sortedGroups = Array.from(customerGroups.values()).map((group) => {
+          group.sort(compareNewestFirst);
+          return group;
+        });
+
+        sortedGroups.sort((a, b) => compareNewestFirst(a[0], b[0]));
+
+        for (const group of sortedGroups) {
+          for (const row of group) {
+            orderedIds.push(row.id);
+          }
         }
       }
     }

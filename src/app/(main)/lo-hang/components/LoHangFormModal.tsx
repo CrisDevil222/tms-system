@@ -59,6 +59,11 @@ const LOAI_CONT_OPTIONS = [
   { value: "khac", label: "Khác" }
 ];
 
+const GIO_GIAO_OPTIONS = Array.from({ length: 24 }, (_, i) => {
+  const hh = String(i).padStart(2, "0");
+  return { value: `${hh}h`, label: `${hh}h` };
+});
+
 export default function LoHangFormModal({ 
   isOpen, 
   onClose, 
@@ -315,7 +320,24 @@ export default function LoHangFormModal({
               {renderInput("tenHangHoa", "Mô tả hàng hóa (*)")}
             </div>
 
-            {renderInput("gioHenLay", "Giờ hẹn lấy (VD: 8h, 13h30)")}
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-0.5">Giờ giao</label>
+              <select
+                {...register("gioHenLay")}
+                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              >
+                <option value="">-- Chọn giờ --</option>
+                {GIO_GIAO_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+                {initialData?.gioHenLay &&
+                  !GIO_GIAO_OPTIONS.some((o) => o.value === initialData.gioHenLay) && (
+                    <option value={initialData.gioHenLay}>{initialData.gioHenLay}</option>
+                  )}
+              </select>
+            </div>
             {renderInput("ngayKeoVe", "Ngày lấy / Kéo về", "date")}
             
             {/* Hàng số lượng cont & số công */}
