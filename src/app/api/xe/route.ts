@@ -9,13 +9,14 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search") || "";
     
-    let where = {};
+    let where: any = { deletedAt: null };
     
     if (search) {
       where = {
+        deletedAt: null,
         OR: [
-          { bienSoXe: { contains: search } },
-          { loaiXe: { contains: search } }
+          { bienSoXe: { contains: search, mode: "insensitive" } },
+          { loaiXe: { contains: search, mode: "insensitive" } }
         ]
       };
     }
