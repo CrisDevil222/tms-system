@@ -36,12 +36,32 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const resolvedParams = await params;
     const id = parseInt(resolvedParams.id);
     const body = await req.json();
-    
+
+    const { lichSuGhiChu, ...restBody } = body;
+
     // Prepare data
-    const updateData: any = { ...body };
-    if (body.ngayDongTraHang) updateData.ngayDongTraHang = new Date(body.ngayDongTraHang);
-    if (body.ngayKeoVe) updateData.ngayKeoVe = new Date(body.ngayKeoVe);
-    
+    const updateData: any = { ...restBody };
+    delete updateData.maLo;
+
+    if (restBody.ngayDongTraHang !== undefined) {
+      updateData.ngayDongTraHang = restBody.ngayDongTraHang ? new Date(restBody.ngayDongTraHang) : null;
+    }
+    if (restBody.ngayKeoVe !== undefined) {
+      updateData.ngayKeoVe = restBody.ngayKeoVe ? new Date(restBody.ngayKeoVe) : null;
+    }
+    if (restBody.hangTauId !== undefined) {
+      const parsed = restBody.hangTauId ? parseInt(String(restBody.hangTauId), 10) : null;
+      updateData.hangTauId = parsed && !Number.isNaN(parsed) ? parsed : null;
+    }
+    if (restBody.cangNangId !== undefined) {
+      const parsed = restBody.cangNangId ? parseInt(String(restBody.cangNangId), 10) : null;
+      updateData.cangNangId = parsed && !Number.isNaN(parsed) ? parsed : null;
+    }
+    if (restBody.cangHaId !== undefined) {
+      const parsed = restBody.cangHaId ? parseInt(String(restBody.cangHaId), 10) : null;
+      updateData.cangHaId = parsed && !Number.isNaN(parsed) ? parsed : null;
+    }
+
     const currentLoHang = await prisma.loHang.findUnique({ where: { id } });
     if (!currentLoHang) {
       return NextResponse.json({ error: "Lô hàng không tồn tại" }, { status: 404 });
@@ -53,13 +73,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         data: updateData
       });
 
-      if (body.trangThai && body.trangThai !== currentLoHang.trangThai) {
+      if (restBody.trangThai && restBody.trangThai !== currentLoHang.trangThai) {
         await tx.lichSuTrangThai.create({
           data: {
             loHangId: id,
             trangThaiCu: currentLoHang.trangThai,
-            trangThaiMoi: body.trangThai,
-            ghiChu: body.ghiChu || ""
+            trangThaiMoi: restBody.trangThai,
+            ghiChu: lichSuGhiChu || restBody.ghiChu || ""
           }
         });
       }

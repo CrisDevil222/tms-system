@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { Save, Loader2, Info } from "lucide-react";
@@ -20,19 +20,22 @@ export default function DieuXeFormModal({
   
   const [tenNhaXeNgoai, setTenNhaXeNgoai] = useState<string>("");
   const [bienSoXeNgoai, setBienSoXeNgoai] = useState<string>("");
+  const [laiXeNameNgoai, setLaiXeNameNgoai] = useState<string>("");
 
   const [autoFilled, setAutoFilled] = useState(false);
 
   useEffect(() => {
     if (initialData) {
-      setLoaiNhaXeChuyen((initialData.loaiNhaXeChuyen as any) || "noi_bo");
+      const isThueNgoai = initialData.loaiNhaXeChuyen === "thue_ngoai";
+      setLoaiNhaXeChuyen(isThueNgoai ? "thue_ngoai" : "noi_bo");
       setXeId(initialData.xeId || null);
       setLaiXeId(initialData.laiXeId || null);
-      setLaiXeName(initialData.laiXeName || "");
+      setLaiXeName(isThueNgoai ? "" : (initialData.laiXeName || ""));
       setRomoocId(initialData.romoocId || null);
       
       setTenNhaXeNgoai(initialData.tenNhaXeNgoai || "");
       setBienSoXeNgoai(initialData.bienSoXeNgoai || "");
+      setLaiXeNameNgoai(isThueNgoai ? (initialData.laiXeName || "") : "");
       
       setAutoFilled(false);
     }
@@ -104,7 +107,7 @@ export default function DieuXeFormModal({
     setIsSubmitting(true);
     try {
       const isGaned = (loaiNhaXeChuyen === "noi_bo" && (xeId || laiXeId || romoocId)) || 
-                      (loaiNhaXeChuyen === "thue_ngoai" && (tenNhaXeNgoai || bienSoXeNgoai));
+                      (loaiNhaXeChuyen === "thue_ngoai" && (tenNhaXeNgoai.trim() || bienSoXeNgoai.trim() || laiXeNameNgoai.trim()));
                       
       const res = await fetch(`/api/lo-hang/${initialData.id}`, {
         method: "PATCH",
@@ -113,12 +116,12 @@ export default function DieuXeFormModal({
           loaiNhaXeChuyen,
           xeId: loaiNhaXeChuyen === "noi_bo" ? xeId : null,
           laiXeId: loaiNhaXeChuyen === "noi_bo" ? laiXeId : null,
-          laiXeName: loaiNhaXeChuyen === "noi_bo" ? laiXeName : null,
+          laiXeName: loaiNhaXeChuyen === "noi_bo" ? (laiXeName || null) : (laiXeNameNgoai.trim() || null),
           romoocId: loaiNhaXeChuyen === "noi_bo" ? romoocId : null,
-          tenNhaXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? tenNhaXeNgoai : null,
-          bienSoXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? bienSoXeNgoai : null,
+          tenNhaXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (tenNhaXeNgoai.trim() || null) : null,
+          bienSoXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (bienSoXeNgoai.trim() || null) : null,
           trangThai: isGaned ? "da_gan_xe" : "chua_gan_xe",
-          ghiChu: "Đã cập nhật gán xe qua Điều xe"
+          lichSuGhiChu: "Đã cập nhật gán xe qua Điều xe"
         })
       });
       
@@ -153,7 +156,7 @@ export default function DieuXeFormModal({
                   onChange={() => setLoaiNhaXeChuyen("noi_bo")}
                   className="w-4 h-4 text-blue-600 focus:ring-blue-500"
                 />
-                <span className="text-sm font-medium">Nhà xe nội bộ</span>
+                <span className="text-sm font-medium">Nhà xe nội bộ (VTHL)</span>
               </label>
               <label className="flex items-center space-x-2 cursor-pointer">
                 <input
@@ -236,13 +239,23 @@ export default function DieuXeFormModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Biển số xe / Ghi chú</label>
+                  <label className="block text-sm font-medium mb-1">Biển số xe (BKS)</label>
                   <input
                     type="text"
                     value={bienSoXeNgoai}
                     onChange={(e) => setBienSoXeNgoai(e.target.value)}
                     className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    placeholder="Nhập biển số xe hoặc ghi chú..."
+                    placeholder="Nhập biển số xe..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Tên lái xe</label>
+                  <input
+                    type="text"
+                    value={laiXeNameNgoai}
+                    onChange={(e) => setLaiXeNameNgoai(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    placeholder="Nhập tên lái xe..."
                   />
                 </div>
               </>

@@ -42,6 +42,9 @@ export type LoHangType = {
   cangHa?: { id: number; tenCang: string } | null;
   cangHaText?: string | null;
   laiXeName?: string | null;
+  loaiNhaXeChuyen?: string | null;
+  laiXeId?: number | null;
+  romoocId?: number | null;
   xeId?: number | null;
   xe?: { id: number; bienSoXe: string } | null;
   bienSoXeNgoai?: string | null;
@@ -1110,7 +1113,7 @@ export default function LoHangTable({
           {row.cangHa?.tenCang || row.cangHaText || "-"}
         </td>
 
-        {/* 16. Sub */}
+        {/* 16. Nhà xe */}
         <td
           style={{
             width: `${columnWidths.tenNhaXeNgoai}px`,
@@ -1118,9 +1121,21 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.tenNhaXeNgoai}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.tenNhaXeNgoai || ""}
+          title={(() => {
+            const nhaXeDisplay =
+              row.tenNhaXeNgoai?.trim() ||
+              (row.loaiNhaXeChuyen !== "thue_ngoai" &&
+              (row.xeId || row.laiXeId || row.romoocId || row.trangThai !== "chua_gan_xe")
+                ? "VTHL"
+                : "");
+            return nhaXeDisplay;
+          })()}
         >
-          {row.tenNhaXeNgoai || "-"}
+          {row.tenNhaXeNgoai?.trim() ||
+            (row.loaiNhaXeChuyen !== "thue_ngoai" &&
+            (row.xeId || row.laiXeId || row.romoocId || row.trangThai !== "chua_gan_xe")
+              ? "VTHL"
+              : "-")}
         </td>
 
         {/* 17. Biển số xe */}
@@ -1189,9 +1204,15 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.ghiChu}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600", cellPy)}
-          title={row.ghiChu || ""}
+          title={(() => {
+            const rawGhiChu = row.ghiChu?.trim() || "";
+            return rawGhiChu === "Đã cập nhật gán xe qua Điều xe" ? "" : rawGhiChu;
+          })()}
         >
-          {row.ghiChu || "-"}
+          {(() => {
+            const rawGhiChu = row.ghiChu?.trim() || "";
+            return (rawGhiChu === "Đã cập nhật gán xe qua Điều xe" ? "" : rawGhiChu) || "-";
+          })()}
         </td>
       </tr>
     );

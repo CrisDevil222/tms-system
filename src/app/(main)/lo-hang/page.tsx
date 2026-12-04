@@ -2,7 +2,7 @@
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Plus, Search, Filter, ChevronDown, ChevronRight, Edit, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
+import { Plus, Search, Filter, ChevronDown, ChevronRight, Edit, Copy, Trash2, Printer, Download, LayoutTemplate, Columns } from "lucide-react";
 import LoHangTable from "./components/LoHangTable";
 import LoHangFormModal from "./components/LoHangFormModal";
 import LoHangDetailsModal from "./components/LoHangDetailsModal";
@@ -65,6 +65,9 @@ export default function LoHangPage() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedLoHang, setSelectedLoHang] = useState<any>(null);
   const [viewId, setViewId] = useState<number | null>(null);
+  const [isCopying, setIsCopying] = useState(false);
+  const [requireDateChange, setRequireDateChange] = useState(false);
+  const [copiedOriginalDate, setCopiedOriginalDate] = useState<string>("");
 
   // Layout enhancements
   const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
@@ -157,12 +160,81 @@ export default function LoHangPage() {
 
   const handleOpenAdd = () => {
     setSelectedLoHang(null);
+    setRequireDateChange(false);
+    setCopiedOriginalDate("");
     setIsFormOpen(true);
   };
 
   const handleEdit = (loHang: any) => {
     setSelectedLoHang(loHang);
+    setRequireDateChange(false);
+    setCopiedOriginalDate("");
     setIsFormOpen(true);
+  };
+
+  const handleCopy = async (row: any) => {
+    setIsCopying(true);
+    try {
+      const origDate = row.ngayKeoVe ? new Date(row.ngayKeoVe).toISOString().split("T")[0] : "";
+      const sanitizedGhiChu =
+        row.ghiChu === "Đã cập nhật gán xe qua Điều xe" ? null : (row.ghiChu || null);
+
+      const res = await fetch("/api/lo-hang", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          saleId: row.saleId ?? null,
+          saleName: row.saleName || null,
+          maKhachHang: row.maKhachHang || null,
+          tenKhachHang: row.tenKhachHang || null,
+          ngayDongTraHang: row.ngayDongTraHang || null,
+          ngayKeoVe: origDate || null,
+          gioHenLay: row.gioHenLay || null,
+          tenHangHoa: row.tenHangHoa,
+          soBookBill: row.soBookBill || null,
+          soToKhai: row.soToKhai || null,
+          soChi: row.soChi || null,
+          daiLy: row.daiLy || null,
+          loaiCont: row.loaiCont || "20DC",
+          loaiHangHoa: row.loaiHangHoa || null,
+          loaiHang: row.loaiHang || "Nhap",
+          isHangChiDinh: Boolean(row.isHangChiDinh),
+          hangTauId: row.hangTauId ?? null,
+          cangNangId: row.cangNangId ?? null,
+          cangNangText: row.cangNangText || null,
+          cangHaId: row.cangHaId ?? null,
+          cangHaText: row.cangHaText || null,
+          diemDongTraHang: row.diemDongTraHang || null,
+          loaiXeYeuCau: row.loaiXeYeuCau || null,
+          ghiChu: sanitizedGhiChu,
+          giaCuocVanChuyen: row.giaCuocVanChuyen ?? null,
+          trangThai: "chua_gan_xe",
+        }),
+      });
+
+      if (res.status === 403) {
+        const json = await res.json();
+        alert(json.error || "Bạn không có quyền thực hiện thao tác này");
+        return;
+      }
+
+      if (res.ok) {
+        const json = await res.json();
+        const copiedLoHang = json.data;
+        await fetchData();
+        setSelectedLoHang(copiedLoHang);
+        setCopiedOriginalDate(origDate);
+        setRequireDateChange(true);
+        setIsFormOpen(true);
+      } else {
+        const err = await res.json();
+        alert(err.error || "Có lỗi xảy ra khi sao chép lô hàng");
+      }
+    } catch (error) {
+      alert("Lỗi kết nối server khi sao chép lô hàng");
+    } finally {
+      setIsCopying(false);
+    }
   };
 
   const handleView = (id: number) => {
@@ -419,6 +491,17 @@ export default function LoHangPage() {
               Sửa
             </button>
             <button
+              disabled={!selectedRow || isCopying}
+              onClick={() => selectedRow && handleCopy(selectedRow)}
+              className={clsx(
+                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                selectedRow && !isCopying ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+              )}
+            >
+              <Copy className={clsx("w-3.5 h-3.5 mr-1", selectedRow && !isCopying ? "text-cyan-600" : "text-gray-300")} />
+              {isCopying ? "Đang copy..." : "Copy"}
+            </button>
+            <button
               disabled={!selectedRow}
               onClick={() => selectedRow && handleDelete(selectedRow.id)}
               className={clsx(
@@ -536,9 +619,15 @@ export default function LoHangPage() {
       {isFormOpen && (
         <LoHangFormModal
           isOpen={isFormOpen}
-          onClose={() => setIsFormOpen(false)}
+          onClose={() => {
+            setIsFormOpen(false);
+            setRequireDateChange(false);
+            setCopiedOriginalDate("");
+          }}
           initialData={selectedLoHang}
           onSuccess={handleRefresh}
+          requireDateChange={requireDateChange}
+          originalNgayKeoVe={copiedOriginalDate}
         />
       )}
 
