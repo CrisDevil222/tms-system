@@ -25,7 +25,7 @@ const schema = z.object({
   soToKhai: z.string().optional(),
   soBookBill: z.string().optional(),
   soChi: z.string().optional(),
-  hangTauId: z.coerce.number().optional().nullable(),
+  hangTauId: z.union([z.coerce.number(), z.literal(""), z.null(), z.undefined()]),
   cangNangInput: z.string().optional(),
   cangHaInput: z.string().optional(),
   daiLy: z.string().optional(),
@@ -35,7 +35,7 @@ const schema = z.object({
   ghiChu: z.string().optional(),
   isHangChiDinh: z.boolean().optional().default(false),
   sdtLaiXeNhanh: z.string().optional(),
-  giaCuocVanChuyen: z.coerce.number().optional().nullable(),
+  giaCuocVanChuyen: z.union([z.coerce.number(), z.literal(""), z.null(), z.undefined()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -59,6 +59,14 @@ const GIO_GIAO_OPTIONS = Array.from({ length: 24 }, (_, i) => {
   const hh = String(i).padStart(2, "0");
   return { value: `${hh}h`, label: `${hh}h` };
 });
+
+function getTodayLocalYMD(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 interface CustomTransportRow {
   id: number;
@@ -93,6 +101,7 @@ export default function LoHangFormModal({
     { id: 1, loaiCont: "", soLuong: "" },
   ]);
   const [transportError, setTransportError] = useState<string>("");
+  const [formErrorSummary, setFormErrorSummary] = useState<string>("");
 
   // Edit mode transport state
   const [editLoaiContSelect, setEditLoaiContSelect] = useState<string>("20DC");
@@ -141,6 +150,7 @@ export default function LoHangFormModal({
 
   useEffect(() => {
     setTransportError("");
+    setFormErrorSummary("");
     if (initialData) {
       const sanitizedGhiChu =
         initialData.ghiChu === "Đã cập nhật gán xe qua Điều xe" ? "" : (initialData.ghiChu || "");
@@ -193,7 +203,7 @@ export default function LoHangFormModal({
         loaiHangHoa: "le",
         loaiHang: "Nhap",
         gioHenLay: "",
-        ngayKeoVe: "",
+        ngayKeoVe: getTodayLocalYMD(),
         soToKhai: "",
         soBookBill: "",
         soChi: "",
@@ -261,7 +271,19 @@ export default function LoHangFormModal({
     });
   };
 
+  const onInvalid = (fieldErrors: Record<string, any>) => {
+    const messages = Object.values(fieldErrors)
+      .map((err: any) => err?.message)
+      .filter((msg): msg is string => typeof msg === "string" && msg.length > 0);
+    setFormErrorSummary(
+      messages.length > 0
+        ? messages.join(" • ")
+        : "Vui lòng kiểm tra lại các trường thông tin bắt buộc."
+    );
+  };
+
   const onSubmit = async (data: FormData) => {
+    setFormErrorSummary("");
     if (isDateUnchanged) return;
 
     const payload: any = { ...data };
@@ -413,7 +435,7 @@ export default function LoHangFormModal({
           </div>
         )}
 
-        <form id="lohang-form" onSubmit={handleSubmit(onSubmit)}>
+        <form id="lohang-form" onSubmit={handleSubmit(onSubmit, onInvalid)}>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
 
             {/* NHÓM 1: THÔNG TIN LÔ HÀNG */}
@@ -722,24 +744,33 @@ export default function LoHangFormModal({
       </div>
 
       {/* FOOTER ĐÍNH ĐÁY VỚI PADDING NHỎ GỌN */}
-      <div className="px-5 py-2 border-t flex justify-end gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-4 py-1.5 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium text-sm transition bg-white"
-        >
-          Hủy
-        </button>
-        <button
-          type="submit"
-          form="lohang-form"
-          disabled={isSubmitting || isDateUnchanged}
-          title={isDateUnchanged ? "Vui lòng đổi Ngày kế hoạch sang ngày khác trước khi lưu" : undefined}
-          className="px-6 py-1.5 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center font-medium text-sm shadow-sm transition"
-        >
-          {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-          {isSubmitting ? "Đang lưu..." : "Lưu lại"}
-        </button>
+      <div className="px-5 py-2 border-t flex items-center justify-between gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
+        <div className="flex-1 min-w-0">
+          {formErrorSummary && (
+            <p className="text-red-600 text-xs font-medium truncate" title={formErrorSummary}>
+              {formErrorSummary}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium text-sm transition bg-white"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            form="lohang-form"
+            disabled={isSubmitting || isDateUnchanged}
+            title={isDateUnchanged ? "Vui lòng đổi Ngày kế hoạch sang ngày khác trước khi lưu" : undefined}
+            className="px-6 py-1.5 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center font-medium text-sm shadow-sm transition"
+          >
+            {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+            {isSubmitting ? "Đang lưu..." : "Lưu lại"}
+          </button>
+        </div>
       </div>
     </FormModal>
   );

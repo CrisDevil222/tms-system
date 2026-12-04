@@ -20,8 +20,8 @@ export default function LoHangPage() {
   
   // Filters
   const [search, setSearch] = useState("");
-  const [ngayKeoVeTu, setNgayKeoVeTu] = useState('2024-01-01');
-  const [ngayKeoVeDen, setNgayKeoVeDen] = useState('2026-12-31');
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
   const [maKhachHang, setMaKhachHang] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
@@ -46,13 +46,15 @@ export default function LoHangPage() {
   };
 
   const isFilterActive = useMemo(() => {
+    const defaultFrom = dateLimitWindow?.min || "";
+    const defaultTo = dateLimitWindow?.max || "";
     return Boolean(
       (search && search.trim() !== "") ||
       (maKhachHang && maKhachHang !== "") ||
-      (ngayKeoVeTu && ngayKeoVeTu !== "2024-01-01") ||
-      (ngayKeoVeDen && ngayKeoVeDen !== "2026-12-31")
+      (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
+      (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, ngayKeoVeTu, ngayKeoVeDen]);
+  }, [search, maKhachHang, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   
   // Pagination
@@ -118,7 +120,9 @@ export default function LoHangPage() {
       if (ngayKeoVeTu && ngayKeoVeDen) {
         query.append("ngayKeoVe", `${ngayKeoVeTu}_${ngayKeoVeDen}`);
       } else if (ngayKeoVeTu) {
-        query.append("ngayKeoVe", ngayKeoVeTu);
+        query.append("ngayKeoVe", `${ngayKeoVeTu}_`);
+      } else if (ngayKeoVeDen) {
+        query.append("ngayKeoVe", `_${ngayKeoVeDen}`);
       }
       if (maKhachHang) query.append("maKhachHang", maKhachHang);
 
@@ -135,12 +139,12 @@ export default function LoHangPage() {
       if (json.isDateLimited && json.dateLimitWindow) {
         setDateLimitWindow(json.dateLimitWindow);
         setNgayKeoVeTu((prev) =>
-          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+          !prev || prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
             ? json.dateLimitWindow.min
             : prev
         );
         setNgayKeoVeDen((prev) =>
-          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+          !prev || prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
             ? json.dateLimitWindow.max
             : prev
         );

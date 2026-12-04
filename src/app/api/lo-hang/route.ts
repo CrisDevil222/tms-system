@@ -36,24 +36,34 @@ export async function GET(req: NextRequest) {
     if (maKhachHang) whereClause.maKhachHang = maKhachHang;
     
     if (ngayKeoVeStr) {
-      // Parse YYYY-MM-DD directly as UTC 00:00:00
-      const datesParts = ngayKeoVeStr.split('_');
-      if (datesParts.length === 2) {
-        const startDate = new Date(datesParts[0]);
-        const endDate = new Date(datesParts[1]);
-        endDate.setDate(endDate.getDate() + 1);
-        whereClause.ngayKeoVe = {
-          gte: startDate,
-          lt: endDate
-        };
+      // Parse YYYY-MM-DD directly as UTC 00:00:00 (supports start_end, start_, _end, or single date)
+      if (ngayKeoVeStr.includes("_")) {
+        const [startStr, endStr] = ngayKeoVeStr.split("_");
+        const range: { gte?: Date; lt?: Date } = {};
+        if (startStr) {
+          const startDate = new Date(startStr);
+          if (!Number.isNaN(startDate.getTime())) range.gte = startDate;
+        }
+        if (endStr) {
+          const endDate = new Date(endStr);
+          if (!Number.isNaN(endDate.getTime())) {
+            endDate.setDate(endDate.getDate() + 1);
+            range.lt = endDate;
+          }
+        }
+        if (range.gte || range.lt) {
+          whereClause.ngayKeoVe = range;
+        }
       } else {
         const startOfDay = new Date(ngayKeoVeStr);
-        const nextDay = new Date(startOfDay);
-        nextDay.setDate(nextDay.getDate() + 1);
-        whereClause.ngayKeoVe = {
-          gte: startOfDay,
-          lt: nextDay
-        };
+        if (!Number.isNaN(startOfDay.getTime())) {
+          const nextDay = new Date(startOfDay);
+          nextDay.setDate(nextDay.getDate() + 1);
+          whereClause.ngayKeoVe = {
+            gte: startOfDay,
+            lt: nextDay,
+          };
+        }
       }
     }
 

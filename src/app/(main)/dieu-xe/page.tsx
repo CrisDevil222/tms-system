@@ -15,8 +15,8 @@ export default function DieuXePage() {
   // Filters (Admin xem toàn bộ; tài khoản khác bị giới hạn 4 ngày: hôm qua -> ngày kia từ API)
   const [search, setSearch] = useState("");
   const [ganXeFilter, setGanXeFilter] = useState("chua_gan_xe");
-  const [ngayKeoVeTu, setNgayKeoVeTu] = useState("2024-01-01");
-  const [ngayKeoVeDen, setNgayKeoVeDen] = useState("2026-12-31");
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
   const [maKhachHang, setMaKhachHang] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
@@ -41,8 +41,8 @@ export default function DieuXePage() {
   };
 
   const isFilterActive = useMemo(() => {
-    const defaultFrom = dateLimitWindow?.min || "2024-01-01";
-    const defaultTo = dateLimitWindow?.max || "2026-12-31";
+    const defaultFrom = dateLimitWindow?.min || "";
+    const defaultTo = dateLimitWindow?.max || "";
     return Boolean(
       (search && search.trim() !== "") ||
         (maKhachHang && maKhachHang !== "") ||
@@ -125,7 +125,9 @@ export default function DieuXePage() {
       if (ngayKeoVeTu && ngayKeoVeDen) {
         query.append("ngayKeoVe", `${ngayKeoVeTu}_${ngayKeoVeDen}`);
       } else if (ngayKeoVeTu) {
-        query.append("ngayKeoVe", ngayKeoVeTu);
+        query.append("ngayKeoVe", `${ngayKeoVeTu}_`);
+      } else if (ngayKeoVeDen) {
+        query.append("ngayKeoVe", `_${ngayKeoVeDen}`);
       }
       if (maKhachHang) query.append("maKhachHang", maKhachHang);
 
@@ -136,12 +138,12 @@ export default function DieuXePage() {
       if (json.isDateLimited && json.dateLimitWindow) {
         setDateLimitWindow(json.dateLimitWindow);
         setNgayKeoVeTu((prev) =>
-          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+          !prev || prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
             ? json.dateLimitWindow.min
             : prev
         );
         setNgayKeoVeDen((prev) =>
-          prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
+          !prev || prev < json.dateLimitWindow.min || prev > json.dateLimitWindow.max
             ? json.dateLimitWindow.max
             : prev
         );
