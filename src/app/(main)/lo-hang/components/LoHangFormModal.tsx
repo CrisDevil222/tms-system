@@ -16,7 +16,7 @@ const schema = z.object({
   loaiCont: z.string().optional(),
   loaiHangHoa: z.string().optional(),
   gioHenLay: z.string().optional(),
-  ngayKeoVe: z.string().optional().nullable().refine(val => {
+  ngayKeoVe: z.string().nullable().optional().refine(val => {
     if (!val) return true;
     const maxDate = new Date();
     maxDate.setDate(maxDate.getDate() + 30);
@@ -25,7 +25,7 @@ const schema = z.object({
   soToKhai: z.string().optional(),
   soBookBill: z.string().optional(),
   soChi: z.string().optional(),
-  hangTauId: z.union([z.coerce.number(), z.literal(""), z.null(), z.undefined()]),
+  hangTauId: z.any().optional(),
   cangNangInput: z.string().optional(),
   cangHaInput: z.string().optional(),
   daiLy: z.string().optional(),
@@ -33,9 +33,9 @@ const schema = z.object({
   loaiHang: z.string().min(1, "Phân loại Nhập/Xuất không được để trống"),
   loaiXeYeuCau: z.string().optional(),
   ghiChu: z.string().optional(),
-  isHangChiDinh: z.boolean().optional().default(false),
+  isHangChiDinh: z.boolean().optional(),
   sdtLaiXeNhanh: z.string().optional(),
-  giaCuocVanChuyen: z.union([z.coerce.number(), z.literal(""), z.null(), z.undefined()]),
+  giaCuocVanChuyen: z.any().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -152,8 +152,8 @@ export default function LoHangFormModal({
     setTransportError("");
     setFormErrorSummary("");
     if (initialData) {
-      const sanitizedGhiChu =
-        initialData.ghiChu === "Đã cập nhật gán xe qua Điều xe" ? "" : (initialData.ghiChu || "");
+      const rawGhiChu = (initialData.ghiChu || "").trim();
+      const sanitizedGhiChu = /^Đã (cập nhật )?(gán|ghép) xe qua Điều xe$/i.test(rawGhiChu) ? "" : rawGhiChu;
       const existingLoaiCont = (initialData.loaiCont || "").trim();
 
       if (existingLoaiCont && !PRESET_LOAI_XE_CONT.includes(existingLoaiCont)) {

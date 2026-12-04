@@ -1206,12 +1206,12 @@ export default function LoHangTable({
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600", cellPy)}
           title={(() => {
             const rawGhiChu = row.ghiChu?.trim() || "";
-            return rawGhiChu === "Đã cập nhật gán xe qua Điều xe" ? "" : rawGhiChu;
+            return /^Đã (cập nhật )?(gán|ghép) xe qua Điều xe$/i.test(rawGhiChu) ? "" : rawGhiChu;
           })()}
         >
           {(() => {
             const rawGhiChu = row.ghiChu?.trim() || "";
-            return (rawGhiChu === "Đã cập nhật gán xe qua Điều xe" ? "" : rawGhiChu) || "-";
+            return (/^Đã (cập nhật )?(gán|ghép) xe qua Điều xe$/i.test(rawGhiChu) ? "" : rawGhiChu) || "-";
           })()}
         </td>
       </tr>

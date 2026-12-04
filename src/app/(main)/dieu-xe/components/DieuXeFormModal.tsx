@@ -121,7 +121,6 @@ export default function DieuXeFormModal({
           tenNhaXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (tenNhaXeNgoai.trim() || null) : null,
           bienSoXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (bienSoXeNgoai.trim() || null) : null,
           trangThai: isGaned ? "da_gan_xe" : "chua_gan_xe",
-          lichSuGhiChu: "Đã cập nhật gán xe qua Điều xe"
         })
       });
       

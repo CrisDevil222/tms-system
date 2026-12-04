@@ -180,8 +180,8 @@ export default function LoHangPage() {
     setIsCopying(true);
     try {
       const origDate = row.ngayKeoVe ? new Date(row.ngayKeoVe).toISOString().split("T")[0] : "";
-      const sanitizedGhiChu =
-        row.ghiChu === "Đã cập nhật gán xe qua Điều xe" ? null : (row.ghiChu || null);
+      const rawGhiChu = (row.ghiChu || "").trim();
+      const sanitizedGhiChu = /^Đã (cập nhật )?(gán|ghép) xe qua Điều xe$/i.test(rawGhiChu) ? null : (rawGhiChu || null);
 
       const res = await fetch("/api/lo-hang", {
         method: "POST",
