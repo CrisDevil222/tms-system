@@ -24,6 +24,7 @@ model LoHang {
   soBookBill      String?
   soToKhai        String?
   soChi           String?
+  soSeal          String?
   daiLy           String?
   loaiCont        String?
   loaiHangHoa     String?

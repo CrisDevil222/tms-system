@@ -12,7 +12,7 @@ const schema = z.object({
   maLo: z.string().optional(),
   maKhachHang: z.string().min(1, "Khách hàng không được để trống"),
   tenKhachHang: z.string().optional(),
-  tenHangHoa: z.string().min(1, "Tên hàng hóa không được để trống"),
+  tenHangHoa: z.string().optional(),
   loaiCont: z.string().optional(),
   loaiHangHoa: z.string().optional(),
   gioHenLay: z.string().optional(),
@@ -25,6 +25,7 @@ const schema = z.object({
   soToKhai: z.string().optional(),
   soBookBill: z.string().optional(),
   soChi: z.string().optional(),
+  soSeal: z.string().optional(),
   hangTauId: z.any().optional(),
   cangNangInput: z.string().optional(),
   cangHaInput: z.string().optional(),
@@ -123,7 +124,8 @@ export default function LoHangFormModal({
       cangNangInput: "",
       cangHaInput: "",
       loaiXeYeuCau: "",
-      sdtLaiXeNhanh: ""
+      sdtLaiXeNhanh: "",
+      soSeal: ""
     }
   });
 
@@ -177,6 +179,7 @@ export default function LoHangFormModal({
         soToKhai: initialData.soToKhai || "",
         soBookBill: initialData.soBookBill || "",
         soChi: initialData.soChi || "",
+        soSeal: initialData.soSeal || "",
         hangTauId: initialData.hangTauId || null,
         cangNangInput: initialData.cangNangText || initialData.cangNang?.tenCang || "",
         cangHaInput: initialData.cangHaText || initialData.cangHa?.tenCang || "",
@@ -207,6 +210,7 @@ export default function LoHangFormModal({
         soToKhai: "",
         soBookBill: "",
         soChi: "",
+        soSeal: "",
         hangTauId: null,
         cangNangInput: "",
         cangHaInput: "",
@@ -494,10 +498,6 @@ export default function LoHangFormModal({
               </select>
             </div>
 
-            <div className="sm:col-span-2">
-              {renderInput("tenHangHoa", "Mô tả hàng hóa (*)")}
-            </div>
-
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-0.5">Giờ giao</label>
               <select
@@ -534,11 +534,13 @@ export default function LoHangFormModal({
               {errors.ngayKeoVe && <p className="text-red-500 text-[11px] mt-0.5">{(errors.ngayKeoVe as any)?.message}</p>}
             </div>
 
+            {renderInput("daiLy", "Đại lý")}
+
             {/* Hồ sơ vận tải */}
             {renderInput("soToKhai", "Số Tờ khai")}
             {renderInput("soBookBill", "Booking / Bill")}
-            {renderInput("soChi", "Chi tiết hàng")}
-            {renderInput("daiLy", "Đại lý")}
+            {renderInput("soChi", "Chi tiết hàng / Số công")}
+            {renderInput("soSeal", "Seal#")}
 
             {/* Chuyển Loại xe, Hãng tàu, Cảng nâng, Cảng hạ lên Thông tin Lô hàng */}
             <div>

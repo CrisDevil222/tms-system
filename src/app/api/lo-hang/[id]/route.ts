@@ -43,6 +43,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const updateData: any = { ...restBody };
     delete updateData.maLo;
 
+    if (restBody.tenHangHoa === undefined) {
+      delete updateData.tenHangHoa;
+    } else if (restBody.tenHangHoa === null) {
+      updateData.tenHangHoa = "";
+    }
+
     if (restBody.ngayDongTraHang !== undefined) {
       updateData.ngayDongTraHang = restBody.ngayDongTraHang ? new Date(restBody.ngayDongTraHang) : null;
     }

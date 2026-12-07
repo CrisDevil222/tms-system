@@ -34,6 +34,7 @@ export type LoHangType = {
   soToKhai?: string | null;
   soBookBill?: string | null;
   soChi?: string | null;
+  soSeal?: string | null;
   daiLy?: string | null;
   hangTau?: { id: number; tenHangTau: string } | null;
   cangNang?: { id: number; tenCang: string } | null;
@@ -71,38 +72,32 @@ const TRANG_THAI_LABELS: Record<string, string> = {
   "huy": "Hủy",
 };
 
-// ĐỘ RỘNG MẶC ĐỊNH CO DÃN (+21% SO VỚI V6 ĐỂ LẤP ĐẦY MÀN HÌNH)
+// ĐỘ RỘNG MẶC ĐỊNH CO DÃN VỪA KHÍT MÀN HÌNH 1920x1080 KHÔNG CẦN THANH CUỘN NGANG
 const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
-  // Cột hẹp
-  stt: 34,             // STT
-  gioHenLay: 41,       // Giờ KH
-  loaiCont: 51,        // Loại xe
-  loaiHangHoa: 72,     // Phân loại (Nhập/Xuất/Khác) hoặc Trạng thái (Chưa/Đã gán xe)
-  daiLy: 56,           // Đại lý
-  tenNhaXeNgoai: 63,   // Nhà xe
-
-  // Cột vừa
-  ngayKeoVe: 70,       // Ngày KH
-  soToKhai: 65,        // Số Tờ khai
-  hangTau: 63,         // Hãng tàu
-  cangNang: 70,        // Cảng nâng
-  cangHa: 68,          // Cảng hạ
-  bienSoXeNgoai: 70,   // BKS
-  laiXeName: 80,       // Tên lái xe
-  soBookBill: 92,      // Bill/Booking
-  soChi: 90,           // Chi tiết hàng
-
-  // Cột rộng
-  tenKhachHang: 111,   // Tên KH
-  diemDongTraHang: 254,// Tuyến đường vận chuyển
-
-  // Các cột phía sau Tên lái xe
-  sdtLaiXeNhanh: 99,   // SĐT lái xe
-  saleName: 65,        // Sale
-  ghiChu: 127,         // Ghi chú
+  stt: 32,              // STT
+  ngayKeoVe: 68,        // Ngày KH
+  gioHenLay: 38,        // Giờ KH
+  tenKhachHang: 110,    // Tên KH
+  loaiCont: 48,         // Loại xe
+  loaiHangHoa: 70,      // Phân loại / Trạng thái
+  soToKhai: 65,         // Số Tờ khai
+  soBookBill: 90,       // Bill/Booking
+  soChi: 95,            // Chi tiết hàng/Số công
+  soSeal: 72,           // Seal#
+  hangTau: 58,          // Hãng tàu
+  daiLy: 52,            // Đại lý
+  cangNang: 68,         // Cảng nâng
+  diemDongTraHang: 190, // Tuyến đường vận chuyển (75% của 254px)
+  cangHa: 66,           // Cảng hạ
+  tenNhaXeNgoai: 60,    // Nhà xe
+  bienSoXeNgoai: 70,    // BKS
+  laiXeName: 78,        // Tên lái xe
+  sdtLaiXeNhanh: 96,    // SĐT lái xe
+  saleName: 62,         // Sale
+  ghiChu: 122,          // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v9";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v10";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
@@ -230,6 +225,7 @@ export default function LoHangTable({
   } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [resizingCol, setResizingCol] = useState<string | null>(null);
+  const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
   // Column Widths with LocalStorage persistence
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(DEFAULT_COLUMN_WIDTHS);
@@ -256,10 +252,18 @@ export default function LoHangTable({
   // References for synchronized horizontal scrolling across sections
   const scrollContainersRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const cleanupFnsRef = useRef<Map<string, () => void>>(new Map());
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const topScrollRef = useRef<HTMLDivElement>(null);
   const activeSourceRef = useRef<string | null>(null);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const rafIdRef = useRef<number | null>(null);
+
+  const totalTableWidth = useMemo(() => {
+    return Object.keys(DEFAULT_COLUMN_WIDTHS).reduce(
+      (acc, key) => acc + (columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key]),
+      0
+    );
+  }, [columnWidths]);
 
   const registerContainer = useCallback((groupName: string, el: HTMLDivElement | null) => {
     const existingCleanup = cleanupFnsRef.current.get(groupName);
@@ -268,14 +272,35 @@ export default function LoHangTable({
       cleanupFnsRef.current.delete(groupName);
     }
 
+    if (groupName === "main" && resizeObserverRef.current) {
+      resizeObserverRef.current.disconnect();
+      resizeObserverRef.current = null;
+    }
+
     if (el) {
       scrollContainersRef.current.set(groupName, el);
       const cleanup = attachMouseDragScroll(el, isDraggingRef, 1);
       cleanupFnsRef.current.set(groupName, cleanup);
+
+      if (groupName === "main") {
+        setHasHorizontalOverflow(totalTableWidth > el.clientWidth + 1);
+        const ro = new ResizeObserver(() => {
+          setHasHorizontalOverflow(totalTableWidth > el.clientWidth + 1);
+        });
+        ro.observe(el);
+        resizeObserverRef.current = ro;
+      }
     } else {
       scrollContainersRef.current.delete(groupName);
     }
-  }, []);
+  }, [totalTableWidth]);
+
+  useEffect(() => {
+    const mainEl = scrollContainersRef.current.get("main");
+    if (mainEl) {
+      setHasHorizontalOverflow(totalTableWidth > mainEl.clientWidth + 1);
+    }
+  }, [totalTableWidth]);
 
   // Synchronized scrolling
   const handleSyncScroll = (sourceGroup: string) => {
@@ -345,6 +370,7 @@ export default function LoHangTable({
       window.removeEventListener("wheel", handleWheel);
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+      if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
       cleanupFnsRef.current.forEach((fn) => fn());
       cleanupFnsRef.current.clear();
     };
@@ -475,13 +501,6 @@ export default function LoHangTable({
   const leftSoToKhai = leftPhanLoai + columnWidths.loaiHangHoa;
   const leftBill = leftSoToKhai + columnWidths.soToKhai;
   const leftChiTiet = leftBill + columnWidths.soBookBill;
-
-  const totalTableWidth = useMemo(() => {
-    return Object.keys(DEFAULT_COLUMN_WIDTHS).reduce(
-      (acc, key) => acc + (columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key]),
-      0
-    );
-  }, [columnWidths]);
 
   const renderResizeHandle = (colKey: string) => {
     const isThisResizing = resizingCol === colKey;
@@ -645,7 +664,7 @@ export default function LoHangTable({
           {renderResizeHandle("soBookBill")}
         </th>
 
-        {/* 9. Chi tiết hàng */}
+        {/* 9. Chi tiết hàng/Số công */}
         <th
           style={{
             left: `${leftChiTiet}px`,
@@ -656,9 +675,24 @@ export default function LoHangTable({
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Chi tiết hàng
+            Chi tiết hàng/Số công
           </div>
           {renderResizeHandle("soChi")}
+        </th>
+
+        {/* 10. Seal# */}
+        <th
+          style={{
+            width: `${columnWidths.soSeal}px`,
+            minWidth: `${columnWidths.soSeal}px`,
+            maxWidth: `${columnWidths.soSeal}px`
+          }}
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+        >
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
+            Seal#
+          </div>
+          {renderResizeHandle("soSeal")}
         </th>
 
         {/* 11. Hãng tàu */}
@@ -811,12 +845,12 @@ export default function LoHangTable({
           {renderResizeHandle("saleName")}
         </th>
 
-        {/* 20. Ghi chú */}
+        {/* 21. Ghi chú */}
         <th
           style={{
-            width: `${columnWidths.ghiChu}px`,
+            width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto",
             minWidth: `${columnWidths.ghiChu}px`,
-            maxWidth: `${columnWidths.ghiChu}px`
+            ...(hasHorizontalOverflow ? { maxWidth: `${columnWidths.ghiChu}px` } : {}),
           }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
@@ -1028,7 +1062,7 @@ export default function LoHangTable({
           {row.soBookBill || "-"}
         </td>
 
-        {/* 9. Chi tiết hàng */}
+        {/* 9. Chi tiết hàng/Số công */}
         <td
           style={{
             left: `${leftChiTiet}px`,
@@ -1044,6 +1078,19 @@ export default function LoHangTable({
           title={row.soChi || ""}
         >
           {row.soChi || "-"}
+        </td>
+
+        {/* 10. Seal# */}
+        <td
+          style={{
+            width: `${columnWidths.soSeal}px`,
+            minWidth: `${columnWidths.soSeal}px`,
+            maxWidth: `${columnWidths.soSeal}px`
+          }}
+          className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
+          title={row.soSeal || ""}
+        >
+          {row.soSeal || "-"}
         </td>
 
         {/* 11. Hãng tàu */}
@@ -1196,12 +1243,12 @@ export default function LoHangTable({
           {row.saleName || "-"}
         </td>
 
-        {/* 20. Ghi chú */}
+        {/* 21. Ghi chú */}
         <td
           style={{
-            width: `${columnWidths.ghiChu}px`,
+            width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto",
             minWidth: `${columnWidths.ghiChu}px`,
-            maxWidth: `${columnWidths.ghiChu}px`
+            ...(hasHorizontalOverflow ? { maxWidth: `${columnWidths.ghiChu}px` } : {}),
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600", cellPy)}
           title={(() => {
@@ -1269,11 +1316,14 @@ export default function LoHangTable({
         }
       `}} />
 
-      {/* THANH CUỘN NGANG TRÊN (TOP SCROLLBAR) */}
+      {/* THANH CUỘN NGANG TRÊN (TOP SCROLLBAR - CHỈ HIỆN KHI CẦN CUỘN NGANG) */}
       <div
         ref={topScrollRef}
         onScroll={() => handleSyncScroll("__top__")}
-        className="w-full overflow-x-auto overflow-y-hidden custom-scrollbar h-2 bg-slate-100 border border-gray-200 rounded cursor-pointer select-none flex-shrink-0 mb-0.5"
+        className={clsx(
+          "w-full overflow-x-auto overflow-y-hidden custom-scrollbar h-2 bg-slate-100 border border-gray-200 rounded cursor-pointer select-none flex-shrink-0 mb-0.5",
+          !hasHorizontalOverflow && "hidden"
+        )}
       >
         <div style={{ width: `${totalTableWidth}px`, height: "1px" }} />
       </div>
@@ -1286,7 +1336,10 @@ export default function LoHangTable({
           className="flex-1 min-h-0 w-full overflow-auto custom-scrollbar cursor-grab [contain:paint] [will-change:scroll-position] [transform:translateZ(0)]"
         >
           <table
-            style={{ minWidth: `${totalTableWidth}px`, width: `${totalTableWidth}px` }}
+            style={{
+              minWidth: `${totalTableWidth}px`,
+              width: hasHorizontalOverflow ? `${totalTableWidth}px` : "100%",
+            }}
             className="text-left table-fixed border-separate border-spacing-0"
           >
             <colgroup>
@@ -1299,6 +1352,7 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.soToKhai}px` }} />
               <col style={{ width: `${columnWidths.soBookBill}px` }} />
               <col style={{ width: `${columnWidths.soChi}px` }} />
+              <col style={{ width: `${columnWidths.soSeal}px` }} />
               <col style={{ width: `${columnWidths.hangTau}px` }} />
               <col style={{ width: `${columnWidths.daiLy}px` }} />
               <col style={{ width: `${columnWidths.cangNang}px` }} />
@@ -1309,7 +1363,7 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.laiXeName}px` }} />
               <col style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} />
               <col style={{ width: `${columnWidths.saleName}px` }} />
-              <col style={{ width: `${columnWidths.ghiChu}px` }} />
+              <col style={{ width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto" }} />
             </colgroup>
             {renderTableHeader()}
             <tbody>
