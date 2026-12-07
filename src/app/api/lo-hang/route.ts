@@ -310,11 +310,11 @@ export async function POST(req: NextRequest) {
     const parsedCangHaId = body.cangHaId ? parseInt(String(body.cangHaId), 10) : null;
 
     const created = await prisma.$transaction(async (tx) => {
-      const today = new Date();
-      const yy = today.getFullYear().toString().slice(-2);
-      const mm = (today.getMonth() + 1).toString().padStart(2, '0');
-      const dd = today.getDate().toString().padStart(2, '0');
-      const prefix = `HL${yy}${mm}${dd}`; // HL261011
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const yy = vnNow.getUTCFullYear().toString().slice(-2);
+      const mm = (vnNow.getUTCMonth() + 1).toString().padStart(2, '0');
+      const dd = vnNow.getUTCDate().toString().padStart(2, '0');
+      const prefix = `HL_${yy}${mm}${dd}`; // HL_261207001
 
       const latest = await tx.loHang.findFirst({
         where: { maLo: { startsWith: prefix } },

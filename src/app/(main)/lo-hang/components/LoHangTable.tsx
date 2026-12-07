@@ -155,6 +155,7 @@ function InlinePhoneCell({
     <div
       className="relative flex items-center w-full"
       onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
     >
       <input
         type="text"

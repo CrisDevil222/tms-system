@@ -573,6 +573,7 @@ export default function LoHangPage() {
             onView={handleView}
             onRefresh={handleRefresh}
             onRowClick={handleRowClick}
+            onRowDoubleClick={handleEdit}
             selectedRowId={selectedRowId || undefined}
             isCompact={isCompact}
             onDelete={handleDelete}
