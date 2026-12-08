@@ -4,7 +4,16 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Save, Loader2, AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
+import {
+  Save,
+  Loader2,
+  AlertTriangle,
+  CheckCircle2,
+  Trash2,
+  Plus,
+  ChevronRight,
+  ChevronLeft,
+} from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
 import clsx from "clsx";
 
@@ -14,7 +23,6 @@ const schema = z.object({
   tenKhachHang: z.string().optional(),
   tenHangHoa: z.string().optional(),
   loaiCont: z.string().optional(),
-  loaiHangHoa: z.string().optional(),
   gioHenLay: z.string().optional(),
   ngayKeoVe: z.string().nullable().optional().refine(val => {
     if (!val) return true;
@@ -31,8 +39,7 @@ const schema = z.object({
   cangHaInput: z.string().optional(),
   daiLy: z.string().optional(),
   diemDongTraHang: z.string().optional(),
-  loaiHang: z.string().min(1, "Phân loại Nhập/Xuất không được để trống"),
-  loaiXeYeuCau: z.string().optional(),
+  loaiHang: z.string().min(1, "Loại hàng không được để trống"),
   ghiChu: z.string().optional(),
   isHangChiDinh: z.boolean().optional(),
   sdtLaiXeNhanh: z.string().optional(),
@@ -75,6 +82,17 @@ interface CustomTransportRow {
   soLuong: string;
 }
 
+interface TransportGroup {
+  key: string;
+  loaiCont: string;
+  qty: number;
+}
+
+interface DetailCellValues {
+  soChi: string;
+  soSeal: string;
+}
+
 export default function LoHangFormModal({
   isOpen,
   onClose,
@@ -90,25 +108,44 @@ export default function LoHangFormModal({
   requireDateChange?: boolean;
   originalNgayKeoVe?: string;
 }) {
+  const isEditMode = Boolean(initialData);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
   const [hangTaus, setHangTaus] = useState<any[]>([]);
   const [cangDepots, setCangDepots] = useState<any[]>([]);
 
-  // 2-column transport table states (Create mode)
+  // Màn 2: 2-column transport table states (Create mode)
   const [presetQuantities, setPresetQuantities] = useState<Record<string, string>>({});
   const nextCustomIdRef = useRef(2);
   const [customRows, setCustomRows] = useState<CustomTransportRow[]>([
     { id: 1, loaiCont: "", soLuong: "" },
   ]);
   const [transportError, setTransportError] = useState<string>("");
+
+  // Màn 3: detail rows keyed by `${group.key}::${index}`
+  const [detailValues, setDetailValues] = useState<Record<string, DetailCellValues>>({});
+
+  // Validation error summary
   const [formErrorSummary, setFormErrorSummary] = useState<string>("");
 
   // Edit mode transport state
   const [editLoaiContSelect, setEditLoaiContSelect] = useState<string>("20DC");
   const [editCustomLoaiCont, setEditCustomLoaiCont] = useState<string>("");
 
-  const { register, handleSubmit, formState: { errors }, reset, control, watch, setValue } = useForm<any>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+    control,
+    watch,
+    setValue,
+    trigger,
+    getValues,
+    setError,
+    clearErrors,
+  } = useForm<any>({
     resolver: zodResolver(schema),
     defaultValues: {
       maLo: "",
@@ -116,17 +153,17 @@ export default function LoHangFormModal({
       tenKhachHang: "",
       tenHangHoa: "",
       loaiCont: "20DC",
-      loaiHangHoa: "le",
       loaiHang: "Nhap",
       diemDongTraHang: "",
       ghiChu: "",
       isHangChiDinh: false,
       cangNangInput: "",
       cangHaInput: "",
-      loaiXeYeuCau: "",
       sdtLaiXeNhanh: "",
-      soSeal: ""
-    }
+      soBookBill: "",
+      soChi: "",
+      soSeal: "",
+    },
   });
 
   const watchedNgayKeoVe = watch("ngayKeoVe") || "";
@@ -151,6 +188,7 @@ export default function LoHangFormModal({
   }, [isOpen]);
 
   useEffect(() => {
+    setStep(1);
     setTransportError("");
     setFormErrorSummary("");
     if (initialData) {
@@ -172,7 +210,6 @@ export default function LoHangFormModal({
         tenKhachHang: initialData.tenKhachHang || "",
         tenHangHoa: initialData.tenHangHoa || "",
         loaiCont: existingLoaiCont || "20DC",
-        loaiHangHoa: initialData.loaiHangHoa || "le",
         loaiHang: initialData.loaiHang || "Nhap",
         gioHenLay: initialData.gioHenLay || "",
         ngayKeoVe: initialData.ngayKeoVe ? new Date(initialData.ngayKeoVe).toISOString().split('T')[0] : "",
@@ -185,15 +222,15 @@ export default function LoHangFormModal({
         cangHaInput: initialData.cangHaText || initialData.cangHa?.tenCang || "",
         daiLy: initialData.daiLy || "",
         diemDongTraHang: initialData.diemDongTraHang || "",
-        loaiXeYeuCau: initialData.loaiXeYeuCau || "",
         ghiChu: sanitizedGhiChu,
         isHangChiDinh: initialData.isHangChiDinh || false,
-        sdtLaiXeNhanh: initialData.sdtLaiXeNhanh || ""
+        sdtLaiXeNhanh: initialData.sdtLaiXeNhanh || "",
       });
     } else {
       setPresetQuantities({});
       nextCustomIdRef.current = 2;
       setCustomRows([{ id: 1, loaiCont: "", soLuong: "" }]);
+      setDetailValues({});
       setEditLoaiContSelect("20DC");
       setEditCustomLoaiCont("");
 
@@ -203,7 +240,6 @@ export default function LoHangFormModal({
         tenKhachHang: "",
         tenHangHoa: "",
         loaiCont: "",
-        loaiHangHoa: "le",
         loaiHang: "Nhap",
         gioHenLay: "",
         ngayKeoVe: getTodayLocalYMD(),
@@ -216,28 +252,34 @@ export default function LoHangFormModal({
         cangHaInput: "",
         daiLy: "",
         diemDongTraHang: "",
-        loaiXeYeuCau: "",
         ghiChu: "",
         isHangChiDinh: false,
-        sdtLaiXeNhanh: ""
+        sdtLaiXeNhanh: "",
       });
     }
   }, [initialData, reset, isOpen]);
 
-  const totalOrdersToCreate = useMemo(() => {
-    let total = 0;
+  const transportGroups = useMemo<TransportGroup[]>(() => {
+    const groups: TransportGroup[] = [];
     for (const type of PRESET_LOAI_XE_CONT) {
       const qty = parseInt(presetQuantities[type] || "", 10);
-      if (!Number.isNaN(qty) && qty > 0) total += qty;
-    }
-    for (const row of customRows) {
-      if (row.loaiCont.trim()) {
-        const qty = parseInt(row.soLuong || "", 10);
-        if (!Number.isNaN(qty) && qty > 0) total += qty;
+      if (!Number.isNaN(qty) && qty > 0) {
+        groups.push({ key: `preset:${type}`, loaiCont: type, qty });
       }
     }
-    return total;
+    for (const row of customRows) {
+      const name = row.loaiCont.trim();
+      const qty = parseInt(row.soLuong || "", 10);
+      if (name && !Number.isNaN(qty) && qty > 0) {
+        groups.push({ key: `custom:${row.id}`, loaiCont: name, qty });
+      }
+    }
+    return groups;
   }, [presetQuantities, customRows]);
+
+  const totalOrdersToCreate = useMemo(() => {
+    return transportGroups.reduce((sum, g) => sum + g.qty, 0);
+  }, [transportGroups]);
 
   if (!isOpen) return null;
 
@@ -245,34 +287,119 @@ export default function LoHangFormModal({
 
   const handlePresetQtyChange = (type: string, rawVal: string) => {
     setTransportError("");
+    setFormErrorSummary("");
     const cleaned = sanitizeNaturalNumber(rawVal);
     setPresetQuantities(prev => ({ ...prev, [type]: cleaned }));
   };
 
   const handleCustomRowChange = (id: number, field: "loaiCont" | "soLuong", rawVal: string) => {
     setTransportError("");
+    setFormErrorSummary("");
     const val = field === "soLuong" ? sanitizeNaturalNumber(rawVal) : rawVal;
+    setCustomRows(prev => prev.map(r => (r.id === id ? { ...r, [field]: val } : r)));
+  };
 
-    setCustomRows(prev => {
-      const updated = prev.map(r => (r.id === id ? { ...r, [field]: val } : r));
-      const last = updated[updated.length - 1];
-      if (last && (last.loaiCont.trim() !== "" || last.soLuong !== "")) {
-        updated.push({ id: nextCustomIdRef.current++, loaiCont: "", soLuong: "" });
-      }
-      return updated;
-    });
+  const handleAddCustomRow = () => {
+    setTransportError("");
+    setCustomRows(prev => [...prev, { id: nextCustomIdRef.current++, loaiCont: "", soLuong: "" }]);
   };
 
   const handleRemoveCustomRow = (id: number) => {
     setCustomRows(prev => {
       if (prev.length <= 1) return [{ id: nextCustomIdRef.current++, loaiCont: "", soLuong: "" }];
-      const filtered = prev.filter(r => r.id !== id);
-      const last = filtered[filtered.length - 1];
-      if (!last || last.loaiCont.trim() !== "" || last.soLuong !== "") {
-        filtered.push({ id: nextCustomIdRef.current++, loaiCont: "", soLuong: "" });
-      }
-      return filtered;
+      return prev.filter(r => r.id !== id);
     });
+  };
+
+  const handleDetailChange = (rowKey: string, field: "soChi" | "soSeal", value: string) => {
+    setDetailValues(prev => ({
+      ...prev,
+      [rowKey]: {
+        soChi: field === "soChi" ? value : (prev[rowKey]?.soChi || ""),
+        soSeal: field === "soSeal" ? value : (prev[rowKey]?.soSeal || ""),
+      },
+    }));
+  };
+
+  const validateStep1 = async (): Promise<boolean> => {
+    setFormErrorSummary("");
+    const baseValid = await trigger(["maKhachHang", "loaiHang", "ngayKeoVe"]);
+    const bookVal = (getValues("soBookBill") || "").trim();
+    if (!bookVal) {
+      setError("soBookBill", { type: "manual", message: "Booking / Bill không được để trống" });
+    } else {
+      clearErrors("soBookBill");
+    }
+
+    if (!baseValid || !bookVal) {
+      const msgs: string[] = [];
+      if (!getValues("maKhachHang")) msgs.push("Khách hàng không được để trống");
+      if (!bookVal) msgs.push("Booking / Bill không được để trống");
+      if (errors.ngayKeoVe?.message) msgs.push(String(errors.ngayKeoVe.message));
+      setFormErrorSummary(msgs.join(" • ") || "Vui lòng kiểm tra lại các trường thông tin bắt buộc.");
+      return false;
+    }
+    return true;
+  };
+
+  const validateStep2 = (): boolean => {
+    setTransportError("");
+    setFormErrorSummary("");
+    for (const row of customRows) {
+      const name = row.loaiCont.trim();
+      const qty = parseInt(row.soLuong || "", 10);
+      if (!name && !Number.isNaN(qty) && qty > 0) {
+        const msg = "Vui lòng nhập tên loại xe/cont cho dòng đã điền số lượng.";
+        setTransportError(msg);
+        setFormErrorSummary(msg);
+        return false;
+      }
+    }
+    if (totalOrdersToCreate === 0) {
+      const msg = "Vui lòng nhập số lượng (>= 1) cho ít nhất một loại xe/cont trong bảng Thông tin Vận tải.";
+      setTransportError(msg);
+      setFormErrorSummary(msg);
+      return false;
+    }
+    if (totalOrdersToCreate > 100) {
+      const msg = "Tổng số lượng lô hàng tạo mỗi lần tối đa 100.";
+      setTransportError(msg);
+      setFormErrorSummary(msg);
+      return false;
+    }
+    return true;
+  };
+
+  const handleNextStep = async () => {
+    if (step === 1) {
+      if (await validateStep1()) setStep(2);
+    } else if (step === 2) {
+      if (validateStep2()) setStep(3);
+    }
+  };
+
+  const handleStepTabClick = async (targetStep: 1 | 2 | 3) => {
+    if (targetStep === step) return;
+    if (targetStep < step) {
+      setFormErrorSummary("");
+      setTransportError("");
+      setStep(targetStep);
+      return;
+    }
+    if (step === 1) {
+      if (!(await validateStep1())) return;
+      if (targetStep === 2) {
+        setStep(2);
+        return;
+      }
+      if (!validateStep2()) {
+        setStep(2);
+        return;
+      }
+      setStep(3);
+    } else if (step === 2 && targetStep === 3) {
+      if (validateStep2()) setStep(3);
+    }
   };
 
   const onInvalid = (fieldErrors: Record<string, any>) => {
@@ -292,35 +419,30 @@ export default function LoHangFormModal({
 
     const payload: any = { ...data };
 
-    if (!initialData) {
-      const transportItems: { loaiCont: string; soLuong: number }[] = [];
-
-      for (const type of PRESET_LOAI_XE_CONT) {
-        const qty = parseInt(presetQuantities[type] || "", 10);
-        if (!Number.isNaN(qty) && qty > 0) {
-          transportItems.push({ loaiCont: type, soLuong: qty });
-        }
+    if (!isEditMode) {
+      if (!(await validateStep1())) {
+        setStep(1);
+        return;
       }
-
-      for (const row of customRows) {
-        const name = row.loaiCont.trim();
-        const qty = parseInt(row.soLuong || "", 10);
-        if (!name && !Number.isNaN(qty) && qty > 0) {
-          setTransportError("Vui lòng nhập tên loại xe/cont cho dòng tự do đã điền số lượng.");
-          return;
-        }
-        if (name && !Number.isNaN(qty) && qty > 0) {
-          transportItems.push({ loaiCont: name, soLuong: qty });
-        }
-      }
-
-      if (transportItems.length === 0) {
-        setTransportError("Vui lòng nhập số lượng (>= 1) cho ít nhất một loại xe/cont trong bảng Thông tin Vận tải.");
+      if (!validateStep2()) {
+        setStep(2);
         return;
       }
 
-      payload.transportItems = transportItems;
-      payload.loaiCont = transportItems[0].loaiCont;
+      const transportOrders: { loaiCont: string; soChi: string; soSeal: string }[] = [];
+      for (const group of transportGroups) {
+        for (let i = 0; i < group.qty; i++) {
+          const cell = detailValues[`${group.key}::${i}`];
+          transportOrders.push({
+            loaiCont: group.loaiCont,
+            soChi: cell?.soChi?.trim() || "",
+            soSeal: cell?.soSeal?.trim() || "",
+          });
+        }
+      }
+
+      payload.transportOrders = transportOrders;
+      payload.loaiCont = transportOrders[0].loaiCont;
     } else {
       const effectiveLoaiCont =
         editLoaiContSelect === "__custom__" ? editCustomLoaiCont.trim() : editLoaiContSelect.trim();
@@ -372,7 +494,7 @@ export default function LoHangFormModal({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
 
       if (res.status === 403) {
@@ -404,16 +526,442 @@ export default function LoHangFormModal({
         type={type}
         {...register(name)}
         className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-        placeholder={placeholder || `Nhập ${label.toLowerCase()}...`}
+        placeholder={placeholder || `Nhập ${label.replace(" (*)", "").toLowerCase()}...`}
         step={type === 'number' ? 'any' : undefined}
       />
       {errors[name] && <p className="text-red-500 text-[11px] mt-0.5">{(errors[name] as any)?.message}</p>}
     </div>
   );
 
+  // Reusable "Thông tin chung" block (Màn 1 & Edit mode)
+  const renderThongTinChung = () => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
+      <div className="col-span-full border-b pb-1">
+        <h3 className="text-sm font-semibold text-green-700">Thông tin chung</h3>
+      </div>
+
+      {/* Hàng 1: Giữ nguyên (Mã lô | Khách hàng (*) | Loại hàng) */}
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Mã lô</label>
+        <input
+          type="text"
+          value={initialData ? initialData.maLo : "(Sẽ tự động sinh)"}
+          readOnly
+          className="w-full h-8 px-2.5 py-1 text-sm border rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+        />
+      </div>
+
+      <div className="sm:col-span-2">
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Khách hàng (*)</label>
+        <Controller
+          control={control}
+          name="maKhachHang"
+          render={({ field }) => (
+            <select
+              {...field}
+              value={field.value ?? ""}
+              className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+              onChange={(e) => {
+                field.onChange(e.target.value);
+                const kh = khachHangs.find(k => k.value === e.target.value);
+                if (kh) setValue("tenKhachHang", kh.label);
+              }}
+            >
+              <option value="">Chọn khách hàng...</option>
+              {khachHangs.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+            </select>
+          )}
+        />
+        {errors.maKhachHang && <p className="text-red-500 text-[11px] mt-0.5">{errors.maKhachHang.message as string}</p>}
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại hàng</label>
+        <select {...register("loaiHang")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+          <option value="Nhap">Nhập</option>
+          <option value="Xuat">Xuất</option>
+          <option value="NoiDia">Nội địa</option>
+        </select>
+      </div>
+
+      {/* Hàng 2: Số Tờ khai | Booking / Bill (*) | Đại lý | Hãng tàu */}
+      {renderInput("soToKhai", "Số Tờ khai")}
+      {renderInput("soBookBill", isEditMode ? "Booking / Bill" : "Booking / Bill (*)", "text", "Nhập booking / bill...")}
+      {renderInput("daiLy", "Đại lý")}
+
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
+        <Controller control={control} name="hangTauId" render={({ field }) => (
+          <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+            <option value="">Chọn hãng tàu...</option>
+            {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
+          </select>
+        )} />
+      </div>
+
+      {/* Hàng 3: Cảng nâng | Cảng hạ / CFS | Ngày kế hoạch | Giờ giao */}
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng nâng</label>
+        <input list="cang-depots-list" {...register("cangNangInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng hạ / CFS</label>
+        <input list="cang-depots-list" {...register("cangHaInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
+      </div>
+
+      <div>
+        <label className={clsx("block text-xs font-medium mb-0.5", isDateUnchanged ? "text-amber-700 font-semibold" : "text-gray-700")}>
+          Ngày kế hoạch {requireDateChange ? "(*)" : ""}
+        </label>
+        <input
+          type="date"
+          {...register("ngayKeoVe")}
+          className={clsx(
+            "w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1",
+            isDateUnchanged
+              ? "border-amber-500 bg-amber-50/50 ring-1 ring-amber-400 focus:ring-amber-500"
+              : "focus:ring-blue-500"
+          )}
+        />
+        {errors.ngayKeoVe && <p className="text-red-500 text-[11px] mt-0.5">{(errors.ngayKeoVe as any)?.message}</p>}
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Giờ giao</label>
+        <select
+          {...register("gioHenLay")}
+          className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+        >
+          <option value="">-- Chọn giờ --</option>
+          {GIO_GIAO_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+          {initialData?.gioHenLay &&
+            !GIO_GIAO_OPTIONS.some((o) => o.value === initialData.gioHenLay) && (
+              <option value={initialData.gioHenLay}>{initialData.gioHenLay}</option>
+            )}
+        </select>
+      </div>
+
+      <div className="col-span-full">
+        {renderInput("diemDongTraHang", "Tuyến đường vận chuyển")}
+      </div>
+
+      <div className="col-span-full">
+        {renderInput("ghiChu", "Ghi chú")}
+      </div>
+
+      <div className="col-span-full">
+        <label className="w-full h-8 flex items-center space-x-2 cursor-pointer bg-yellow-50 px-2.5 rounded-md border border-yellow-200">
+          <input
+            type="checkbox"
+            {...register("isHangChiDinh")}
+            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+          />
+          <span className="text-xs font-medium text-gray-800">Đánh dấu là Hàng chỉ định (Ưu tiên hiển thị nhóm riêng)</span>
+        </label>
+      </div>
+    </div>
+  );
+
+  // Màn 2: Thông tin vận tải (Create mode)
+  const renderThongTinVanTaiStep2 = () => (
+    <div className="space-y-2.5">
+      <div className="border-b pb-1 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-green-700">Thông tin vận tải</h3>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-medium text-slate-600">
+            Tổng số lô hàng sẽ tạo:{" "}
+            <strong className={clsx(totalOrdersToCreate > 0 ? "text-blue-600" : "text-red-500")}>
+              {totalOrdersToCreate}
+            </strong>
+          </span>
+          <button
+            type="button"
+            onClick={handleAddCustomRow}
+            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Thêm mới
+          </button>
+        </div>
+      </div>
+
+      <div className="border border-slate-200 rounded-lg overflow-hidden">
+        <table className="w-full text-sm border-collapse">
+          <thead className="bg-slate-100 text-slate-700 text-xs uppercase">
+            <tr>
+              <th className="px-3 py-1.5 text-left border-b border-r border-slate-200 w-3/5">
+                Loại xe / Cont
+              </th>
+              <th className="px-3 py-1.5 text-center border-b border-slate-200 w-2/5">
+                Số lượng
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {PRESET_LOAI_XE_CONT.map((type) => (
+              <tr key={type} className="hover:bg-slate-50">
+                <td className="px-3 py-1 border-r border-slate-200 font-medium text-slate-800">
+                  {type}
+                </td>
+                <td className="px-2 py-1 text-center">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={presetQuantities[type] || ""}
+                    onChange={(e) => handlePresetQtyChange(type, e.target.value)}
+                    placeholder="0"
+                    className="w-full h-7 px-2 text-center border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                  />
+                </td>
+              </tr>
+            ))}
+            {customRows.map((row) => (
+              <tr key={row.id} className="bg-amber-50/30 hover:bg-amber-50/60">
+                <td className="px-2 py-1 border-r border-slate-200">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={row.loaiCont}
+                      onChange={(e) => handleCustomRowChange(row.id, "loaiCont", e.target.value)}
+                      placeholder="-"
+                      className="w-full h-7 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+                    />
+                    {customRows.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCustomRow(row.id)}
+                        className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
+                        title="Xóa dòng này"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </td>
+                <td className="px-2 py-1 text-center">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={row.soLuong}
+                    onChange={(e) => handleCustomRowChange(row.id, "soLuong", e.target.value)}
+                    placeholder="0"
+                    className="w-full h-7 px-2 text-center border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {transportError && (
+        <p className="text-red-500 text-xs font-medium">{transportError}</p>
+      )}
+    </div>
+  );
+
+  // Màn 3: Bảng chi tiết hàng / cont# & seal# (Optional, số hàng ngang phụ thuộc số lượng ở màn 2)
+  const renderChiTietHangStep3 = () => (
+    <div className="space-y-2.5">
+      <div className="border-b pb-1 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-green-700">
+          Chi tiết hàng &amp; Seal#
+        </h3>
+        <span className="text-xs text-slate-500 italic">
+          Tùy chọn — không có trường bắt buộc ({totalOrdersToCreate} lô hàng)
+        </span>
+      </div>
+
+      <div className="border border-slate-300 rounded-lg overflow-hidden">
+        <table className="w-full text-sm border-collapse">
+          <thead className="bg-slate-100 text-slate-800 text-xs uppercase">
+            <tr>
+              <th className="px-3 py-2 text-center border-b border-r border-slate-300 w-1/5">
+                loại xe
+              </th>
+              <th className="px-3 py-2 text-left border-b border-r border-slate-300 w-2/5">
+                chi tiết hàng /cont#
+              </th>
+              <th className="px-3 py-2 text-left border-b border-slate-300 w-2/5">
+                seal#
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {transportGroups.map((group, groupIdx) =>
+              Array.from({ length: group.qty }, (_, itemIdx) => {
+                const rowKey = `${group.key}::${itemIdx}`;
+                const cell = detailValues[rowKey] || { soChi: "", soSeal: "" };
+                const isGroupTop = groupIdx > 0 && itemIdx === 0;
+                return (
+                  <tr
+                    key={rowKey}
+                    className={clsx(
+                      "hover:bg-slate-50",
+                      isGroupTop && "border-t-2 border-t-slate-400"
+                    )}
+                  >
+                    {itemIdx === 0 && (
+                      <td
+                        rowSpan={group.qty}
+                        className="px-3 py-2 text-center align-middle font-bold text-slate-800 bg-slate-50/70 border-r border-b border-slate-300"
+                      >
+                        {group.loaiCont}
+                      </td>
+                    )}
+                    <td className="px-2 py-1 border-r border-b border-slate-300">
+                      <input
+                        type="text"
+                        value={cell.soChi}
+                        onChange={(e) => handleDetailChange(rowKey, "soChi", e.target.value)}
+                        placeholder={`Nhập chi tiết hàng / cont# (${group.loaiCont} #${itemIdx + 1})...`}
+                        className="w-full h-7 px-2 text-sm border border-transparent hover:border-slate-200 focus:border-blue-500 rounded focus:outline-none bg-transparent focus:bg-white"
+                      />
+                    </td>
+                    <td className="px-2 py-1 border-b border-slate-300">
+                      <input
+                        type="text"
+                        value={cell.soSeal}
+                        onChange={(e) => handleDetailChange(rowKey, "soSeal", e.target.value)}
+                        placeholder={`Nhập seal# (${group.loaiCont} #${itemIdx + 1})...`}
+                        className="w-full h-7 px-2 text-sm border border-transparent hover:border-slate-200 focus:border-blue-500 rounded focus:outline-none bg-transparent focus:bg-white"
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  // Edit mode: single-row transport + detail editing
+  const renderEditTransportAndDetail = () => (
+    <div className="mt-3 space-y-2">
+      <div className="border-b pb-1">
+        <h3 className="text-sm font-semibold text-green-700">Thông tin vận tải &amp; Chi tiết hàng</h3>
+      </div>
+
+      <div className="border border-slate-300 rounded-lg overflow-hidden">
+        <table className="w-full text-sm border-collapse">
+          <thead className="bg-slate-100 text-slate-800 text-xs uppercase">
+            <tr>
+              <th className="px-3 py-1.5 text-left border-b border-r border-slate-300 w-1/3">
+                Loại xe / Cont
+              </th>
+              <th className="px-3 py-1.5 text-left border-b border-r border-slate-300 w-1/3">
+                Chi tiết hàng / Cont#
+              </th>
+              <th className="px-3 py-1.5 text-left border-b border-slate-300 w-1/3">
+                Seal#
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-2 py-1.5 border-r border-slate-300 align-top">
+                <div className="flex flex-col gap-1.5">
+                  <select
+                    value={editLoaiContSelect}
+                    onChange={(e) => {
+                      setTransportError("");
+                      setEditLoaiContSelect(e.target.value);
+                    }}
+                    className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                  >
+                    {PRESET_LOAI_XE_CONT.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                    <option value="__custom__">-</option>
+                  </select>
+                  {editLoaiContSelect === "__custom__" && (
+                    <input
+                      type="text"
+                      value={editCustomLoaiCont}
+                      onChange={(e) => {
+                        setTransportError("");
+                        setEditCustomLoaiCont(e.target.value);
+                      }}
+                      placeholder="-"
+                      className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                    />
+                  )}
+                </div>
+              </td>
+              <td className="px-2 py-1.5 border-r border-slate-300 align-top">
+                <input
+                  type="text"
+                  {...register("soChi")}
+                  placeholder="Nhập chi tiết hàng / cont#..."
+                  className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </td>
+              <td className="px-2 py-1.5 align-top">
+                <input
+                  type="text"
+                  {...register("soSeal")}
+                  placeholder="Nhập seal#..."
+                  className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {transportError && (
+        <p className="text-red-500 text-xs font-medium">{transportError}</p>
+      )}
+    </div>
+  );
+
   return (
     <FormModal isOpen={isOpen} onClose={onClose} title={initialData ? "Sửa lô hàng" : "Thêm lô hàng mới"} width="xl">
       <div className="px-5 py-2.5">
+        {/* Stepper bar in Create mode */}
+        {!isEditMode && (
+          <div className="mb-3 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+            {[
+              { num: 1 as const, label: "1. Thông tin chung" },
+              { num: 2 as const, label: "2. Thông tin vận tải" },
+              { num: 3 as const, label: "3. Chi tiết hàng & Seal#" },
+            ].map((item, idx) => {
+              const isActive = step === item.num;
+              const isCompleted = step > item.num;
+              return (
+                <div key={item.num} className="flex items-center flex-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => handleStepTabClick(item.num)}
+                    className={clsx(
+                      "w-full px-3 py-1.5 rounded-md text-xs font-semibold transition-colors text-center truncate cursor-pointer",
+                      isActive
+                        ? "bg-blue-600 text-white shadow-sm"
+                        : isCompleted
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                  {idx < 2 && (
+                    <ChevronRight className="w-4 h-4 text-slate-400 mx-1 flex-shrink-0" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {requireDateChange && (
           <div
             className={clsx(
@@ -440,304 +988,18 @@ export default function LoHangFormModal({
         )}
 
         <form id="lohang-form" onSubmit={handleSubmit(onSubmit, onInvalid)}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
-
-            {/* NHÓM 1: THÔNG TIN LÔ HÀNG */}
-            <div className="col-span-full border-b pb-1">
-              <h3 className="text-sm font-semibold text-green-700">Thông tin Lô hàng</h3>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Mã lô</label>
-              <input
-                type="text"
-                value={initialData ? initialData.maLo : "(Sẽ tự động sinh)"}
-                readOnly
-                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Khách hàng (*)</label>
-              <Controller
-                control={control}
-                name="maKhachHang"
-                render={({ field }) => (
-                  <select
-                    {...field}
-                    value={field.value ?? ""}
-                    className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    onChange={(e) => {
-                      field.onChange(e.target.value);
-                      const kh = khachHangs.find(k => k.value === e.target.value);
-                      if (kh) setValue("tenKhachHang", kh.label);
-                    }}
-                  >
-                    <option value="">Chọn khách hàng...</option>
-                    {khachHangs.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
-                  </select>
-                )}
-              />
-              {errors.maKhachHang && <p className="text-red-500 text-[11px] mt-0.5">{errors.maKhachHang.message as string}</p>}
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại hàng</label>
-              <select {...register("loaiHang")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-                <option value="Nhap">Nhập</option>
-                <option value="Xuat">Xuất</option>
-                <option value="NoiDia">Nội địa</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Phân loại</label>
-              <select {...register("loaiHangHoa")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-                <option value="le">Lẻ</option>
-                <option value="khac">Khác</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Giờ giao</label>
-              <select
-                {...register("gioHenLay")}
-                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-              >
-                <option value="">-- Chọn giờ --</option>
-                {GIO_GIAO_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-                {initialData?.gioHenLay &&
-                  !GIO_GIAO_OPTIONS.some((o) => o.value === initialData.gioHenLay) && (
-                    <option value={initialData.gioHenLay}>{initialData.gioHenLay}</option>
-                  )}
-              </select>
-            </div>
-
-            <div>
-              <label className={clsx("block text-xs font-medium mb-0.5", isDateUnchanged ? "text-amber-700 font-semibold" : "text-gray-700")}>
-                Ngày kế hoạch {requireDateChange ? "(*)" : ""}
-              </label>
-              <input
-                type="date"
-                {...register("ngayKeoVe")}
-                className={clsx(
-                  "w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1",
-                  isDateUnchanged
-                    ? "border-amber-500 bg-amber-50/50 ring-1 ring-amber-400 focus:ring-amber-500"
-                    : "focus:ring-blue-500"
-                )}
-              />
-              {errors.ngayKeoVe && <p className="text-red-500 text-[11px] mt-0.5">{(errors.ngayKeoVe as any)?.message}</p>}
-            </div>
-
-            {renderInput("daiLy", "Đại lý")}
-
-            {/* Hồ sơ vận tải */}
-            {renderInput("soToKhai", "Số Tờ khai")}
-            {renderInput("soBookBill", "Booking / Bill")}
-            {renderInput("soChi", "Chi tiết hàng / Số công")}
-            {renderInput("soSeal", "Seal#")}
-
-            {/* Chuyển Loại xe, Hãng tàu, Cảng nâng, Cảng hạ lên Thông tin Lô hàng */}
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại xe</label>
-              <select {...register("loaiXeYeuCau")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-                <option value="">Chọn loại xe...</option>
-                <option value="xe_dau_keo">Xe đầu kéo</option>
-                <option value="xe_tai">Xe tải</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
-              <Controller control={control} name="hangTauId" render={({ field }) => (
-                <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-                  <option value="">Chọn hãng tàu...</option>
-                  {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
-                </select>
-              )} />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng nâng</label>
-              <input list="cang-depots-list" {...register("cangNangInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng hạ / CFS</label>
-              <input list="cang-depots-list" {...register("cangHaInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
-            </div>
-
-            <div className="col-span-full">
-              {renderInput("diemDongTraHang", "Tuyến đường vận chuyển")}
-            </div>
-
-            <div className="col-span-full">
-              {renderInput("ghiChu", "Ghi chú")}
-            </div>
-
-            {/* Checkbox hàng chỉ định */}
-            <div className="col-span-full">
-              <label className="w-full h-8 flex items-center space-x-2 cursor-pointer bg-yellow-50 px-2.5 rounded-md border border-yellow-200">
-                <input
-                  type="checkbox"
-                  {...register("isHangChiDinh")}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <span className="text-xs font-medium text-gray-800">Đánh dấu là Hàng chỉ định (Ưu tiên hiển thị nhóm riêng)</span>
-              </label>
-            </div>
-
-            {/* NHÓM 2: THÔNG TIN VẬN TẢI (BẢNG 2 CỘT) */}
-            <div className="col-span-full border-b pb-1 mt-1 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-green-700">Thông tin Vận tải</h3>
-              {!initialData && (
-                <span className="text-xs font-medium text-slate-600">
-                  Tổng số lô hàng sẽ tạo:{" "}
-                  <strong className={clsx(totalOrdersToCreate > 0 ? "text-blue-600" : "text-red-500")}>
-                    {totalOrdersToCreate}
-                  </strong>
-                </span>
-              )}
-            </div>
-
-            <div className="col-span-full">
-              {!initialData ? (
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <table className="w-full text-sm border-collapse">
-                    <thead className="bg-slate-100 text-slate-700 text-xs uppercase">
-                      <tr>
-                        <th className="px-3 py-1.5 text-left border-b border-r border-slate-200 w-3/5">
-                          Loại xe / Cont
-                        </th>
-                        <th className="px-3 py-1.5 text-center border-b border-slate-200 w-2/5">
-                          Số lượng
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {PRESET_LOAI_XE_CONT.map((type) => (
-                        <tr key={type} className="hover:bg-slate-50">
-                          <td className="px-3 py-1 border-r border-slate-200 font-medium text-slate-800">
-                            {type}
-                          </td>
-                          <td className="px-2 py-1 text-center">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={presetQuantities[type] || ""}
-                              onChange={(e) => handlePresetQtyChange(type, e.target.value)}
-                              placeholder="0"
-                              className="w-full h-7 px-2 text-center border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                      {customRows.map((row, idx) => {
-                        const isLastBlank = idx === customRows.length - 1 && !row.loaiCont.trim() && !row.soLuong;
-                        return (
-                          <tr key={row.id} className="bg-amber-50/30 hover:bg-amber-50/60">
-                            <td className="px-2 py-1 border-r border-slate-200">
-                              <div className="flex items-center gap-1.5">
-                                <input
-                                  type="text"
-                                  value={row.loaiCont}
-                                  onChange={(e) => handleCustomRowChange(row.id, "loaiCont", e.target.value)}
-                                  placeholder="Nhập loại xe/cont tự do (VD: 15T, Xe lạnh)..."
-                                  className="w-full h-7 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
-                                />
-                                {!isLastBlank && customRows.length > 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveCustomRow(row.id)}
-                                    className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                                    title="Xóa dòng này"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-2 py-1 text-center">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={row.soLuong}
-                                onChange={(e) => handleCustomRowChange(row.id, "soLuong", e.target.value)}
-                                placeholder="0"
-                                className="w-full h-7 px-2 text-center border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <table className="w-full text-sm border-collapse">
-                    <thead className="bg-slate-100 text-slate-700 text-xs uppercase">
-                      <tr>
-                        <th className="px-3 py-1.5 text-left border-b border-r border-slate-200 w-3/5">
-                          Loại xe / Cont
-                        </th>
-                        <th className="px-3 py-1.5 text-center border-b border-slate-200 w-2/5">
-                          Số lượng
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="px-2 py-1.5 border-r border-slate-200">
-                          <div className="flex flex-col sm:flex-row gap-2">
-                            <select
-                              value={editLoaiContSelect}
-                              onChange={(e) => {
-                                setTransportError("");
-                                setEditLoaiContSelect(e.target.value);
-                              }}
-                              className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                            >
-                              {PRESET_LOAI_XE_CONT.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                              <option value="__custom__">Nhập tự do...</option>
-                            </select>
-                            {editLoaiContSelect === "__custom__" && (
-                              <input
-                                type="text"
-                                value={editCustomLoaiCont}
-                                onChange={(e) => {
-                                  setTransportError("");
-                                  setEditCustomLoaiCont(e.target.value);
-                                }}
-                                placeholder="Nhập loại xe/cont tự do..."
-                                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                              />
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-3 py-1.5 text-center font-semibold text-slate-700 bg-slate-50">
-                          1
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {transportError && (
-                <p className="text-red-500 text-xs mt-1 font-medium">{transportError}</p>
-              )}
-            </div>
-          </div>
+          {isEditMode ? (
+            <>
+              {renderThongTinChung()}
+              {renderEditTransportAndDetail()}
+            </>
+          ) : (
+            <>
+              <div className={step === 1 ? "block" : "hidden"}>{renderThongTinChung()}</div>
+              <div className={step === 2 ? "block" : "hidden"}>{renderThongTinVanTaiStep2()}</div>
+              <div className={step === 3 ? "block" : "hidden"}>{renderChiTietHangStep3()}</div>
+            </>
+          )}
 
           <datalist id="cang-depots-list">
             {cangDepots.map(c => <option key={c.value} value={c.label} />)}
@@ -745,7 +1007,7 @@ export default function LoHangFormModal({
         </form>
       </div>
 
-      {/* FOOTER ĐÍNH ĐÁY VỚI PADDING NHỎ GỌN */}
+      {/* FOOTER ĐÍNH ĐÁY */}
       <div className="px-5 py-2 border-t flex items-center justify-between gap-3 bg-gray-50 rounded-b-xl sticky bottom-0 z-10">
         <div className="flex-1 min-w-0">
           {formErrorSummary && (
@@ -754,7 +1016,22 @@ export default function LoHangFormModal({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-2.5 flex-shrink-0">
+          {!isEditMode && step > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setFormErrorSummary("");
+                setTransportError("");
+                setStep((step - 1) as 1 | 2);
+              }}
+              className="px-4 py-1.5 border rounded-lg text-gray-700 hover:bg-gray-100 font-medium text-sm transition bg-white inline-flex items-center"
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" />
+              Quay lại
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onClose}
@@ -762,16 +1039,28 @@ export default function LoHangFormModal({
           >
             Hủy
           </button>
-          <button
-            type="submit"
-            form="lohang-form"
-            disabled={isSubmitting || isDateUnchanged}
-            title={isDateUnchanged ? "Vui lòng đổi Ngày kế hoạch sang ngày khác trước khi lưu" : undefined}
-            className="px-6 py-1.5 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center font-medium text-sm shadow-sm transition"
-          >
-            {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-            {isSubmitting ? "Đang lưu..." : "Lưu lại"}
-          </button>
+
+          {!isEditMode && step < 3 ? (
+            <button
+              type="button"
+              onClick={handleNextStep}
+              className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg inline-flex items-center font-medium text-sm shadow-sm transition cursor-pointer"
+            >
+              Tiếp theo
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              form="lohang-form"
+              disabled={isSubmitting || isDateUnchanged}
+              title={isDateUnchanged ? "Vui lòng đổi Ngày kế hoạch sang ngày khác trước khi lưu" : undefined}
+              className="px-6 py-1.5 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center font-medium text-sm shadow-sm transition cursor-pointer"
+            >
+              {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              {isSubmitting ? "Đang lưu..." : "Lưu lại"}
+            </button>
+          )}
         </div>
       </div>
     </FormModal>

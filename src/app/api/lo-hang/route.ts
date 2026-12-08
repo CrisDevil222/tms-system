@@ -269,8 +269,33 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
 
-    const rowsToCreate: string[] = [];
-    if (Array.isArray(body.transportItems) && body.transportItems.length > 0) {
+    interface OrderSpec {
+      loaiCont: string;
+      soChi: string | null;
+      soSeal: string | null;
+    }
+
+    const rowsToCreate: OrderSpec[] = [];
+    if (Array.isArray(body.transportOrders) && body.transportOrders.length > 0) {
+      for (const item of body.transportOrders) {
+        const loaiCont = typeof item?.loaiCont === "string" ? item.loaiCont.trim() : "";
+        if (!loaiCont) {
+          return NextResponse.json(
+            { error: "Thông tin vận tải không hợp lệ: loại xe/cont không được trống" },
+            { status: 400 }
+          );
+        }
+        const soChiVal = typeof item?.soChi === "string" && item.soChi.trim() ? item.soChi.trim() : null;
+        const soSealVal = typeof item?.soSeal === "string" && item.soSeal.trim() ? item.soSeal.trim() : null;
+        rowsToCreate.push({ loaiCont, soChi: soChiVal, soSeal: soSealVal });
+      }
+      if (rowsToCreate.length === 0 || rowsToCreate.length > 100) {
+        return NextResponse.json(
+          { error: "Tổng số lượng lô hàng tạo mỗi lần phải từ 1 đến 100" },
+          { status: 400 }
+        );
+      }
+    } else if (Array.isArray(body.transportItems) && body.transportItems.length > 0) {
       for (const item of body.transportItems) {
         const loaiCont = typeof item?.loaiCont === "string" ? item.loaiCont.trim() : "";
         const qty = Number(item?.soLuong);
@@ -281,7 +306,11 @@ export async function POST(req: NextRequest) {
           );
         }
         for (let i = 0; i < qty; i++) {
-          rowsToCreate.push(loaiCont);
+          rowsToCreate.push({
+            loaiCont,
+            soChi: body.soChi || null,
+            soSeal: body.soSeal || null,
+          });
         }
       }
       if (rowsToCreate.length === 0 || rowsToCreate.length > 100) {
@@ -297,11 +326,15 @@ export async function POST(req: NextRequest) {
       const totalCont = q20 + q40 + q45;
 
       if (totalCont > 1) {
-        for (let i = 0; i < q20; i++) rowsToCreate.push("20DC");
-        for (let i = 0; i < q40; i++) rowsToCreate.push("40DC");
-        for (let i = 0; i < q45; i++) rowsToCreate.push("45HC");
+        for (let i = 0; i < q20; i++) rowsToCreate.push({ loaiCont: "20DC", soChi: body.soChi || null, soSeal: body.soSeal || null });
+        for (let i = 0; i < q40; i++) rowsToCreate.push({ loaiCont: "40DC", soChi: body.soChi || null, soSeal: body.soSeal || null });
+        for (let i = 0; i < q45; i++) rowsToCreate.push({ loaiCont: "45HC", soChi: body.soChi || null, soSeal: body.soSeal || null });
       } else {
-        rowsToCreate.push(body.loaiCont ? String(body.loaiCont).trim() : "");
+        rowsToCreate.push({
+          loaiCont: body.loaiCont ? String(body.loaiCont).trim() : "",
+          soChi: body.soChi || null,
+          soSeal: body.soSeal || null,
+        });
       }
     }
 
@@ -326,7 +359,7 @@ export async function POST(req: NextRequest) {
       let nextSeq = Number.isNaN(lastSeq) ? 1 : lastSeq + 1;
 
       const createdRows = [];
-      for (const loaiContVal of rowsToCreate) {
+      for (const orderSpec of rowsToCreate) {
         const stt = String(nextSeq++).padStart(3, '0');
         const maLo = `${prefix}${stt}`;
 
@@ -345,10 +378,10 @@ export async function POST(req: NextRequest) {
             tenHangHoa: typeof body.tenHangHoa === "string" ? body.tenHangHoa : "",
             soBookBill: body.soBookBill || null,
             soToKhai: body.soToKhai || null,
-            soChi: body.soChi || null,
-            soSeal: body.soSeal || null,
+            soChi: orderSpec.soChi,
+            soSeal: orderSpec.soSeal,
             daiLy: body.daiLy || null,
-            loaiCont: loaiContVal || null,
+            loaiCont: orderSpec.loaiCont || null,
             loaiHangHoa: body.loaiHangHoa || null,
             loaiHang: body.loaiHang || null,
             isHangChiDinh: Boolean(body.isHangChiDinh),

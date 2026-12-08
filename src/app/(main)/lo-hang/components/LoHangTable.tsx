@@ -81,9 +81,9 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   loaiCont: 48,         // Loại xe
   loaiHangHoa: 70,      // Phân loại / Trạng thái
   soToKhai: 65,         // Số Tờ khai
-  soBookBill: 90,       // Bill/Booking
+  soBookBill: 86,       // Bill/Booking
   soChi: 95,            // Chi tiết hàng/Số công
-  soSeal: 72,           // Seal#
+  soSeal: 68,           // Seal#
   hangTau: 58,          // Hãng tàu
   daiLy: 52,            // Đại lý
   cangNang: 68,         // Cảng nâng
@@ -91,13 +91,13 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   cangHa: 66,           // Cảng hạ
   tenNhaXeNgoai: 60,    // Nhà xe
   bienSoXeNgoai: 70,    // BKS
-  laiXeName: 78,        // Tên lái xe
-  sdtLaiXeNhanh: 96,    // SĐT lái xe
-  saleName: 62,         // Sale
-  ghiChu: 122,          // Ghi chú
+  laiXeName: 116,       // Tên lái xe (đủ rộng cho họ tên 4 từ)
+  sdtLaiXeNhanh: 86,    // SĐT lái xe
+  saleName: 58,         // Sale
+  ghiChu: 104,          // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v10";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v11";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
