@@ -7,6 +7,7 @@ import LoHangTable from "./components/LoHangTable";
 import LoHangFormModal from "./components/LoHangFormModal";
 import LoHangDetailsModal from "./components/LoHangDetailsModal";
 import PageHeader from "@/components/ui/PageHeader";
+import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
 import clsx from "clsx";
 
 
@@ -17,6 +18,8 @@ export default function LoHangPage() {
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
+  const [duplicateAlert, setDuplicateAlert] = useState<DuplicateAlertSummary | null>(null);
+  const [showDuplicatePopup, setShowDuplicatePopup] = useState(false);
   
   // Filters
   const [search, setSearch] = useState("");
@@ -136,6 +139,13 @@ export default function LoHangPage() {
       const json = await res.json();
       setData(json.data || []);
       setTotalCount(json.totalCount || 0);
+      if (json.duplicateAlert && json.duplicateAlert.totalViolatingOrders > 0) {
+        setDuplicateAlert(json.duplicateAlert);
+        setShowDuplicatePopup(true);
+      } else {
+        setDuplicateAlert(null);
+        setShowDuplicatePopup(false);
+      }
       if (json.isDateLimited && json.dateLimitWindow) {
         setDateLimitWindow(json.dateLimitWindow);
         setNgayKeoVeTu((prev) =>
@@ -644,6 +654,12 @@ export default function LoHangPage() {
           id={viewId}
         />
       )}
+
+      <DuplicateAlertPopup
+        alert={duplicateAlert}
+        visible={showDuplicatePopup}
+        onClose={() => setShowDuplicatePopup(false)}
+      />
     </div>
   );
 }

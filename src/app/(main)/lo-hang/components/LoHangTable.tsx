@@ -35,6 +35,7 @@ export type LoHangType = {
   soBookBill?: string | null;
   soChi?: string | null;
   soSeal?: string | null;
+  duplicateFields?: string[];
   daiLy?: string | null;
   hangTau?: { id: number; tenHangTau: string } | null;
   cangNang?: { id: number; tenCang: string } | null;
@@ -866,14 +867,24 @@ export default function LoHangTable({
 
   const renderRow = (row: LoHangType, index: number) => {
     const isSelected = row.id === selectedRowId;
+    const dupFields = row.duplicateFields || [];
+    const hasDuplicate = dupFields.length > 0;
+    const isDupToKhai = dupFields.includes("soToKhai");
+    const isDupBookBill = dupFields.includes("soBookBill");
+    const isDupChi = dupFields.includes("soChi");
+    const isDupSeal = dupFields.includes("soSeal");
     const cellPy = isCompact ? "py-[2px]" : "py-1";
 
     const solidStickyBg = isSelected
       ? "bg-blue-100"
+      : hasDuplicate
+      ? "bg-red-50 group-hover:bg-red-100"
       : (index % 2 === 0 ? "bg-white group-hover:bg-slate-100" : "bg-slate-50 group-hover:bg-slate-100");
 
     const rowBg = isSelected
       ? "bg-blue-100"
+      : hasDuplicate
+      ? "bg-red-50/90 hover:bg-red-100"
       : (index % 2 === 0 ? "bg-white hover:bg-slate-100" : "bg-slate-50 hover:bg-slate-100");
 
     return (
@@ -901,10 +912,12 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.stt}px`
           }}
           className={clsx(
-            "sticky z-20 px-1 text-center font-semibold text-slate-600 border-r border-gray-200 select-none overflow-hidden whitespace-nowrap",
+            "sticky z-20 px-1 text-center font-semibold border-r border-gray-200 select-none overflow-hidden whitespace-nowrap",
+            hasDuplicate ? "text-red-700 border-l-4 border-l-red-500" : "text-slate-600",
             solidStickyBg,
             cellPy
           )}
+          title={hasDuplicate ? "Lô hàng bị trùng dữ liệu (Số tờ khai / Bill / Chi tiết hàng / Seal#)" : undefined}
         >
           {index + 1}
         </td>
@@ -1036,11 +1049,12 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soToKhai}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis",
-            solidStickyBg,
+            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
+            isDupToKhai ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
+            !isDupToKhai && solidStickyBg,
             cellPy
           )}
-          title={row.soToKhai || ""}
+          title={isDupToKhai ? `Trùng Số tờ khai: ${row.soToKhai || ""}` : (row.soToKhai || "")}
         >
           {row.soToKhai || "-"}
         </td>
@@ -1054,11 +1068,12 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soBookBill}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis",
-            solidStickyBg,
+            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
+            isDupBookBill ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
+            !isDupBookBill && solidStickyBg,
             cellPy
           )}
-          title={row.soBookBill || ""}
+          title={isDupBookBill ? `Trùng Bill/Booking: ${row.soBookBill || ""}` : (row.soBookBill || "")}
         >
           {row.soBookBill || "-"}
         </td>
@@ -1072,11 +1087,12 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soChi}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis",
-            solidStickyBg,
+            "sticky z-20 px-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap overflow-hidden text-ellipsis",
+            isDupChi ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
+            !isDupChi && solidStickyBg,
             cellPy
           )}
-          title={row.soChi || ""}
+          title={isDupChi ? `Trùng Chi tiết hàng: ${row.soChi || ""}` : (row.soChi || "")}
         >
           {row.soChi || "-"}
         </td>
@@ -1088,8 +1104,12 @@ export default function LoHangTable({
             minWidth: `${columnWidths.soSeal}px`,
             maxWidth: `${columnWidths.soSeal}px`
           }}
-          className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.soSeal || ""}
+          className={clsx(
+            "relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
+            isDupSeal ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
+            cellPy
+          )}
+          title={isDupSeal ? `Trùng Seal#: ${row.soSeal || ""}` : (row.soSeal || "")}
         >
           {row.soSeal || "-"}
         </td>

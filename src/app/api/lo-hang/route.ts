@@ -143,9 +143,65 @@ export async function GET(req: NextRequest) {
         ngayKeoVe: true,
         gioHenLay: true,
         tenKhachHang: true,
+        soToKhai: true,
+        soBookBill: true,
+        soChi: true,
+        soSeal: true,
         createdAt: true,
       },
     });
+
+    // Detect duplicate values across active orders for: soToKhai, soBookBill, soChi, soSeal
+    const DUP_FIELDS = ["soToKhai", "soBookBill", "soChi", "soSeal"] as const;
+    type DupField = (typeof DUP_FIELDS)[number];
+    const normalizeDupValue = (raw: string | null | undefined): string => {
+      const trimmed = (raw || "").trim();
+      if (!trimmed || trimmed === "-") return "";
+      return trimmed.replace(/\s+/g, " ").toLowerCase();
+    };
+
+    const valueCounts: Record<DupField, Map<string, number>> = {
+      soToKhai: new Map(),
+      soBookBill: new Map(),
+      soChi: new Map(),
+      soSeal: new Map(),
+    };
+
+    for (const row of allMeta) {
+      for (const field of DUP_FIELDS) {
+        const norm = normalizeDupValue(row[field]);
+        if (norm) {
+          valueCounts[field].set(norm, (valueCounts[field].get(norm) || 0) + 1);
+        }
+      }
+    }
+
+    const dupFieldsById = new Map<number, DupField[]>();
+    const countsByField: Record<DupField, number> = {
+      soToKhai: 0,
+      soBookBill: 0,
+      soChi: 0,
+      soSeal: 0,
+    };
+
+    for (const row of allMeta) {
+      const rowDups: DupField[] = [];
+      for (const field of DUP_FIELDS) {
+        const norm = normalizeDupValue(row[field]);
+        if (norm && (valueCounts[field].get(norm) || 0) >= 2) {
+          rowDups.push(field);
+          countsByField[field]++;
+        }
+      }
+      if (rowDups.length > 0) {
+        dupFieldsById.set(row.id, rowDups);
+      }
+    }
+
+    const duplicateAlert = {
+      totalViolatingOrders: dupFieldsById.size,
+      countsByField,
+    };
 
     const totalCount = allMeta.length;
 
@@ -243,7 +299,11 @@ export async function GET(req: NextRequest) {
       const byId = new Map(
         fetched.map((item) => [
           item.id,
-          { ...item, xe: item.xeId ? xeMap.get(item.xeId) || null : null },
+          {
+            ...item,
+            xe: item.xeId ? xeMap.get(item.xeId) || null : null,
+            duplicateFields: dupFieldsById.get(item.id) || [],
+          },
         ])
       );
       loHangs = pageIds.map((id) => byId.get(id)).filter(Boolean);
@@ -256,6 +316,7 @@ export async function GET(req: NextRequest) {
       limit,
       isDateLimited: !isAdmin,
       dateLimitWindow,
+      duplicateAlert,
     });
   } catch (error) {
     return NextResponse.json({ error: "Lỗi lấy danh sách lô hàng" }, { status: 500 });

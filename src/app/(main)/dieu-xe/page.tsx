@@ -5,12 +5,15 @@ import Link from "next/link";
 import { Search, Filter, ChevronDown, ChevronRight, Truck, Download, LayoutTemplate, Columns } from "lucide-react";
 import LoHangTable from "../lo-hang/components/LoHangTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
+import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
 import clsx from "clsx";
 
 export default function DieuXePage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
+  const [duplicateAlert, setDuplicateAlert] = useState<DuplicateAlertSummary | null>(null);
+  const [showDuplicatePopup, setShowDuplicatePopup] = useState(false);
 
   // Filters (Admin xem toàn bộ; tài khoản khác bị giới hạn 4 ngày: hôm qua -> ngày kia từ API)
   const [search, setSearch] = useState("");
@@ -135,6 +138,13 @@ export default function DieuXePage() {
       const json = await res.json();
       setData(json.data || []);
       setTotalCount(json.totalCount || 0);
+      if (json.duplicateAlert && json.duplicateAlert.totalViolatingOrders > 0) {
+        setDuplicateAlert(json.duplicateAlert);
+        setShowDuplicatePopup(true);
+      } else {
+        setDuplicateAlert(null);
+        setShowDuplicatePopup(false);
+      }
       if (json.isDateLimited && json.dateLimitWindow) {
         setDateLimitWindow(json.dateLimitWindow);
         setNgayKeoVeTu((prev) =>
@@ -473,6 +483,12 @@ export default function DieuXePage() {
           initialData={editingData}
         />
       )}
+
+      <DuplicateAlertPopup
+        alert={duplicateAlert}
+        visible={showDuplicatePopup}
+        onClose={() => setShowDuplicatePopup(false)}
+      />
     </div>
   );
 }
