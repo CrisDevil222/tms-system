@@ -19,7 +19,12 @@ export default function Home() {
   const [loadingAlerts, setLoadingAlerts] = useState(true);
 
   // Check if user has any permissions to view alerts
-  const canViewAlerts = can("tai_xe", "xem") || can("xe", "xem") || can("ro_mooc", "xem") || can("vat_tu_phu_tung", "xem");
+  const canViewAlerts =
+    can("tai_xe", "xem") ||
+    can("xe", "xem") ||
+    can("ro_mooc", "xem") ||
+    can("vat_tu_phu_tung", "xem") ||
+    can("lo_hang", "xem");
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -47,36 +52,68 @@ export default function Home() {
     const loadAlerts = async () => {
       setLoadingAlerts(true);
       try {
-        const res = await fetch('/api/quan-ly-qua-han');
-        if (res.status === 403) return;
-        const json = await res.json();
-        if (json.data) {
-          const { vatTuHetHang, taiXeQuaHan, hopDongQuaHan, dangKiemQuaHan } = json.data;
-          let allAlerts: any[] = [];
-          
-          if (vatTuHetHang) {
-            allAlerts = [...allAlerts, ...vatTuHetHang.map((x:any) => ({ type: 'Vật tư', title: x.tenVatTu, desc: `Tồn kho: ${x.soLuongTon}`, date: null, time: 0 }))];
+        const canViewQuaHan = can("tai_xe", "xem") || can("xe", "xem") || can("ro_mooc", "xem") || can("vat_tu_phu_tung", "xem");
+        const canViewLoHang = can("lo_hang", "xem");
+
+        const [quaHanRes, loHangRes] = await Promise.all([
+          canViewQuaHan ? fetch('/api/quan-ly-qua-han') : Promise.resolve(null),
+          canViewLoHang ? fetch('/api/lo-hang?page=1') : Promise.resolve(null),
+        ]);
+
+        let allAlerts: any[] = [];
+
+        if (loHangRes && loHangRes.ok) {
+          const loHangJson = await loHangRes.json();
+          const dup = loHangJson.duplicateAlert;
+          if (dup && dup.totalViolatingOrders > 0) {
+            const parts = [
+              dup.countsByField?.soToKhai > 0 ? `Số tờ khai: ${dup.countsByField.soToKhai}` : "",
+              dup.countsByField?.soBookBill > 0 ? `Bill/Booking: ${dup.countsByField.soBookBill}` : "",
+              dup.countsByField?.soChi > 0 ? `Chi tiết hàng: ${dup.countsByField.soChi}` : "",
+              dup.countsByField?.soSeal > 0 ? `Seal#: ${dup.countsByField.soSeal}` : "",
+            ].filter(Boolean);
+
+            allAlerts.push({
+              type: "Lô hàng",
+              title: `Sai lệch quản lý lô hàng (${dup.totalViolatingOrders} lô trùng)`,
+              desc: parts.length > 0 ? parts.join(" • ") : "Trùng Số tờ khai / Bill / Chi tiết hàng / Seal#",
+              date: null,
+              time: -1,
+              href: "/lo-hang",
+              isLoHangDup: true,
+            });
           }
-          if (taiXeQuaHan) {
-            allAlerts = [...allAlerts, ...taiXeQuaHan.map((x:any) => ({ type: 'GPLX', title: x.hoTen, desc: 'Hết hạn GPLX', date: x.ngayHetHanGPLX, time: new Date(x.ngayHetHanGPLX).getTime() }))];
-          }
-          if (hopDongQuaHan) {
-            allAlerts = [...allAlerts, ...hopDongQuaHan.map((x:any) => ({ type: 'Hợp đồng', title: x.hoTen, desc: 'Hết hạn Hợp đồng', date: x.ngayHetHanHopDong, time: new Date(x.ngayHetHanHopDong).getTime() }))];
-          }
-          if (dangKiemQuaHan) {
-            allAlerts = [...allAlerts, ...dangKiemQuaHan.map((x:any) => ({ type: `Đăng kiểm ${x.loai}`, title: (x.bienSoXe || x.bienSoRoMooc), desc: 'Hết hạn đăng kiểm', date: x.thoiHanDangKiem, time: new Date(x.thoiHanDangKiem).getTime() }))];
-          }
-          
-          setTotalAlerts(allAlerts.length);
-          // Sort by time (0 time = vat tu put first or last, let's put it last or filter by date)
-          allAlerts.sort((a, b) => {
-            if (!a.time) return -1; // vat tu
-            if (!b.time) return 1;
-            return a.time - b.time;
-          });
-          
-          setAlerts(allAlerts.slice(0, 5));
         }
+
+        if (quaHanRes && quaHanRes.status !== 403 && quaHanRes.ok) {
+          const json = await quaHanRes.json();
+          if (json.data) {
+            const { vatTuHetHang, taiXeQuaHan, hopDongQuaHan, dangKiemQuaHan } = json.data;
+            if (vatTuHetHang) {
+              allAlerts = [...allAlerts, ...vatTuHetHang.map((x:any) => ({ type: 'Vật tư', title: x.tenVatTu, desc: `Tồn kho: ${x.soLuongTon}`, date: null, time: 0 }))];
+            }
+            if (taiXeQuaHan) {
+              allAlerts = [...allAlerts, ...taiXeQuaHan.map((x:any) => ({ type: 'GPLX', title: x.hoTen, desc: 'Hết hạn GPLX', date: x.ngayHetHanGPLX, time: new Date(x.ngayHetHanGPLX).getTime() }))];
+            }
+            if (hopDongQuaHan) {
+              allAlerts = [...allAlerts, ...hopDongQuaHan.map((x:any) => ({ type: 'Hợp đồng', title: x.hoTen, desc: 'Hết hạn Hợp đồng', date: x.ngayHetHanHopDong, time: new Date(x.ngayHetHanHopDong).getTime() }))];
+            }
+            if (dangKiemQuaHan) {
+              allAlerts = [...allAlerts, ...dangKiemQuaHan.map((x:any) => ({ type: `Đăng kiểm ${x.loai}`, title: (x.bienSoXe || x.bienSoRoMooc), desc: 'Hết hạn đăng kiểm', date: x.thoiHanDangKiem, time: new Date(x.thoiHanDangKiem).getTime() }))];
+            }
+          }
+        }
+
+        setTotalAlerts(allAlerts.length);
+        allAlerts.sort((a, b) => {
+          if (a.time === -1 && b.time !== -1) return -1;
+          if (b.time === -1 && a.time !== -1) return 1;
+          if (!a.time) return -1;
+          if (!b.time) return 1;
+          return a.time - b.time;
+        });
+
+        setAlerts(allAlerts.slice(0, 5));
       } catch (err) {
         console.error(err);
       } finally {
@@ -84,7 +121,7 @@ export default function Home() {
       }
     };
     loadAlerts();
-  }, [canViewAlerts]);
+  }, [canViewAlerts, can]);
 
   const years = Array.from({ length: 5 }).map((_, i) => currentYear - i);
 
@@ -228,14 +265,28 @@ export default function Home() {
                   ) : alerts.length > 0 ? (
                     <ul className="space-y-3">
                       {alerts.map((al, idx) => (
-                        <li key={idx} className="flex justify-between items-center border-b border-red-50 pb-2 last:border-0">
-                           <div>
-                              <div className="font-semibold text-slate-800 text-sm">{al.title} <span className="text-xs font-normal text-slate-500 ml-1">({al.type})</span></div>
-                              <div className="text-xs text-red-600">{al.desc}</div>
-                           </div>
-                           <div className="text-xs font-bold text-slate-700">
-                              {al.date ? format(new Date(al.date), 'dd/MM/yyyy') : '--'}
-                           </div>
+                        <li key={idx} className="border-b border-red-50 pb-2 last:border-0">
+                          {al.href ? (
+                            <Link href={al.href} className="flex justify-between items-center hover:bg-red-50/70 -mx-2 px-2 py-1 rounded-lg transition-colors group">
+                              <div>
+                                <div className="font-semibold text-red-700 group-hover:text-red-800 text-sm">{al.title} <span className="text-xs font-normal text-slate-500 ml-1">({al.type})</span></div>
+                                <div className="text-xs text-red-600">{al.desc}</div>
+                              </div>
+                              <div className="text-xs font-bold text-red-600 flex items-center gap-1 flex-shrink-0">
+                                Kiểm tra <ArrowRight className="w-3.5 h-3.5" />
+                              </div>
+                            </Link>
+                          ) : (
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <div className="font-semibold text-slate-800 text-sm">{al.title} <span className="text-xs font-normal text-slate-500 ml-1">({al.type})</span></div>
+                                <div className="text-xs text-red-600">{al.desc}</div>
+                              </div>
+                              <div className="text-xs font-bold text-slate-700">
+                                {al.date ? format(new Date(al.date), 'dd/MM/yyyy') : '--'}
+                              </div>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>
