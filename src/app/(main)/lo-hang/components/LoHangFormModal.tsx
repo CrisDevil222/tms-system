@@ -76,9 +76,10 @@ function getTodayLocalYMD(): string {
   return `${y}-${m}-${d}`;
 }
 
-interface CustomTransportRow {
+interface TransportRow {
   id: number;
-  loaiCont: string;
+  selectedType: string;
+  customType: string;
   soLuong: string;
 }
 
@@ -116,10 +117,9 @@ export default function LoHangFormModal({
   const [cangDepots, setCangDepots] = useState<any[]>([]);
 
   // Màn 2: 2-column transport table states (Create mode)
-  const [presetQuantities, setPresetQuantities] = useState<Record<string, string>>({});
-  const nextCustomIdRef = useRef(2);
-  const [customRows, setCustomRows] = useState<CustomTransportRow[]>([
-    { id: 1, loaiCont: "", soLuong: "" },
+  const nextRowIdRef = useRef(2);
+  const [transportRows, setTransportRows] = useState<TransportRow[]>([
+    { id: 1, selectedType: "", customType: "", soLuong: "" },
   ]);
   const [transportError, setTransportError] = useState<string>("");
 
@@ -227,9 +227,8 @@ export default function LoHangFormModal({
         sdtLaiXeNhanh: initialData.sdtLaiXeNhanh || "",
       });
     } else {
-      setPresetQuantities({});
-      nextCustomIdRef.current = 2;
-      setCustomRows([{ id: 1, loaiCont: "", soLuong: "" }]);
+      nextRowIdRef.current = 2;
+      setTransportRows([{ id: 1, selectedType: "", customType: "", soLuong: "" }]);
       setDetailValues({});
       setEditLoaiContSelect("20DC");
       setEditCustomLoaiCont("");
@@ -261,21 +260,18 @@ export default function LoHangFormModal({
 
   const transportGroups = useMemo<TransportGroup[]>(() => {
     const groups: TransportGroup[] = [];
-    for (const type of PRESET_LOAI_XE_CONT) {
-      const qty = parseInt(presetQuantities[type] || "", 10);
-      if (!Number.isNaN(qty) && qty > 0) {
-        groups.push({ key: `preset:${type}`, loaiCont: type, qty });
-      }
-    }
-    for (const row of customRows) {
-      const name = row.loaiCont.trim();
+    for (const row of transportRows) {
+      const name =
+        row.selectedType === "__custom__"
+          ? row.customType.trim()
+          : row.selectedType.trim();
       const qty = parseInt(row.soLuong || "", 10);
       if (name && !Number.isNaN(qty) && qty > 0) {
-        groups.push({ key: `custom:${row.id}`, loaiCont: name, qty });
+        groups.push({ key: `row:${row.id}`, loaiCont: name, qty });
       }
     }
     return groups;
-  }, [presetQuantities, customRows]);
+  }, [transportRows]);
 
   const totalOrdersToCreate = useMemo(() => {
     return transportGroups.reduce((sum, g) => sum + g.qty, 0);
@@ -285,28 +281,32 @@ export default function LoHangFormModal({
 
   const sanitizeNaturalNumber = (val: string) => val.replace(/[^0-9]/g, "");
 
-  const handlePresetQtyChange = (type: string, rawVal: string) => {
-    setTransportError("");
-    setFormErrorSummary("");
-    const cleaned = sanitizeNaturalNumber(rawVal);
-    setPresetQuantities(prev => ({ ...prev, [type]: cleaned }));
-  };
-
-  const handleCustomRowChange = (id: number, field: "loaiCont" | "soLuong", rawVal: string) => {
+  const handleTransportRowChange = (
+    id: number,
+    field: "selectedType" | "customType" | "soLuong",
+    rawVal: string
+  ) => {
     setTransportError("");
     setFormErrorSummary("");
     const val = field === "soLuong" ? sanitizeNaturalNumber(rawVal) : rawVal;
-    setCustomRows(prev => prev.map(r => (r.id === id ? { ...r, [field]: val } : r)));
+    setTransportRows(prev =>
+      prev.map(r => (r.id === id ? { ...r, [field]: val } : r))
+    );
   };
 
-  const handleAddCustomRow = () => {
+  const handleAddTransportRow = () => {
     setTransportError("");
-    setCustomRows(prev => [...prev, { id: nextCustomIdRef.current++, loaiCont: "", soLuong: "" }]);
+    setTransportRows(prev => [
+      ...prev,
+      { id: nextRowIdRef.current++, selectedType: "", customType: "", soLuong: "" },
+    ]);
   };
 
-  const handleRemoveCustomRow = (id: number) => {
-    setCustomRows(prev => {
-      if (prev.length <= 1) return [{ id: nextCustomIdRef.current++, loaiCont: "", soLuong: "" }];
+  const handleRemoveTransportRow = (id: number) => {
+    setTransportRows(prev => {
+      if (prev.length <= 1) {
+        return [{ id: nextRowIdRef.current++, selectedType: "", customType: "", soLuong: "" }];
+      }
       return prev.filter(r => r.id !== id);
     });
   };
@@ -345,18 +345,21 @@ export default function LoHangFormModal({
   const validateStep2 = (): boolean => {
     setTransportError("");
     setFormErrorSummary("");
-    for (const row of customRows) {
-      const name = row.loaiCont.trim();
+    for (const row of transportRows) {
+      const name =
+        row.selectedType === "__custom__"
+          ? row.customType.trim()
+          : row.selectedType.trim();
       const qty = parseInt(row.soLuong || "", 10);
       if (!name && !Number.isNaN(qty) && qty > 0) {
-        const msg = "Vui lòng nhập tên loại xe/cont cho dòng đã điền số lượng.";
+        const msg = "Vui lòng chọn hoặc nhập loại xe/cont cho dòng đã điền số lượng.";
         setTransportError(msg);
         setFormErrorSummary(msg);
         return false;
       }
     }
     if (totalOrdersToCreate === 0) {
-      const msg = "Vui lòng nhập số lượng (>= 1) cho ít nhất một loại xe/cont trong bảng Thông tin Vận tải.";
+      const msg = "Vui lòng chọn loại xe/cont và nhập số lượng (>= 1) trong bảng Thông tin Vận tải.";
       setTransportError(msg);
       setFormErrorSummary(msg);
       return false;
@@ -667,27 +670,17 @@ export default function LoHangFormModal({
     </div>
   );
 
-  // Màn 2: Thông tin vận tải (Create mode)
+  // Màn 2: Thông tin vận tải (menu bảng chọn + nút Thêm mới bên dưới)
   const renderThongTinVanTaiStep2 = () => (
     <div className="space-y-2.5">
       <div className="border-b pb-1 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-green-700">Thông tin vận tải</h3>
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-medium text-slate-600">
-            Tổng số lô hàng sẽ tạo:{" "}
-            <strong className={clsx(totalOrdersToCreate > 0 ? "text-blue-600" : "text-red-500")}>
-              {totalOrdersToCreate}
-            </strong>
-          </span>
-          <button
-            type="button"
-            onClick={handleAddCustomRow}
-            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Thêm mới
-          </button>
-        </div>
+        <span className="text-xs font-medium text-slate-600">
+          Tổng số lô hàng sẽ tạo:{" "}
+          <strong className={clsx(totalOrdersToCreate > 0 ? "text-blue-600" : "text-red-500")}>
+            {totalOrdersToCreate}
+          </strong>
+        </span>
       </div>
 
       <div className="border border-slate-200 rounded-lg overflow-hidden">
@@ -703,60 +696,71 @@ export default function LoHangFormModal({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {PRESET_LOAI_XE_CONT.map((type) => (
-              <tr key={type} className="hover:bg-slate-50">
-                <td className="px-3 py-1 border-r border-slate-200 font-medium text-slate-800">
-                  {type}
-                </td>
-                <td className="px-2 py-1 text-center">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={presetQuantities[type] || ""}
-                    onChange={(e) => handlePresetQtyChange(type, e.target.value)}
-                    placeholder="0"
-                    className="w-full h-7 px-2 text-center border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
-                  />
-                </td>
-              </tr>
-            ))}
-            {customRows.map((row) => (
-              <tr key={row.id} className="bg-amber-50/30 hover:bg-amber-50/60">
-                <td className="px-2 py-1 border-r border-slate-200">
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={row.loaiCont}
-                      onChange={(e) => handleCustomRowChange(row.id, "loaiCont", e.target.value)}
-                      placeholder="-"
-                      className="w-full h-7 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
-                    />
-                    {customRows.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCustomRow(row.id)}
-                        className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                        title="Xóa dòng này"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+            {transportRows.map((row) => (
+              <tr key={row.id} className="hover:bg-slate-50">
+                <td className="px-2 py-1.5 border-r border-slate-200">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <select
+                      value={row.selectedType}
+                      onChange={(e) => handleTransportRowChange(row.id, "selectedType", e.target.value)}
+                      className="w-full h-8 px-2.5 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                    >
+                      <option value="">-- Chọn loại xe / cont --</option>
+                      {PRESET_LOAI_XE_CONT.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                      <option value="__custom__">-</option>
+                    </select>
+                    {row.selectedType === "__custom__" && (
+                      <input
+                        type="text"
+                        value={row.customType}
+                        onChange={(e) => handleTransportRowChange(row.id, "customType", e.target.value)}
+                        placeholder="-"
+                        className="w-full h-8 px-2.5 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                      />
                     )}
                   </div>
                 </td>
-                <td className="px-2 py-1 text-center">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={row.soLuong}
-                    onChange={(e) => handleCustomRowChange(row.id, "soLuong", e.target.value)}
-                    placeholder="0"
-                    className="w-full h-7 px-2 text-center border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
-                  />
+                <td className="px-2 py-1.5 text-center">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={row.soLuong}
+                      onChange={(e) => handleTransportRowChange(row.id, "soLuong", e.target.value)}
+                      placeholder="0"
+                      className="w-full h-8 px-2 text-center border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
+                    />
+                    {transportRows.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTransportRow(row.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                        title="Xóa dòng này"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div>
+        <button
+          type="button"
+          onClick={handleAddTransportRow}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Thêm mới
+        </button>
       </div>
 
       {transportError && (
