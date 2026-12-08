@@ -418,6 +418,7 @@ export default function LoHangFormModal({
 
   const onSubmit = async (data: FormData) => {
     setFormErrorSummary("");
+    if (!isEditMode && step < 3) return;
     if (isDateUnchanged) return;
 
     const payload: any = { ...data };
@@ -991,7 +992,25 @@ export default function LoHangFormModal({
           </div>
         )}
 
-        <form id="lohang-form" onSubmit={handleSubmit(onSubmit, onInvalid)}>
+        <form
+          id="lohang-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isEditMode && step < 3) return;
+            handleSubmit(onSubmit, onInvalid)(e);
+          }}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !isEditMode &&
+              step < 3 &&
+              (e.target as HTMLElement)?.tagName === "INPUT"
+            ) {
+              e.preventDefault();
+              handleNextStep();
+            }
+          }}
+        >
           {isEditMode ? (
             <>
               {renderThongTinChung()}
@@ -1046,6 +1065,7 @@ export default function LoHangFormModal({
 
           {!isEditMode && step < 3 ? (
             <button
+              key="btn-next-step"
               type="button"
               onClick={handleNextStep}
               className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg inline-flex items-center font-medium text-sm shadow-sm transition cursor-pointer"
@@ -1055,8 +1075,9 @@ export default function LoHangFormModal({
             </button>
           ) : (
             <button
-              type="submit"
-              form="lohang-form"
+              key="btn-save-order"
+              type="button"
+              onClick={() => handleSubmit(onSubmit, onInvalid)()}
               disabled={isSubmitting || isDateUnchanged}
               title={isDateUnchanged ? "Vui lòng đổi Ngày kế hoạch sang ngày khác trước khi lưu" : undefined}
               className="px-6 py-1.5 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center font-medium text-sm shadow-sm transition cursor-pointer"
