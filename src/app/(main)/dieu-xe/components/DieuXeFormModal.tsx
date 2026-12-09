@@ -5,6 +5,17 @@ import { Save, Loader2, Info } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
 import Combobox from "@/components/ui/Combobox";
 
+function formatBienSoXe(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const trimmed = raw.trim().toUpperCase();
+  const cleaned = trimmed.replace(/[\s.\-]+/g, "");
+  const match5 = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{3})(\d{2})$/);
+  if (match5) return `${match5[1]}-${match5[2]}.${match5[3]}`;
+  const match4 = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{4})$/);
+  if (match4) return `${match4[1]}-${match4[2]}`;
+  return trimmed;
+}
+
 function formatPhoneDashed(phone: string | null | undefined): string {
   const raw = (phone || "").trim();
   if (!raw) return "";
@@ -255,7 +266,7 @@ export default function DieuXeFormModal({
                       const json = await res.json();
                       return json.data || [];
                     }}
-                    renderItem={(item) => `${item.bienSoXe} (${item.loaiXe || 'Chưa rõ'})`}
+                    renderItem={(item) => `${formatBienSoXe(item.bienSoXe)} (${item.loaiXe || 'Chưa rõ'})`}
                     keyExtractor={(item) => item.id.toString()}
                     placeholder="Tìm biển số xe..."
                   />

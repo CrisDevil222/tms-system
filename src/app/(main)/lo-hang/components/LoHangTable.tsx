@@ -103,10 +103,11 @@ const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v11";
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
   const trimmed = raw.trim().toUpperCase();
-  if (/^\d{2}[A-Z]{1,2}-\d{3}\.\d{2}$/.test(trimmed)) return trimmed;
   const cleaned = trimmed.replace(/[\s.\-]+/g, "");
-  const match = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{4,5})$/);
-  if (match) return `${match[1]}-${match[2]}`;
+  const match5 = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{3})(\d{2})$/);
+  if (match5) return `${match5[1]}-${match5[2]}.${match5[3]}`;
+  const match4 = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{4})$/);
+  if (match4) return `${match4[1]}-${match4[2]}`;
   return trimmed;
 }
 
