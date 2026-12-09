@@ -102,10 +102,22 @@ const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v11";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
-  const cleaned = raw.trim().toUpperCase().replace(/[\s.\-]+/g, "");
+  const trimmed = raw.trim().toUpperCase();
+  if (/^\d{2}[A-Z]{1,2}-\d{3}\.\d{2}$/.test(trimmed)) return trimmed;
+  const cleaned = trimmed.replace(/[\s.\-]+/g, "");
   const match = cleaned.match(/^(\d{2}[A-Z]{1,2})(\d{4,5})$/);
   if (match) return `${match[1]}-${match[2]}`;
-  return raw.trim().toUpperCase();
+  return trimmed;
+}
+
+function formatPhoneDashed(phone: string | null | undefined): string {
+  const raw = (phone || "").trim();
+  if (!raw) return "";
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 10) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  return raw;
 }
 
 function InlinePhoneCell({
@@ -119,17 +131,17 @@ function InlinePhoneCell({
   onSaved?: (newVal: string) => void;
   isCompact?: boolean;
 }) {
-  const [val, setVal] = useState(initialPhone || "");
+  const [val, setVal] = useState(formatPhoneDashed(initialPhone));
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    setVal(initialPhone || "");
+    setVal(formatPhoneDashed(initialPhone));
   }, [initialPhone]);
 
   const handleSave = async (newVal: string) => {
-    const trimmed = newVal.trim();
-    if (trimmed === (initialPhone || "")) return;
+    const trimmed = formatPhoneDashed(newVal);
+    if (trimmed === formatPhoneDashed(initialPhone)) return;
 
     setSaving(true);
     try {
@@ -634,7 +646,7 @@ export default function LoHangTable({
           {renderResizeHandle("loaiHangHoa")}
         </th>
 
-        {/* 7. Số Tờ khai */}
+        {/* 7. Số tờ khai */}
         <th
           style={{
             left: `${leftSoToKhai}px`,
@@ -645,7 +657,7 @@ export default function LoHangTable({
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Số Tờ khai
+            Số tờ khai
           </div>
           {renderResizeHandle("soToKhai")}
         </th>
@@ -666,7 +678,7 @@ export default function LoHangTable({
           {renderResizeHandle("soBookBill")}
         </th>
 
-        {/* 9. Chi tiết hàng/Số công */}
+        {/* 9. CON'T # */}
         <th
           style={{
             left: `${leftChiTiet}px`,
@@ -677,12 +689,12 @@ export default function LoHangTable({
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Chi tiết hàng/Số công
+            CON&apos;T #
           </div>
           {renderResizeHandle("soChi")}
         </th>
 
-        {/* 10. Seal# */}
+        {/* 10. SEAL # */}
         <th
           style={{
             width: `${columnWidths.soSeal}px`,
@@ -692,7 +704,7 @@ export default function LoHangTable({
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Seal#
+            SEAL #
           </div>
           {renderResizeHandle("soSeal")}
         </th>
@@ -868,11 +880,9 @@ export default function LoHangTable({
   const renderRow = (row: LoHangType, index: number) => {
     const isSelected = row.id === selectedRowId;
     const dupFields = row.duplicateFields || [];
-    const hasDuplicate = dupFields.length > 0;
-    const isDupToKhai = dupFields.includes("soToKhai");
-    const isDupBookBill = dupFields.includes("soBookBill");
     const isDupChi = dupFields.includes("soChi");
     const isDupSeal = dupFields.includes("soSeal");
+    const hasDuplicate = isDupChi || isDupSeal;
     const cellPy = isCompact ? "py-[2px]" : "py-1";
 
     const solidStickyBg = isSelected
@@ -917,7 +927,7 @@ export default function LoHangTable({
             solidStickyBg,
             cellPy
           )}
-          title={hasDuplicate ? "Lô hàng bị trùng dữ liệu (Số tờ khai / Bill / Chi tiết hàng / Seal#)" : undefined}
+          title={hasDuplicate ? "Lô hàng bị trùng dữ liệu (CON'T # / SEAL #)" : undefined}
         >
           {index + 1}
         </td>
@@ -969,9 +979,9 @@ export default function LoHangTable({
             solidStickyBg,
             cellPy
           )}
-          title={row.tenKhachHang || ""}
+          title={(row.tenKhachHang || "").toUpperCase()}
         >
-          {row.tenKhachHang || "-"}
+          {row.tenKhachHang ? row.tenKhachHang.toUpperCase() : "-"}
         </td>
 
         {/* 5. Loại xe */}
@@ -1040,7 +1050,7 @@ export default function LoHangTable({
           })()}
         </td>
 
-        {/* 7. Tờ khai */}
+        {/* 7. Số tờ khai */}
         <td
           style={{
             left: `${leftSoToKhai}px`,
@@ -1049,12 +1059,11 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soToKhai}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
-            isDupToKhai ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
-            !isDupToKhai && solidStickyBg,
+            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
+            solidStickyBg,
             cellPy
           )}
-          title={isDupToKhai ? `Trùng Số tờ khai: ${row.soToKhai || ""}` : (row.soToKhai || "")}
+          title={row.soToKhai || ""}
         >
           {row.soToKhai || "-"}
         </td>
@@ -1068,17 +1077,16 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soBookBill}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
-            isDupBookBill ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
-            !isDupBookBill && solidStickyBg,
+            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
+            solidStickyBg,
             cellPy
           )}
-          title={isDupBookBill ? `Trùng Bill/Booking: ${row.soBookBill || ""}` : (row.soBookBill || "")}
+          title={row.soBookBill || ""}
         >
           {row.soBookBill || "-"}
         </td>
 
-        {/* 9. Chi tiết hàng/Số công */}
+        {/* 9. CON'T # */}
         <td
           style={{
             left: `${leftChiTiet}px`,
@@ -1092,12 +1100,12 @@ export default function LoHangTable({
             !isDupChi && solidStickyBg,
             cellPy
           )}
-          title={isDupChi ? `Trùng Chi tiết hàng: ${row.soChi || ""}` : (row.soChi || "")}
+          title={isDupChi ? `Trùng CON'T #: ${row.soChi || ""}` : (row.soChi || "")}
         >
           {row.soChi || "-"}
         </td>
 
-        {/* 10. Seal# */}
+        {/* 10. SEAL # */}
         <td
           style={{
             width: `${columnWidths.soSeal}px`,
@@ -1109,7 +1117,7 @@ export default function LoHangTable({
             isDupSeal ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
             cellPy
           )}
-          title={isDupSeal ? `Trùng Seal#: ${row.soSeal || ""}` : (row.soSeal || "")}
+          title={isDupSeal ? `Trùng SEAL #: ${row.soSeal || ""}` : (row.soSeal || "")}
         >
           {row.soSeal || "-"}
         </td>

@@ -1,4 +1,4 @@
-﻿import { checkPermission } from "@/lib/checkPermission";
+import { checkPermission } from "@/lib/checkPermission";
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 

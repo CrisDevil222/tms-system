@@ -5,8 +5,8 @@ import { AlertTriangle, X } from "lucide-react";
 export interface DuplicateAlertSummary {
   totalViolatingOrders: number;
   countsByField: {
-    soToKhai: number;
-    soBookBill: number;
+    soToKhai?: number;
+    soBookBill?: number;
     soChi: number;
     soSeal: number;
   };
@@ -24,10 +24,8 @@ export default function DuplicateAlertPopup({
   if (!visible || !alert || alert.totalViolatingOrders <= 0) return null;
 
   const fieldBadges = [
-    { key: "soToKhai", label: "Số tờ khai", count: alert.countsByField.soToKhai },
-    { key: "soBookBill", label: "Số bill / Booking", count: alert.countsByField.soBookBill },
-    { key: "soChi", label: "Chi tiết hàng", count: alert.countsByField.soChi },
-    { key: "soSeal", label: "Seal#", count: alert.countsByField.soSeal },
+    { key: "soChi", label: "CON'T #", count: alert.countsByField.soChi },
+    { key: "soSeal", label: "SEAL #", count: alert.countsByField.soSeal },
   ].filter((item) => item.count > 0);
 
   return (
@@ -58,7 +56,7 @@ export default function DuplicateAlertPopup({
             <span className="font-bold text-red-700">
               {alert.totalViolatingOrders} lô hàng
             </span>{" "}
-            đang bị trùng dữ liệu (Số tờ khai / Số bill / Chi tiết hàng / Seal#). Vui lòng kiểm tra các dòng được đánh dấu đỏ trong bảng.
+            đang bị trùng dữ liệu (CON&apos;T # / SEAL #). Vui lòng kiểm tra các dòng được đánh dấu đỏ trong bảng.
           </p>
           {fieldBadges.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-2">

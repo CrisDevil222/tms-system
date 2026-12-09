@@ -30,6 +30,8 @@ const MENU_DATA = [
       { name: "Cảng/Depot", href: "/cang-depot", icon: Anchor, maChucNang: "cang_depot" },
       { name: "Tuyến đường", href: "/tuyen-duong", icon: Map, maChucNang: "tuyen_duong" },
       { name: "Hãng tàu", href: "/hang-tau", icon: Ship, maChucNang: "hang_tau" },
+      { name: "Đại lý", href: "/dai-ly", icon: FileText },
+      { name: "Danh sách nhà thầu", href: "/nha-thau", icon: Truck },
       { name: "Hàng hóa", href: "/hang-hoa", icon: BoxSelect, maChucNang: "hang_hoa" },
       { name: "Giá cước vỏ cont", href: "/gia-cuoc-vo-cont", icon: Coins, maChucNang: "gia_cuoc_vo_cont" },
       { name: "Tỷ giá", href: "/ty-gia-tien-te", icon: DollarSign, maChucNang: "ty_gia_tien_te" },

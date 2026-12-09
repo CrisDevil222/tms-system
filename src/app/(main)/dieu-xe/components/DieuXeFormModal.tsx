@@ -5,6 +5,34 @@ import { Save, Loader2, Info } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
 import Combobox from "@/components/ui/Combobox";
 
+function formatPhoneDashed(phone: string | null | undefined): string {
+  const raw = (phone || "").trim();
+  if (!raw) return "";
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 10) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  return raw;
+}
+
+function parsePlateParts(plate: string | null | undefined): [string, string, string] {
+  const raw = (plate || "").trim().toUpperCase();
+  if (!raw) return ["", "", ""];
+  const m = raw.match(/^([0-9A-Z]+)-(\d+)\.(\d+)$/);
+  if (m) return [m[1], m[2], m[3]];
+  const dashIdx = raw.indexOf("-");
+  if (dashIdx > -1) {
+    const left = raw.slice(0, dashIdx);
+    const right = raw.slice(dashIdx + 1);
+    const dotIdx = right.indexOf(".");
+    if (dotIdx > -1) {
+      return [left, right.slice(0, dotIdx), right.slice(dotIdx + 1)];
+    }
+    return [left, right.slice(0, 3), right.slice(3, 5)];
+  }
+  return [raw, "", ""];
+}
+
 export default function DieuXeFormModal({ 
   isOpen, onClose, initialData, onSuccess 
 }: { 
@@ -16,13 +44,33 @@ export default function DieuXeFormModal({
   const [xeId, setXeId] = useState<number | null>(null);
   const [laiXeId, setLaiXeId] = useState<number | null>(null);
   const [laiXeName, setLaiXeName] = useState<string>("");
+  const [sdtLaiXeNhanh, setSdtLaiXeNhanh] = useState<string>("");
   const [romoocId, setRomoocId] = useState<number | null>(null);
   
+  const [nhaThaus, setNhaThaus] = useState<any[]>([]);
   const [tenNhaXeNgoai, setTenNhaXeNgoai] = useState<string>("");
-  const [bienSoXeNgoai, setBienSoXeNgoai] = useState<string>("");
+  const [platePart1, setPlatePart1] = useState<string>("");
+  const [platePart2, setPlatePart2] = useState<string>("");
+  const [platePart3, setPlatePart3] = useState<string>("");
   const [laiXeNameNgoai, setLaiXeNameNgoai] = useState<string>("");
 
   const [autoFilled, setAutoFilled] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetch("/api/nha-thau")
+        .then((res) => res.json())
+        .then((res) => {
+          if (res.data) {
+            const sorted = [...res.data].sort((a: any, b: any) =>
+              a.tenNhaThau === "SUB" ? -1 : b.tenNhaThau === "SUB" ? 1 : 0
+            );
+            setNhaThaus(sorted);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (initialData) {
@@ -31,10 +79,14 @@ export default function DieuXeFormModal({
       setXeId(initialData.xeId || null);
       setLaiXeId(initialData.laiXeId || null);
       setLaiXeName(isThueNgoai ? "" : (initialData.laiXeName || ""));
+      setSdtLaiXeNhanh(initialData.sdtLaiXeNhanh ? formatPhoneDashed(initialData.sdtLaiXeNhanh) : "");
       setRomoocId(initialData.romoocId || null);
       
       setTenNhaXeNgoai(initialData.tenNhaXeNgoai || "");
-      setBienSoXeNgoai(initialData.bienSoXeNgoai || "");
+      const [p1, p2, p3] = parsePlateParts(initialData.bienSoXeNgoai);
+      setPlatePart1(p1);
+      setPlatePart2(p2);
+      setPlatePart3(p3);
       setLaiXeNameNgoai(isThueNgoai ? (initialData.laiXeName || "") : "");
       
       setAutoFilled(false);
@@ -56,6 +108,9 @@ export default function DieuXeFormModal({
            if (!laiXeId && match.taiXeId) {
              setLaiXeId(match.taiXeId);
              setLaiXeName(match.taiXe?.hoTen || "");
+             if (match.taiXe?.soDienThoai) {
+               setSdtLaiXeNhanh(formatPhoneDashed(match.taiXe.soDienThoai));
+             }
              filled = true;
            }
            if (!romoocId && match.romoocId) {
@@ -74,6 +129,7 @@ export default function DieuXeFormModal({
   const handleSelectTaiXe = async (val: string | null, item: any) => {
     setLaiXeId(val ? parseInt(val) : null);
     setLaiXeName(item ? item.hoTen : "");
+    setSdtLaiXeNhanh(item?.soDienThoai ? formatPhoneDashed(item.soDienThoai) : "");
     if (!val) return;
     
     try {
@@ -101,13 +157,24 @@ export default function DieuXeFormModal({
 
   if (!isOpen || !initialData) return null;
 
+  const combineOutsidePlate = () => {
+    const p1 = platePart1.trim().toUpperCase();
+    const p2 = platePart2.trim();
+    const p3 = platePart3.trim();
+    if (!p1 && !p2 && !p3) return "";
+    if (p1 && p2 && p3) return `${p1}-${p2}.${p3}`;
+    if (p1 && p2) return `${p1}-${p2}`;
+    return `${p1}${p2}${p3}`;
+  };
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     setIsSubmitting(true);
     try {
+      const combinedPlate = combineOutsidePlate();
       const isGaned = (loaiNhaXeChuyen === "noi_bo" && (xeId || laiXeId || romoocId)) || 
-                      (loaiNhaXeChuyen === "thue_ngoai" && (tenNhaXeNgoai.trim() || bienSoXeNgoai.trim() || laiXeNameNgoai.trim()));
+                      (loaiNhaXeChuyen === "thue_ngoai" && (tenNhaXeNgoai.trim() || combinedPlate || laiXeNameNgoai.trim()));
                       
       const res = await fetch(`/api/lo-hang/${initialData.id}`, {
         method: "PATCH",
@@ -117,9 +184,10 @@ export default function DieuXeFormModal({
           xeId: loaiNhaXeChuyen === "noi_bo" ? xeId : null,
           laiXeId: loaiNhaXeChuyen === "noi_bo" ? laiXeId : null,
           laiXeName: loaiNhaXeChuyen === "noi_bo" ? (laiXeName || null) : (laiXeNameNgoai.trim() || null),
+          sdtLaiXeNhanh: loaiNhaXeChuyen === "noi_bo" ? (sdtLaiXeNhanh ? formatPhoneDashed(sdtLaiXeNhanh) : null) : (initialData.sdtLaiXeNhanh || null),
           romoocId: loaiNhaXeChuyen === "noi_bo" ? romoocId : null,
           tenNhaXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (tenNhaXeNgoai.trim() || null) : null,
-          bienSoXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (bienSoXeNgoai.trim() || null) : null,
+          bienSoXeNgoai: loaiNhaXeChuyen === "thue_ngoai" ? (combinedPlate || null) : null,
           trangThai: isGaned ? "da_gan_xe" : "chua_gan_xe",
         })
       });
@@ -229,23 +297,52 @@ export default function DieuXeFormModal({
               <>
                 <div>
                   <label className="block text-sm font-medium mb-1">Tên nhà xe ngoài</label>
-                  <input
-                    type="text"
+                  <select
                     value={tenNhaXeNgoai}
                     onChange={(e) => setTenNhaXeNgoai(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    placeholder="Nhập tên nhà xe ngoài..."
-                  />
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                  >
+                    <option value="">-- Chọn nhà xe ngoài --</option>
+                    {nhaThaus.map((nt) => (
+                      <option key={nt.id} value={nt.tenNhaThau}>
+                        {nt.tenNhaThau}
+                      </option>
+                    ))}
+                    {tenNhaXeNgoai && !nhaThaus.some((nt) => nt.tenNhaThau === tenNhaXeNgoai) && (
+                      <option value={tenNhaXeNgoai}>{tenNhaXeNgoai}</option>
+                    )}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Biển số xe (BKS)</label>
-                  <input
-                    type="text"
-                    value={bienSoXeNgoai}
-                    onChange={(e) => setBienSoXeNgoai(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    placeholder="Nhập biển số xe..."
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={platePart1}
+                      onChange={(e) => setPlatePart1(e.target.value.toUpperCase())}
+                      maxLength={4}
+                      className="w-24 px-2.5 py-2 border rounded-md text-center uppercase font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      placeholder="29C"
+                    />
+                    <span className="font-bold text-slate-500">-</span>
+                    <input
+                      type="text"
+                      value={platePart2}
+                      onChange={(e) => setPlatePart2(e.target.value.replace(/\D/g, ""))}
+                      maxLength={3}
+                      className="w-24 px-2.5 py-2 border rounded-md text-center font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      placeholder="355"
+                    />
+                    <span className="font-bold text-slate-500">.</span>
+                    <input
+                      type="text"
+                      value={platePart3}
+                      onChange={(e) => setPlatePart3(e.target.value.replace(/\D/g, ""))}
+                      maxLength={2}
+                      className="w-20 px-2.5 py-2 border rounded-md text-center font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      placeholder="67"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Tên lái xe</label>

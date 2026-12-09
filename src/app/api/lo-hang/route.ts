@@ -15,6 +15,13 @@ export async function GET(req: NextRequest) {
     const trangThaiNot = searchParams.get("trangThaiNot");
     const maKhachHang = searchParams.get("maKhachHang");
     const ngayKeoVeStr = searchParams.get("ngayKeoVe");
+    const soToKhai = searchParams.get("soToKhai")?.trim() || "";
+    const soBookBill = searchParams.get("soBookBill")?.trim() || "";
+    const soChi = searchParams.get("soChi")?.trim() || "";
+    const soSeal = searchParams.get("soSeal")?.trim() || "";
+    const nhaXe = searchParams.get("nhaXe")?.trim() || "";
+    const bks = searchParams.get("bks")?.trim() || "";
+    const laiXe = searchParams.get("laiXe")?.trim() || "";
     const page = parseInt(searchParams.get("page") || "1");
     const limit = 150;
     const skip = (page - 1) * limit;
@@ -108,6 +115,55 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const andFilters: any[] = [];
+    if (soToKhai) {
+      andFilters.push({ soToKhai: { contains: soToKhai, mode: "insensitive" } });
+    }
+    if (soBookBill) {
+      andFilters.push({ soBookBill: { contains: soBookBill, mode: "insensitive" } });
+    }
+    if (soChi) {
+      andFilters.push({ soChi: { contains: soChi, mode: "insensitive" } });
+    }
+    if (soSeal) {
+      andFilters.push({ soSeal: { contains: soSeal, mode: "insensitive" } });
+    }
+    if (nhaXe) {
+      const lowerNhaXe = nhaXe.toLowerCase();
+      const nhaXeOr: any[] = [
+        { tenNhaXeNgoai: { contains: nhaXe, mode: "insensitive" } },
+      ];
+      if ("vthl".includes(lowerNhaXe) || "nội bộ".includes(lowerNhaXe) || "noi bo".includes(lowerNhaXe)) {
+        nhaXeOr.push({ loaiNhaXeChuyen: "noi_bo" });
+      }
+      andFilters.push({ OR: nhaXeOr });
+    }
+    if (bks) {
+      const matchingXes = await prisma.xe.findMany({
+        where: { bienSoXe: { contains: bks, mode: "insensitive" } },
+        select: { id: true },
+      });
+      const matchingXeIds = matchingXes.map((x) => x.id);
+      const bksOr: any[] = [
+        { bienSoXeNgoai: { contains: bks, mode: "insensitive" } },
+      ];
+      if (matchingXeIds.length > 0) {
+        bksOr.push({ xeId: { in: matchingXeIds } });
+      }
+      andFilters.push({ OR: bksOr });
+    }
+    if (laiXe) {
+      andFilters.push({
+        OR: [
+          { laiXeName: { contains: laiXe, mode: "insensitive" } },
+          { laiXeNameNgoai: { contains: laiXe, mode: "insensitive" } },
+        ],
+      });
+    }
+    if (andFilters.length > 0) {
+      whereClause.AND = [...(whereClause.AND || []), ...andFilters];
+    }
+
     // Hidden ordering rule:
     // 1. Tier: 0 (Nhập) -> 1 (Xuất) -> 2 (Khác)
     // 2. Date (ngayKeoVe desc, null last) & Hour (gioHenLay asc 00h->23h, empty last)
@@ -151,8 +207,8 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // Detect duplicate values across active orders for: soToKhai, soBookBill, soChi, soSeal
-    const DUP_FIELDS = ["soToKhai", "soBookBill", "soChi", "soSeal"] as const;
+    // Detect duplicate values across active orders for: soChi (CON'T #), soSeal (SEAL #)
+    const DUP_FIELDS = ["soChi", "soSeal"] as const;
     type DupField = (typeof DUP_FIELDS)[number];
     const normalizeDupValue = (raw: string | null | undefined): string => {
       const trimmed = (raw || "").trim();
@@ -161,8 +217,6 @@ export async function GET(req: NextRequest) {
     };
 
     const valueCounts: Record<DupField, Map<string, number>> = {
-      soToKhai: new Map(),
-      soBookBill: new Map(),
       soChi: new Map(),
       soSeal: new Map(),
     };
@@ -178,8 +232,6 @@ export async function GET(req: NextRequest) {
 
     const dupFieldsById = new Map<number, DupField[]>();
     const countsByField: Record<DupField, number> = {
-      soToKhai: 0,
-      soBookBill: 0,
       soChi: 0,
       soSeal: 0,
     };
@@ -430,7 +482,7 @@ export async function POST(req: NextRequest) {
             saleId: body.saleId ?? null,
             saleName: body.saleName || null,
             maKhachHang: body.maKhachHang || null,
-            tenKhachHang: body.tenKhachHang || null,
+            tenKhachHang: body.tenKhachHang ? String(body.tenKhachHang).toUpperCase() : null,
             ngayDongTraHang: body.ngayDongTraHang ? new Date(body.ngayDongTraHang) : null,
             ngayKeoVe: body.ngayKeoVe ? new Date(body.ngayKeoVe) : null,
             gioHenLay: body.gioHenLay || null,

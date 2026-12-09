@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { Save, Loader2, Info } from "lucide-react";
@@ -70,6 +70,8 @@ export default function KhachHangFormModal({
       const method = initialData ? "PATCH" : "POST";
       
       const payload: any = { ...data };
+      if (payload.maKhachHang) payload.maKhachHang = String(payload.maKhachHang).toUpperCase();
+      if (payload.tenKhachHang) payload.tenKhachHang = String(payload.tenKhachHang).toUpperCase();
       if (payload.ngayKyHopDongKinhTe) payload.ngayKyHopDongKinhTe = new Date(payload.ngayKyHopDongKinhTe).toISOString();
       else payload.ngayKyHopDongKinhTe = null;
 

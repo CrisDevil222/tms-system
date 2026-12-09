@@ -26,6 +26,10 @@ export default function LoHangPage() {
   const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
   const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
   const [maKhachHang, setMaKhachHang] = useState("");
+  const [soToKhai, setSoToKhai] = useState("");
+  const [soBookBill, setSoBookBill] = useState("");
+  const [soChi, setSoChi] = useState("");
+  const [soSeal, setSoSeal] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
   // Filter expand/collapse
@@ -54,10 +58,14 @@ export default function LoHangPage() {
     return Boolean(
       (search && search.trim() !== "") ||
       (maKhachHang && maKhachHang !== "") ||
+      (soToKhai && soToKhai.trim() !== "") ||
+      (soBookBill && soBookBill.trim() !== "") ||
+      (soChi && soChi.trim() !== "") ||
+      (soSeal && soSeal.trim() !== "") ||
       (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
       (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, soToKhai, soBookBill, soChi, soSeal, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   
   // Pagination
@@ -128,6 +136,10 @@ export default function LoHangPage() {
         query.append("ngayKeoVe", `_${ngayKeoVeDen}`);
       }
       if (maKhachHang) query.append("maKhachHang", maKhachHang);
+      if (soToKhai.trim()) query.append("soToKhai", soToKhai.trim());
+      if (soBookBill.trim()) query.append("soBookBill", soBookBill.trim());
+      if (soChi.trim()) query.append("soChi", soChi.trim());
+      if (soSeal.trim()) query.append("soSeal", soSeal.trim());
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
       if (res.status === 403) {
@@ -170,7 +182,7 @@ export default function LoHangPage() {
 
   useEffect(() => {
     fetchData();
-  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, page]);
+  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, soToKhai, soBookBill, soChi, soSeal, page]);
 
   const handleOpenAdd = () => {
     setSelectedLoHang(null);
@@ -426,55 +438,95 @@ export default function LoHangPage() {
           </button>
 
           {isFilterExpanded && (
-            <div className="p-3 border-t border-gray-100 animate-in fade-in duration-150">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="p-2 border-t border-gray-100 animate-in fade-in duration-150">
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-1.5">
                 <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Tìm kiếm</label>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Tìm kiếm</label>
                   <div className="relative">
-                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                    <Search className="absolute left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400" />
                     <input
                       type="text"
                       placeholder="Mã lô, mô tả..."
                       value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="pl-7 pr-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                      className="pl-5 pr-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Từ ngày</label>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Từ ngày</label>
                   <input 
                     type="date" 
                     min={dateLimitWindow?.min}
                     max={dateLimitWindow?.max}
                     value={ngayKeoVeTu}
-                    onChange={(e) => setNgayKeoVeTu(e.target.value)}
-                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    onChange={(e) => { setNgayKeoVeTu(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Đến ngày</label>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Đến ngày</label>
                   <input 
                     type="date" 
                     min={dateLimitWindow?.min}
                     max={dateLimitWindow?.max}
                     value={ngayKeoVeDen}
-                    onChange={(e) => setNgayKeoVeDen(e.target.value)}
-                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    onChange={(e) => { setNgayKeoVeDen(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Khách hàng</label>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Khách hàng</label>
                   <select
                     value={maKhachHang}
-                    onChange={(e) => setMaKhachHang(e.target.value)}
-                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    onChange={(e) => { setMaKhachHang(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                   >
                     <option value="">-- Tất cả --</option>
                     {khachHangs.map(k => (
                       <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
                     ))}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Số tờ khai</label>
+                  <input
+                    type="text"
+                    placeholder="Số tờ khai..."
+                    value={soToKhai}
+                    onChange={(e) => { setSoToKhai(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Booking/Bill</label>
+                  <input
+                    type="text"
+                    placeholder="Booking/Bill..."
+                    value={soBookBill}
+                    onChange={(e) => { setSoBookBill(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">CON&apos;T #</label>
+                  <input
+                    type="text"
+                    placeholder="CON'T #..."
+                    value={soChi}
+                    onChange={(e) => { setSoChi(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">SEAL #</label>
+                  <input
+                    type="text"
+                    placeholder="SEAL #..."
+                    value={soSeal}
+                    onChange={(e) => { setSoSeal(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
                 </div>
               </div>
             </div>

@@ -21,6 +21,9 @@ export default function DieuXePage() {
   const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
   const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
   const [maKhachHang, setMaKhachHang] = useState("");
+  const [nhaXe, setNhaXe] = useState("");
+  const [bks, setBks] = useState("");
+  const [laiXe, setLaiXe] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
   // Filter expand/collapse
@@ -49,11 +52,14 @@ export default function DieuXePage() {
     return Boolean(
       (search && search.trim() !== "") ||
         (maKhachHang && maKhachHang !== "") ||
+        (nhaXe && nhaXe.trim() !== "") ||
+        (bks && bks.trim() !== "") ||
+        (laiXe && laiXe.trim() !== "") ||
         ganXeFilter !== "chua_gan_xe" ||
         (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
         (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, nhaXe, bks, laiXe, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   // Pagination
   const [page, setPage] = useState(1);
@@ -133,6 +139,9 @@ export default function DieuXePage() {
         query.append("ngayKeoVe", `_${ngayKeoVeDen}`);
       }
       if (maKhachHang) query.append("maKhachHang", maKhachHang);
+      if (nhaXe.trim()) query.append("nhaXe", nhaXe.trim());
+      if (bks.trim()) query.append("bks", bks.trim());
+      if (laiXe.trim()) query.append("laiXe", laiXe.trim());
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
       const json = await res.json();
@@ -169,7 +178,7 @@ export default function DieuXePage() {
 
   useEffect(() => {
     loadData();
-  }, [search, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, page]);
+  }, [search, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, nhaXe, bks, laiXe, page]);
 
   const handleExportExcel = () => {
     if (!data || data.length === 0) {
@@ -269,8 +278,8 @@ export default function DieuXePage() {
           </button>
 
           {isFilterExpanded && (
-            <div className="p-3 border-t border-gray-100 animate-in fade-in duration-150">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="p-2.5 border-t border-gray-100 animate-in fade-in duration-150">
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
                 <div>
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Tìm kiếm</label>
                   <div className="relative">
@@ -347,6 +356,45 @@ export default function DieuXePage() {
                       </option>
                     ))}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Nhà xe</label>
+                  <input
+                    type="text"
+                    placeholder="VTHL, tên nhà xe..."
+                    value={nhaXe}
+                    onChange={(e) => {
+                      setNhaXe(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">BKS</label>
+                  <input
+                    type="text"
+                    placeholder="Biển kiểm soát..."
+                    value={bks}
+                    onChange={(e) => {
+                      setBks(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Tên lái xe</label>
+                  <input
+                    type="text"
+                    placeholder="Tên lái xe..."
+                    value={laiXe}
+                    onChange={(e) => {
+                      setLaiXe(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
                 </div>
               </div>
             </div>

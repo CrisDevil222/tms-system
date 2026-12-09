@@ -1,4 +1,4 @@
-﻿import { checkPermission } from "@/lib/checkPermission";
+import { checkPermission } from "@/lib/checkPermission";
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 
@@ -41,6 +41,7 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     if (body.maKhachHang) { body.maKhachHang = body.maKhachHang.toUpperCase(); }
+    if (body.tenKhachHang) { body.tenKhachHang = String(body.tenKhachHang).toUpperCase(); }
     const existing = await prisma.khachHang.findUnique({
       where: { maKhachHang: body.maKhachHang }
     });

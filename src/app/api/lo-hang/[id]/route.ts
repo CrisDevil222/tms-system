@@ -40,8 +40,41 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const { lichSuGhiChu, ...restBody } = body;
 
     // Prepare data
+    const formatPhoneDashed = (phone: string | null | undefined): string | null => {
+      const raw = (phone || "").trim();
+      if (!raw) return null;
+      const digits = raw.replace(/\D/g, "");
+      if (digits.length === 10) {
+        return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+      }
+      return raw;
+    };
+
     const updateData: any = { ...restBody };
     delete updateData.maLo;
+
+    if (restBody.tenKhachHang !== undefined) {
+      updateData.tenKhachHang = restBody.tenKhachHang ? String(restBody.tenKhachHang).toUpperCase() : null;
+    }
+
+    if (restBody.laiXeId && restBody.loaiNhaXeChuyen !== "thue_ngoai") {
+      if (restBody.sdtLaiXeNhanh) {
+        updateData.sdtLaiXeNhanh = formatPhoneDashed(String(restBody.sdtLaiXeNhanh));
+      } else {
+        const parsedLaiXeId = parseInt(String(restBody.laiXeId), 10);
+        if (!Number.isNaN(parsedLaiXeId)) {
+          const driver = await prisma.taiXe.findUnique({
+            where: { id: parsedLaiXeId },
+            select: { soDienThoai: true },
+          });
+          if (driver?.soDienThoai) {
+            updateData.sdtLaiXeNhanh = formatPhoneDashed(driver.soDienThoai);
+          }
+        }
+      }
+    } else if (restBody.sdtLaiXeNhanh !== undefined) {
+      updateData.sdtLaiXeNhanh = restBody.sdtLaiXeNhanh ? formatPhoneDashed(String(restBody.sdtLaiXeNhanh)) : null;
+    }
 
     if (restBody.tenHangHoa === undefined) {
       delete updateData.tenHangHoa;

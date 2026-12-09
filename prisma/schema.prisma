@@ -239,6 +239,30 @@ model HangTau {
   deletedAt   DateTime?
   loHangs     LoHang[]
 }
+
+model DaiLy {
+  id          Int       @id @default(autoincrement())
+  tenDaiLy    String
+  maDaiLy     String?
+  soDienThoai String?
+  diaChi      String?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model NhaThau {
+  id          Int       @id @default(autoincrement())
+  tenNhaThau  String
+  maNhaThau   String?
+  soDienThoai String?
+  diaChi      String?
+  ghiChu      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
 model User {
   id            Int       @id @default(autoincrement())
   email         String    @unique

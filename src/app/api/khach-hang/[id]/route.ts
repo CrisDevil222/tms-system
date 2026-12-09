@@ -1,4 +1,4 @@
-﻿import { checkPermission } from "@/lib/checkPermission";
+import { checkPermission } from "@/lib/checkPermission";
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 
@@ -12,6 +12,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const resolvedParams = await params;
     const body = await req.json();
     if (body.maKhachHang) { body.maKhachHang = body.maKhachHang.toUpperCase(); }
+    if (body.tenKhachHang) { body.tenKhachHang = String(body.tenKhachHang).toUpperCase(); }
     const data = await prisma.khachHang.update({
       where: { id: parseInt(resolvedParams.id) },
       data: body

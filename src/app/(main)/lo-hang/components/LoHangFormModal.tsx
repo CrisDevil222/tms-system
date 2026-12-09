@@ -52,6 +52,7 @@ const PRESET_LOAI_XE_CONT = [
   "20DC",
   "40DC",
   "40HC",
+  "40SOC",
   "45HC",
   "1.25T",
   "2.5T",
@@ -114,6 +115,7 @@ export default function LoHangFormModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
   const [hangTaus, setHangTaus] = useState<any[]>([]);
+  const [daiLys, setDaiLys] = useState<any[]>([]);
   const [cangDepots, setCangDepots] = useState<any[]>([]);
 
   // Màn 2: 2-column transport table states (Create mode)
@@ -173,16 +175,23 @@ export default function LoHangFormModal({
 
   useEffect(() => {
     if (isOpen) {
+      const sortDashFirst = (items: { value: any; label: string }[]) =>
+        [...items].sort((a, b) => (a.label === "-" ? -1 : b.label === "-" ? 1 : 0));
+
       fetch("/api/khach-hang").then(res => res.json()).then(res => {
-        if (res.data) setKhachHangs(res.data.map((k: any) => ({ value: k.maKhachHang, label: k.tenKhachHang, diaChi: k.diaChi })));
+        if (res.data) setKhachHangs(res.data.map((k: any) => ({ value: k.maKhachHang, label: (k.tenKhachHang || "").toUpperCase(), diaChi: k.diaChi })));
       }).catch(() => {});
 
       fetch("/api/hang-tau").then(res => res.json()).then(res => {
-        if (res.data) setHangTaus(res.data.map((k: any) => ({ value: k.id, label: k.tenHangTau })));
+        if (res.data) setHangTaus(sortDashFirst(res.data.map((k: any) => ({ value: k.id, label: k.tenHangTau }))));
+      }).catch(() => {});
+
+      fetch("/api/dai-ly").then(res => res.json()).then(res => {
+        if (res.data) setDaiLys(sortDashFirst(res.data.map((k: any) => ({ value: k.tenDaiLy, label: k.tenDaiLy }))));
       }).catch(() => {});
 
       fetch("/api/cang-depot").then(res => res.json()).then(res => {
-        if (res.data) setCangDepots(res.data.map((k: any) => ({ value: k.id, label: k.tenCang })));
+        if (res.data) setCangDepots(sortDashFirst(res.data.map((k: any) => ({ value: k.id, label: k.tenCang }))));
       }).catch(() => {});
     }
   }, [isOpen]);
@@ -537,11 +546,13 @@ export default function LoHangFormModal({
     </div>
   );
 
-  // Reusable "Thông tin chung" block (Màn 1 & Edit mode)
+  // Reusable "Thông tin chung 1" block (Màn 1 & Edit mode)
   const renderThongTinChung = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-2">
       <div className="col-span-full border-b pb-1">
-        <h3 className="text-sm font-semibold text-green-700">Thông tin chung</h3>
+        <h3 className="text-sm font-semibold text-green-700">
+          {isEditMode ? "Thông tin chung" : "Thông tin chung 1"}
+        </h3>
       </div>
 
       {/* Hàng 1: Giữ nguyên (Mã lô | Khách hàng (*) | Loại hàng) */}
@@ -588,15 +599,40 @@ export default function LoHangFormModal({
         </select>
       </div>
 
-      {/* Hàng 2: Số Tờ khai | Booking / Bill (*) | Đại lý | Hãng tàu */}
-      {renderInput("soToKhai", "Số Tờ khai")}
+      {/* Hàng 2: Số tờ khai | Booking / Bill (*) | Đại lý | Hãng tàu */}
+      {renderInput("soToKhai", "Số tờ khai")}
       {renderInput("soBookBill", isEditMode ? "Booking / Bill" : "Booking / Bill (*)", "text", "Nhập booking / bill...")}
-      {renderInput("daiLy", "Đại lý")}
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Đại lý</label>
+        <Controller
+          control={control}
+          name="daiLy"
+          render={({ field }) => {
+            const val = field.value ?? "";
+            const hasVal = val && !daiLys.some((d) => d.label === val);
+            return (
+              <select
+                {...field}
+                value={val}
+                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              >
+                <option value="">Chọn đại lý...</option>
+                {daiLys.map((d) => (
+                  <option key={d.label} value={d.label}>
+                    {d.label}
+                  </option>
+                ))}
+                {hasVal && <option value={val}>{val}</option>}
+              </select>
+            );
+          }}
+        />
+      </div>
 
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
         <Controller control={control} name="hangTauId" render={({ field }) => (
-          <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
+          <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
             <option value="">Chọn hãng tàu...</option>
             {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
           </select>
@@ -606,12 +642,56 @@ export default function LoHangFormModal({
       {/* Hàng 3: Cảng nâng | Cảng hạ / CFS | Ngày kế hoạch | Giờ giao */}
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng nâng</label>
-        <input list="cang-depots-list" {...register("cangNangInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
+        <Controller
+          control={control}
+          name="cangNangInput"
+          render={({ field }) => {
+            const val = field.value ?? "";
+            const hasVal = val && !cangDepots.some((c) => c.label === val);
+            return (
+              <select
+                {...field}
+                value={val}
+                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              >
+                <option value="">Chọn cảng nâng...</option>
+                {cangDepots.map((c) => (
+                  <option key={c.value} value={c.label}>
+                    {c.label}
+                  </option>
+                ))}
+                {hasVal && <option value={val}>{val}</option>}
+              </select>
+            );
+          }}
+        />
       </div>
 
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Cảng hạ / CFS</label>
-        <input list="cang-depots-list" {...register("cangHaInput")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Nhập hoặc chọn..." />
+        <Controller
+          control={control}
+          name="cangHaInput"
+          render={({ field }) => {
+            const val = field.value ?? "";
+            const hasVal = val && !cangDepots.some((c) => c.label === val);
+            return (
+              <select
+                {...field}
+                value={val}
+                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              >
+                <option value="">Chọn cảng hạ...</option>
+                {cangDepots.map((c) => (
+                  <option key={c.value} value={c.label}>
+                    {c.label}
+                  </option>
+                ))}
+                {hasVal && <option value={val}>{val}</option>}
+              </select>
+            );
+          }}
+        />
       </div>
 
       <div>
@@ -671,11 +751,11 @@ export default function LoHangFormModal({
     </div>
   );
 
-  // Màn 2: Thông tin vận tải (menu bảng chọn + nút Thêm mới bên dưới)
+  // Màn 2: Thông tin chung 2 (menu bảng chọn + nút Thêm mới bên dưới)
   const renderThongTinVanTaiStep2 = () => (
     <div className="space-y-2.5">
       <div className="border-b pb-1 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-green-700">Thông tin vận tải</h3>
+        <h3 className="text-sm font-semibold text-green-700">Thông tin chung 2</h3>
         <span className="text-xs font-medium text-slate-600">
           Tổng số lô hàng sẽ tạo:{" "}
           <strong className={clsx(totalOrdersToCreate > 0 ? "text-blue-600" : "text-red-500")}>
@@ -770,12 +850,12 @@ export default function LoHangFormModal({
     </div>
   );
 
-  // Màn 3: Bảng chi tiết hàng / cont# & seal# (Optional, số hàng ngang phụ thuộc số lượng ở màn 2)
+  // Màn 3: Thông tin chung 3 (CON'T # & SEAL #, Optional)
   const renderChiTietHangStep3 = () => (
     <div className="space-y-2.5">
       <div className="border-b pb-1 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-green-700">
-          Chi tiết hàng &amp; Seal#
+          Thông tin chung 3
         </h3>
         <span className="text-xs text-slate-500 italic">
           Tùy chọn — không có trường bắt buộc ({totalOrdersToCreate} lô hàng)
@@ -787,13 +867,13 @@ export default function LoHangFormModal({
           <thead className="bg-slate-100 text-slate-800 text-xs uppercase">
             <tr>
               <th className="px-3 py-2 text-center border-b border-r border-slate-300 w-1/5">
-                loại xe
+                Loại xe
               </th>
               <th className="px-3 py-2 text-left border-b border-r border-slate-300 w-2/5">
-                chi tiết hàng /cont#
+                CON&apos;T #
               </th>
               <th className="px-3 py-2 text-left border-b border-slate-300 w-2/5">
-                seal#
+                SEAL #
               </th>
             </tr>
           </thead>
@@ -862,10 +942,10 @@ export default function LoHangFormModal({
                 Loại xe / Cont
               </th>
               <th className="px-3 py-1.5 text-left border-b border-r border-slate-300 w-1/3">
-                Chi tiết hàng / Cont#
+                CON&apos;T #
               </th>
               <th className="px-3 py-1.5 text-left border-b border-slate-300 w-1/3">
-                Seal#
+                SEAL #
               </th>
             </tr>
           </thead>
@@ -906,7 +986,7 @@ export default function LoHangFormModal({
                 <input
                   type="text"
                   {...register("soChi")}
-                  placeholder="Nhập chi tiết hàng / cont#..."
+                  placeholder="Nhập CON'T #..."
                   className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                 />
               </td>
@@ -914,7 +994,7 @@ export default function LoHangFormModal({
                 <input
                   type="text"
                   {...register("soSeal")}
-                  placeholder="Nhập seal#..."
+                  placeholder="Nhập SEAL #..."
                   className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                 />
               </td>
@@ -936,9 +1016,9 @@ export default function LoHangFormModal({
         {!isEditMode && (
           <div className="mb-3 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
             {[
-              { num: 1 as const, label: "1. Thông tin chung" },
-              { num: 2 as const, label: "2. Thông tin vận tải" },
-              { num: 3 as const, label: "3. Chi tiết hàng & Seal#" },
+              { num: 1 as const, label: "1. Thông tin chung 1" },
+              { num: 2 as const, label: "2. Thông tin chung 2" },
+              { num: 3 as const, label: "3. Thông tin chung 3" },
             ].map((item, idx) => {
               const isActive = step === item.num;
               const isCompleted = step > item.num;

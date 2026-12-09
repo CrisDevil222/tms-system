@@ -67,16 +67,14 @@ export default function Home() {
           const dup = loHangJson.duplicateAlert;
           if (dup && dup.totalViolatingOrders > 0) {
             const parts = [
-              dup.countsByField?.soToKhai > 0 ? `Số tờ khai: ${dup.countsByField.soToKhai}` : "",
-              dup.countsByField?.soBookBill > 0 ? `Bill/Booking: ${dup.countsByField.soBookBill}` : "",
-              dup.countsByField?.soChi > 0 ? `Chi tiết hàng: ${dup.countsByField.soChi}` : "",
-              dup.countsByField?.soSeal > 0 ? `Seal#: ${dup.countsByField.soSeal}` : "",
+              dup.countsByField?.soChi > 0 ? `CON'T #: ${dup.countsByField.soChi}` : "",
+              dup.countsByField?.soSeal > 0 ? `SEAL #: ${dup.countsByField.soSeal}` : "",
             ].filter(Boolean);
 
             allAlerts.push({
               type: "Lô hàng",
               title: `Sai lệch quản lý lô hàng (${dup.totalViolatingOrders} lô trùng)`,
-              desc: parts.length > 0 ? parts.join(" • ") : "Trùng Số tờ khai / Bill / Chi tiết hàng / Seal#",
+              desc: parts.length > 0 ? parts.join(" • ") : "Trùng CON'T # / SEAL #",
               date: null,
               time: -1,
               href: "/lo-hang",
