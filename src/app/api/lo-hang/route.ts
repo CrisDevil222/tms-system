@@ -132,36 +132,43 @@ export async function GET(req: NextRequest) {
     }
     if (loaiHangFilter) {
       const lhLower = loaiHangFilter.toLowerCase();
-      if (lhLower === "nhap") {
+      if (lhLower === "nhapfcl") {
         andFilters.push({
           OR: [
+            { loaiHang: { equals: "NhapFCL", mode: "insensitive" } },
             { loaiHang: { equals: "Nhap", mode: "insensitive" } },
+          ],
+        });
+      } else if (lhLower === "nhaplcl") {
+        andFilters.push({
+          OR: [
+            { loaiHang: { equals: "NhapLCL", mode: "insensitive" } },
             { loaiHang: { equals: "Nhap L", mode: "insensitive" } },
           ],
         });
-      } else if (lhLower === "xuat") {
+      } else if (lhLower === "xuatfcl") {
         andFilters.push({
           OR: [
+            { loaiHang: { equals: "XuatFCL", mode: "insensitive" } },
             { loaiHang: { equals: "Xuat", mode: "insensitive" } },
+          ],
+        });
+      } else if (lhLower === "xuatlcl") {
+        andFilters.push({
+          OR: [
+            { loaiHang: { equals: "XuatLCL", mode: "insensitive" } },
             { loaiHang: { equals: "Xuat L", mode: "insensitive" } },
           ],
         });
       } else if (lhLower === "noidia") {
         andFilters.push({ loaiHang: { equals: "NoiDia", mode: "insensitive" } });
-      } else if (lhLower === "khac") {
+      } else if (lhLower === "chuyenkho") {
+        andFilters.push({ loaiHang: { equals: "ChuyenKho", mode: "insensitive" } });
+      } else if (lhLower === "chidinh") {
         andFilters.push({
           OR: [
-            { loaiHang: { equals: "Khac", mode: "insensitive" } },
-            { loaiHang: null },
-            {
-              AND: [
-                { NOT: { loaiHang: { equals: "Nhap", mode: "insensitive" } } },
-                { NOT: { loaiHang: { equals: "Nhap L", mode: "insensitive" } } },
-                { NOT: { loaiHang: { equals: "Xuat", mode: "insensitive" } } },
-                { NOT: { loaiHang: { equals: "Xuat L", mode: "insensitive" } } },
-                { NOT: { loaiHang: { equals: "NoiDia", mode: "insensitive" } } },
-              ],
-            },
+            { loaiHang: { equals: "ChiDinh", mode: "insensitive" } },
+            { isHangChiDinh: true },
           ],
         });
       }
@@ -209,8 +216,8 @@ export async function GET(req: NextRequest) {
     const getOrderTier = (loaiHang: string | null): number => {
       const lh = (loaiHang || "").trim().toLowerCase();
 
-      if (lh === "nhap" || lh === "nhap l") return 0;
-      if (lh === "xuat" || lh === "xuat l") return 1;
+      if (lh === "nhap" || lh === "nhap l" || lh === "nhapfcl" || lh === "nhaplcl") return 0;
+      if (lh === "xuat" || lh === "xuat l" || lh === "xuatfcl" || lh === "xuatlcl") return 1;
       return 2;
     };
 

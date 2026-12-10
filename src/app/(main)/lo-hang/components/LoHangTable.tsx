@@ -1044,6 +1044,20 @@ export default function LoHangTable({
           ) : (() => {
             const lh = (row.loaiHang || "").trim().toLowerCase();
 
+            if (lh === "nhapfcl") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                  Nhập FCL
+                </span>
+              );
+            }
+            if (lh === "nhaplcl") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                  Nhập LCL
+                </span>
+              );
+            }
             if (lh === "nhap" || lh === "nhap l") {
               return (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-blue-50 text-blue-700 border border-blue-200">
@@ -1051,10 +1065,45 @@ export default function LoHangTable({
                 </span>
               );
             }
+            if (lh === "xuatfcl") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Xuất FCL
+                </span>
+              );
+            }
+            if (lh === "xuatlcl") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                  Xuất LCL
+                </span>
+              );
+            }
             if (lh === "xuat" || lh === "xuat l") {
               return (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   Xuất
+                </span>
+              );
+            }
+            if (lh === "noidia") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  Nội địa
+                </span>
+              );
+            }
+            if (lh === "chuyenkho") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                  Chuyển kho
+                </span>
+              );
+            }
+            if (lh === "chidinh") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  Chỉ định
                 </span>
               );
             }

@@ -155,7 +155,7 @@ export default function LoHangFormModal({
       tenKhachHang: "",
       tenHangHoa: "",
       loaiCont: "20DC",
-      loaiHang: "Nhap",
+      loaiHang: "NhapFCL",
       diemDongTraHang: "",
       ghiChu: "",
       isHangChiDinh: false,
@@ -224,7 +224,7 @@ export default function LoHangFormModal({
         tenKhachHang: initialData.tenKhachHang || "",
         tenHangHoa: initialData.tenHangHoa || "",
         loaiCont: existingLoaiCont || "20DC",
-        loaiHang: initialData.loaiHang || "Nhap",
+        loaiHang: initialData.loaiHang || "NhapFCL",
         gioHenLay: initialData.gioHenLay || "",
         ngayKeoVe: initialData.ngayKeoVe ? new Date(initialData.ngayKeoVe).toISOString().split('T')[0] : "",
         soToKhai: initialData.soToKhai || "",
@@ -253,7 +253,7 @@ export default function LoHangFormModal({
         tenKhachHang: "",
         tenHangHoa: "",
         loaiCont: "",
-        loaiHang: "Nhap",
+        loaiHang: "NhapFCL",
         gioHenLay: "",
         ngayKeoVe: getTodayLocalYMD(),
         soToKhai: "",
@@ -603,11 +603,18 @@ export default function LoHangFormModal({
 
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Loại hàng</label>
-        <select {...register("loaiHang")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
-          <option value="Nhap">Nhập</option>
-          <option value="Xuat">Xuất</option>
+        <select {...register("loaiHang")} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
+          <option value="NhapFCL">Nhập FCL</option>
+          <option value="NhapLCL">Nhập LCL</option>
+          <option value="XuatFCL">Xuất FCL</option>
+          <option value="XuatLCL">Xuất LCL</option>
           <option value="NoiDia">Nội địa</option>
-          <option value="Khac">Khác</option>
+          <option value="ChuyenKho">Chuyển kho</option>
+          <option value="ChiDinh">Chỉ định</option>
+          {initialData?.loaiHang &&
+            !["NhapFCL", "NhapLCL", "XuatFCL", "XuatLCL", "NoiDia", "ChuyenKho", "ChiDinh"].includes(initialData.loaiHang) && (
+              <option value={initialData.loaiHang}>{initialData.loaiHang}</option>
+            )}
         </select>
       </div>
 

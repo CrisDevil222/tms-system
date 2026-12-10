@@ -543,10 +543,13 @@ export default function LoHangPage() {
                     className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                   >
                     <option value="">-- Tất cả --</option>
-                    <option value="Nhap">Nhập</option>
-                    <option value="Xuat">Xuất</option>
+                    <option value="NhapFCL">Nhập FCL</option>
+                    <option value="NhapLCL">Nhập LCL</option>
+                    <option value="XuatFCL">Xuất FCL</option>
+                    <option value="XuatLCL">Xuất LCL</option>
                     <option value="NoiDia">Nội địa</option>
-                    <option value="Khac">Khác</option>
+                    <option value="ChuyenKho">Chuyển kho</option>
+                    <option value="ChiDinh">Chỉ định</option>
                   </select>
                 </div>
               </div>
