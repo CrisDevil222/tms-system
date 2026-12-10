@@ -35,6 +35,7 @@ export type LoHangType = {
   soBookBill?: string | null;
   soChi?: string | null;
   soSeal?: string | null;
+  isHangChiDinh?: boolean | null;
   duplicateFields?: string[];
   daiLy?: string | null;
   hangTau?: { id: number; tenHangTau: string } | null;
@@ -889,18 +890,23 @@ export default function LoHangTable({
     const dupFields = row.duplicateFields || [];
     const isDupSeal = dupFields.includes("soSeal");
     const hasDuplicate = isDupSeal;
+    const isChiDinh = Boolean(row.isHangChiDinh);
     const cellPy = isCompact ? "py-[2px]" : "py-1";
 
     const solidStickyBg = isSelected
       ? "bg-blue-100"
       : hasDuplicate
       ? "bg-red-50 group-hover:bg-red-100"
+      : isChiDinh
+      ? "bg-yellow-100 group-hover:bg-yellow-200/80"
       : (index % 2 === 0 ? "bg-white group-hover:bg-slate-100" : "bg-slate-50 group-hover:bg-slate-100");
 
     const rowBg = isSelected
       ? "bg-blue-100"
       : hasDuplicate
       ? "bg-red-50/90 hover:bg-red-100"
+      : isChiDinh
+      ? "bg-yellow-100/80 hover:bg-yellow-200/80"
       : (index % 2 === 0 ? "bg-white hover:bg-slate-100" : "bg-slate-50 hover:bg-slate-100");
 
     return (
@@ -929,7 +935,11 @@ export default function LoHangTable({
           }}
           className={clsx(
             "sticky z-20 px-1 text-center font-semibold border-r border-gray-200 select-none overflow-hidden whitespace-nowrap",
-            hasDuplicate ? "text-red-700 border-l-4 border-l-red-500" : "text-slate-600",
+            hasDuplicate
+              ? "text-red-700 border-l-4 border-l-red-500"
+              : isChiDinh
+              ? "text-amber-800 border-l-4 border-l-amber-400"
+              : "text-slate-600",
             solidStickyBg,
             cellPy
           )}
