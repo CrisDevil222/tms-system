@@ -418,6 +418,7 @@ export default function DieuXePage() {
                     <option value="Nhap">Nhập</option>
                     <option value="Xuat">Xuất</option>
                     <option value="NoiDia">Nội địa</option>
+                    <option value="Khac">Khác</option>
                   </select>
                 </div>
               </div>

@@ -546,6 +546,7 @@ export default function LoHangPage() {
                     <option value="Nhap">Nhập</option>
                     <option value="Xuat">Xuất</option>
                     <option value="NoiDia">Nội địa</option>
+                    <option value="Khac">Khác</option>
                   </select>
                 </div>
               </div>

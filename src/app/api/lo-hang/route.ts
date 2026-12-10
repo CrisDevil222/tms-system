@@ -147,9 +147,11 @@ export async function GET(req: NextRequest) {
           ],
         });
       } else if (lhLower === "noidia") {
+        andFilters.push({ loaiHang: { equals: "NoiDia", mode: "insensitive" } });
+      } else if (lhLower === "khac") {
         andFilters.push({
           OR: [
-            { loaiHang: { equals: "NoiDia", mode: "insensitive" } },
+            { loaiHang: { equals: "Khac", mode: "insensitive" } },
             { loaiHang: null },
             {
               AND: [
@@ -157,6 +159,7 @@ export async function GET(req: NextRequest) {
                 { NOT: { loaiHang: { equals: "Nhap L", mode: "insensitive" } } },
                 { NOT: { loaiHang: { equals: "Xuat", mode: "insensitive" } } },
                 { NOT: { loaiHang: { equals: "Xuat L", mode: "insensitive" } } },
+                { NOT: { loaiHang: { equals: "NoiDia", mode: "insensitive" } } },
               ],
             },
           ],

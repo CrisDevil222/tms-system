@@ -179,7 +179,12 @@ export default function LoHangFormModal({
         [...items].sort((a, b) => (a.label === "-" ? -1 : b.label === "-" ? 1 : 0));
 
       fetch("/api/khach-hang").then(res => res.json()).then(res => {
-        if (res.data) setKhachHangs(res.data.map((k: any) => ({ value: k.maKhachHang, label: (k.tenKhachHang || "").toUpperCase(), diaChi: k.diaChi })));
+        if (res.data) setKhachHangs(res.data.map((k: any) => ({
+          value: k.maKhachHang,
+          label: (k.tenKhachHang || "").toUpperCase(),
+          diaChi: k.diaChi || "",
+          diaChiGiaoHangChinh: k.diaChiGiaoHangChinh || "",
+        })));
       }).catch(() => {});
 
       fetch("/api/hang-tau").then(res => res.json()).then(res => {
@@ -579,7 +584,13 @@ export default function LoHangFormModal({
               onChange={(e) => {
                 field.onChange(e.target.value);
                 const kh = khachHangs.find(k => k.value === e.target.value);
-                if (kh) setValue("tenKhachHang", kh.label);
+                if (kh) {
+                  setValue("tenKhachHang", kh.label);
+                  const defaultRoute = kh.diaChiGiaoHangChinh || kh.diaChi || "";
+                  if (defaultRoute) {
+                    setValue("diemDongTraHang", defaultRoute);
+                  }
+                }
               }}
             >
               <option value="">Chọn khách hàng...</option>
@@ -596,6 +607,7 @@ export default function LoHangFormModal({
           <option value="Nhap">Nhập</option>
           <option value="Xuat">Xuất</option>
           <option value="NoiDia">Nội địa</option>
+          <option value="Khac">Khác</option>
         </select>
       </div>
 
