@@ -86,11 +86,19 @@ export default function KhachHangPage() {
       }),
       columnHelper.accessor("diaChi", {
         header: "Địa chỉ ĐKKD",
-        cell: (info) => info.getValue() || "-"
+        cell: (info) => (
+          <div className="max-w-[160px] truncate" title={info.getValue() || ""}>
+            {info.getValue() || "-"}
+          </div>
+        )
       }),
       columnHelper.accessor("diaChiGiaoHangChinh", {
         header: "Địa chỉ giao hàng",
-        cell: (info) => info.getValue() || "-"
+        cell: (info) => (
+          <div className="max-w-[180px] truncate" title={info.getValue() || ""}>
+            {info.getValue() || "-"}
+          </div>
+        )
       }),
       columnHelper.accessor("soHopDongKinhTe", {
         header: "Số hợp đồng",
@@ -130,7 +138,7 @@ export default function KhachHangPage() {
         )
       })
     ],
-    []
+    [can]
   );
 
   if (accessDenied) {
