@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { usePermissions } from "@/hooks/usePermissions";
 
 import { useState, useEffect } from "react";
@@ -50,6 +50,7 @@ export default function RoMoocPage() {
   };
 
   const handleEdit = (item: any) => {
+    if (!can("romooc", "sua")) return;
     setSelectedItem(item);
     setIsFormOpen(true);
   };
@@ -85,13 +86,15 @@ export default function RoMoocPage() {
           { label: "Danh sách Rơ-mooc" }
         ]}
       >
-        <button 
-          onClick={handleOpenAdd}
-          className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center font-medium shadow-sm transition"
-        >
-          <Plus className="w-5 h-5 mr-1" />
-          Thêm mới
-        </button>
+        {can("romooc", "them") && (
+          <button 
+            onClick={handleOpenAdd}
+            className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center font-medium shadow-sm transition"
+          >
+            <Plus className="w-5 h-5 mr-1" />
+            Thêm mới
+          </button>
+        )}
       </PageHeader>
 
       <div className="p-6">

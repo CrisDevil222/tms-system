@@ -870,7 +870,7 @@ export default function LoHangFormModal({
                 Loại xe
               </th>
               <th className="px-3 py-2 text-left border-b border-r border-slate-300 w-2/5">
-                CON&apos;T #
+                Chi tiết hàng/CON&apos;T #
               </th>
               <th className="px-3 py-2 text-left border-b border-slate-300 w-2/5">
                 SEAL #
@@ -942,7 +942,7 @@ export default function LoHangFormModal({
                 Loại xe / Cont
               </th>
               <th className="px-3 py-1.5 text-left border-b border-r border-slate-300 w-1/3">
-                CON&apos;T #
+                Chi tiết hàng/CON&apos;T #
               </th>
               <th className="px-3 py-1.5 text-left border-b border-slate-300 w-1/3">
                 SEAL #
@@ -986,7 +986,7 @@ export default function LoHangFormModal({
                 <input
                   type="text"
                   {...register("soChi")}
-                  placeholder="Nhập CON'T #..."
+                  placeholder="Nhập chi tiết hàng/CON'T #..."
                   className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                 />
               </td>

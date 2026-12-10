@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 
 export async function GET(req: Request) {
   try {
-    const hasPerm = await checkPermission("khach_hang", "xem");
+    const hasPerm = (await checkPermission("khach_hang", "xem")) || (await checkPermission("lo_hang", "xem")) || (await checkPermission("dieu_xe", "xem"));
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền xem chức năng này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
     const { searchParams } = new URL(req.url);

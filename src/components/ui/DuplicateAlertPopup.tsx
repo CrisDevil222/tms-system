@@ -7,7 +7,7 @@ export interface DuplicateAlertSummary {
   countsByField: {
     soToKhai?: number;
     soBookBill?: number;
-    soChi: number;
+    soChi?: number;
     soSeal: number;
   };
 }
@@ -24,7 +24,6 @@ export default function DuplicateAlertPopup({
   if (!visible || !alert || alert.totalViolatingOrders <= 0) return null;
 
   const fieldBadges = [
-    { key: "soChi", label: "CON'T #", count: alert.countsByField.soChi },
     { key: "soSeal", label: "SEAL #", count: alert.countsByField.soSeal },
   ].filter((item) => item.count > 0);
 
@@ -56,7 +55,7 @@ export default function DuplicateAlertPopup({
             <span className="font-bold text-red-700">
               {alert.totalViolatingOrders} lô hàng
             </span>{" "}
-            đang bị trùng dữ liệu (CON&apos;T # / SEAL #). Vui lòng kiểm tra các dòng được đánh dấu đỏ trong bảng.
+            đang bị trùng dữ liệu (SEAL #). Vui lòng kiểm tra các dòng được đánh dấu đỏ trong bảng.
           </p>
           {fieldBadges.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-2">

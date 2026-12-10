@@ -12,7 +12,13 @@ import clsx from "clsx";
 
 
 export default function LoHangPage() { 
-  const { can } = usePermissions();
+  const { can, isLoading: permLoading } = usePermissions();
+  const canAdd = !permLoading && can("lo_hang", "them");
+  const canEdit = !permLoading && can("lo_hang", "sua");
+  const canDelete = !permLoading && can("lo_hang", "xoa");
+  const canPrint = !permLoading && can("lo_hang", "inAn");
+  const canExport = !permLoading && can("lo_hang", "xuatDuLieu");
+  const canEditPhone = !permLoading && (can("lo_hang", "sua") || can("dieu_xe", "sua"));
 
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -209,8 +215,6 @@ export default function LoHangPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          saleId: row.saleId ?? null,
-          saleName: row.saleName || null,
           maKhachHang: row.maKhachHang || null,
           tenKhachHang: row.tenKhachHang || null,
           ngayDongTraHang: row.ngayDongTraHang || null,
@@ -509,10 +513,10 @@ export default function LoHangPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">CON&apos;T #</label>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Chi tiết hàng/CON&apos;T #</label>
                   <input
                     type="text"
-                    placeholder="CON'T #..."
+                    placeholder="Chi tiết hàng/CON'T #..."
                     value={soChi}
                     onChange={(e) => { setSoChi(e.target.value); setPage(1); }}
                     className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -536,70 +540,82 @@ export default function LoHangPage() {
         {/* 1. Toolbar (1 hàng) */}
         <div className="bg-white rounded border border-gray-200 px-2 py-0.5 flex items-center justify-between gap-1.5 shadow-sm flex-nowrap overflow-x-auto hide-x-scrollbar">
           <div className="flex items-center gap-1.5 flex-nowrap">
-            <button
-              onClick={handleOpenAdd}
-              className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5 mr-1 text-green-600" />
-              Thêm
-            </button>
+            {canAdd && (
+              <button
+                onClick={handleOpenAdd}
+                className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1 text-green-600" />
+                Thêm
+              </button>
+            )}
             
-            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+            {canAdd && <div className="w-px h-4 bg-gray-300 mx-0.5"></div>}
             
-            <button
-              disabled={!selectedRow}
-              onClick={() => selectedRow && handleEdit(selectedRow)}
-              className={clsx(
-                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
-                selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-              )}
-            >
-              <Edit className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-blue-600" : "text-gray-300")} />
-              Sửa
-            </button>
-            <button
-              disabled={!selectedRow || isCopying}
-              onClick={() => selectedRow && handleCopy(selectedRow)}
-              className={clsx(
-                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
-                selectedRow && !isCopying ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-              )}
-            >
-              <Copy className={clsx("w-3.5 h-3.5 mr-1", selectedRow && !isCopying ? "text-cyan-600" : "text-gray-300")} />
-              {isCopying ? "Đang copy..." : "Copy"}
-            </button>
-            <button
-              disabled={!selectedRow}
-              onClick={() => selectedRow && handleDelete(selectedRow.id)}
-              className={clsx(
-                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
-                selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-              )}
-            >
-              <Trash2 className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-red-600" : "text-gray-300")} />
-              Xóa
-            </button>
-            <button
-              disabled={!selectedRow}
-              onClick={() => selectedRow && handlePrint(selectedRow.id)}
-              className={clsx(
-                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
-                selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-              )}
-            >
-              <Printer className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-purple-600" : "text-gray-300")} />
-              In lệnh
-            </button>
+            {canEdit && (
+              <button
+                disabled={!selectedRow}
+                onClick={() => selectedRow && handleEdit(selectedRow)}
+                className={clsx(
+                  "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                  selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+                )}
+              >
+                <Edit className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-blue-600" : "text-gray-300")} />
+                Sửa
+              </button>
+            )}
+            {canAdd && (
+              <button
+                disabled={!selectedRow || isCopying}
+                onClick={() => selectedRow && handleCopy(selectedRow)}
+                className={clsx(
+                  "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                  selectedRow && !isCopying ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+                )}
+              >
+                <Copy className={clsx("w-3.5 h-3.5 mr-1", selectedRow && !isCopying ? "text-cyan-600" : "text-gray-300")} />
+                {isCopying ? "Đang copy..." : "Copy"}
+              </button>
+            )}
+            {canDelete && (
+              <button
+                disabled={!selectedRow}
+                onClick={() => selectedRow && handleDelete(selectedRow.id)}
+                className={clsx(
+                  "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                  selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+                )}
+              >
+                <Trash2 className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-red-600" : "text-gray-300")} />
+                Xóa
+              </button>
+            )}
+            {canPrint && (
+              <button
+                disabled={!selectedRow}
+                onClick={() => selectedRow && handlePrint(selectedRow.id)}
+                className={clsx(
+                  "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                  selectedRow ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700" : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+                )}
+              >
+                <Printer className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? "text-purple-600" : "text-gray-300")} />
+                In lệnh
+              </button>
+            )}
             
-            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+            {canExport && <div className="w-px h-4 bg-gray-300 mx-0.5"></div>}
             
-            <button 
-              onClick={handleExportExcel} 
-              className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5 mr-1 text-teal-600" />
-              Xuất Excel
-            </button>
+            {canExport && (
+              <button 
+                onClick={handleExportExcel} 
+                className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 mr-1 text-teal-600" />
+                Xuất Excel
+              </button>
+            )}
           </div>
           
           {/* 4. Compact Toggle */}
@@ -631,15 +647,16 @@ export default function LoHangPage() {
           <LoHangTable 
             data={data}
             loading={loading} 
-            onEdit={handleEdit}
+            onEdit={canEdit ? handleEdit : undefined}
             onView={handleView}
             onRefresh={handleRefresh}
             onRowClick={handleRowClick}
-            onRowDoubleClick={handleEdit}
+            onRowDoubleClick={canEdit ? handleEdit : undefined}
             selectedRowId={selectedRowId || undefined}
             isCompact={isCompact}
-            onDelete={handleDelete}
-            onPrint={handlePrint}
+            onDelete={canDelete ? handleDelete : undefined}
+            onPrint={canPrint ? handlePrint : undefined}
+            canEditPhone={canEditPhone}
           />
         )}
       </div>

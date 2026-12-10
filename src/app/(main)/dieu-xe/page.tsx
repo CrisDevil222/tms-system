@@ -7,8 +7,13 @@ import LoHangTable from "../lo-hang/components/LoHangTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
 import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
 import clsx from "clsx";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function DieuXePage() {
+  const { can, isLoading: permLoading } = usePermissions();
+  const canDispatch = !permLoading && (can("dieu_xe", "them") || can("dieu_xe", "sua"));
+  const canExport = !permLoading && can("dieu_xe", "xuatDuLieu");
+
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
@@ -17,7 +22,7 @@ export default function DieuXePage() {
 
   // Filters (Admin xem toàn bộ; tài khoản khác bị giới hạn 4 ngày: hôm qua -> ngày kia từ API)
   const [search, setSearch] = useState("");
-  const [ganXeFilter, setGanXeFilter] = useState("chua_gan_xe");
+  const [ganXeFilter, setGanXeFilter] = useState("tat_ca");
   const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
   const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
   const [maKhachHang, setMaKhachHang] = useState("");
@@ -55,7 +60,7 @@ export default function DieuXePage() {
         (nhaXe && nhaXe.trim() !== "") ||
         (bks && bks.trim() !== "") ||
         (laiXe && laiXe.trim() !== "") ||
-        ganXeFilter !== "chua_gan_xe" ||
+        ganXeFilter !== "tat_ca" ||
         (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
         (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
@@ -404,21 +409,23 @@ export default function DieuXePage() {
         {/* Toolbar (1 hàng giống Lô hàng) */}
         <div className="bg-white rounded border border-gray-200 px-2 py-0.5 flex items-center justify-between gap-1.5 shadow-sm flex-nowrap overflow-x-auto hide-x-scrollbar">
           <div className="flex items-center gap-1.5 flex-nowrap">
-            <button
-              disabled={!selectedRow}
-              onClick={() => selectedRow && handleOpenGanXe(selectedRow)}
-              className={clsx(
-                "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
-                selectedRow
-                  ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700"
-                  : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
-              )}
-            >
-              <Truck className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? (isSelectedAssigned ? "text-amber-600" : "text-blue-600") : "text-gray-300")} />
-              {isSelectedAssigned ? "Sửa gán xe" : "Gán xe"}
-            </button>
+            {canDispatch && (
+              <button
+                disabled={!selectedRow}
+                onClick={() => selectedRow && handleOpenGanXe(selectedRow)}
+                className={clsx(
+                  "flex items-center px-2.5 py-1 border rounded text-xs font-medium transition-colors whitespace-nowrap",
+                  selectedRow
+                    ? "bg-white hover:bg-gray-50 border-gray-200 text-gray-700"
+                    : "bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed"
+                )}
+              >
+                <Truck className={clsx("w-3.5 h-3.5 mr-1", selectedRow ? (isSelectedAssigned ? "text-amber-600" : "text-blue-600") : "text-gray-300")} />
+                {isSelectedAssigned ? "Sửa gán xe" : "Gán xe"}
+              </button>
+            )}
 
-            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+            {canDispatch && <div className="w-px h-4 bg-gray-300 mx-0.5"></div>}
 
             <select
               value={ganXeFilter}
@@ -433,15 +440,17 @@ export default function DieuXePage() {
               <option value="tat_ca">Tất cả</option>
             </select>
 
-            <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
+            {canExport && <div className="w-px h-4 bg-gray-300 mx-0.5"></div>}
 
-            <button
-              onClick={handleExportExcel}
-              className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5 mr-1 text-teal-600" />
-              Xuất Excel
-            </button>
+            {canExport && (
+              <button
+                onClick={handleExportExcel}
+                className="flex items-center px-2.5 py-1 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded text-xs font-medium transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 mr-1 text-teal-600" />
+                Xuất Excel
+              </button>
+            )}
           </div>
 
           {/* Compact Toggle */}
@@ -476,9 +485,10 @@ export default function DieuXePage() {
             mode="dieu-xe"
             onRefresh={loadData}
             onRowClick={handleRowClick}
-            onRowDoubleClick={handleOpenGanXe}
+            onRowDoubleClick={canDispatch ? handleOpenGanXe : undefined}
             selectedRowId={selectedRowId || undefined}
             isCompact={isCompact}
+            canEditPhone={canDispatch}
           />
         )}
       </div>

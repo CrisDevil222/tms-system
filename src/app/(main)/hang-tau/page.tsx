@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -65,8 +65,12 @@ export default function HangTauPage() {
       header: "Thao tác",
       cell: (info) => (
         <div className="flex items-center gap-2">
-          <button onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }} className="p-1 text-blue-600 hover:bg-blue-50 rounded"><Edit2 className="w-4 h-4"/></button>
-          <button onClick={() => handleDelete(info.row.original.id)} className="p-1 text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4"/></button>
+          {can("hang_tau", "sua") && (
+            <button onClick={() => { setEditingData(info.row.original); setIsModalOpen(true); }} className="p-1 text-blue-600 hover:bg-blue-50 rounded"><Edit2 className="w-4 h-4"/></button>
+          )}
+          {can("hang_tau", "xoa") && (
+            <button onClick={() => handleDelete(info.row.original.id)} className="p-1 text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4"/></button>
+          )}
         </div>
       )
     }),
@@ -126,13 +130,15 @@ export default function HangTauPage() {
               />
             </div>
             
-            <button 
-              onClick={() => { setEditingData(null); setIsModalOpen(true); }}
-              className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center font-medium shadow-sm transition"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Thêm mới
-            </button>
+            {can("hang_tau", "them") && (
+              <button 
+                onClick={() => { setEditingData(null); setIsModalOpen(true); }}
+                className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center font-medium shadow-sm transition"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Thêm mới
+              </button>
+            )}
           </div>
 
           <div className="p-0">

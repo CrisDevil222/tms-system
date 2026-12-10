@@ -6,6 +6,9 @@ const prisma = new PrismaClient();
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const hasPerm = await checkPermission("xe", "sua");
+    if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { "Content-Type": "application/json" } });
+
     const resolvedParams = await params;
     const body = await req.json();
     const data = await prisma.xe.update({
@@ -20,6 +23,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const hasPerm = await checkPermission("xe", "xoa");
+    if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { "Content-Type": "application/json" } });
+
     const resolvedParams = await params;
     await prisma.xe.delete({
       where: { id: parseInt(resolvedParams.id) }

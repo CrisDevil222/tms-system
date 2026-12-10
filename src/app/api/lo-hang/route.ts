@@ -1,10 +1,11 @@
 import { checkPermission, isCurrentUserAdmin } from "@/lib/checkPermission";
+import { auth } from "@/auth";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   try {
-    const hasPerm = await checkPermission("lo_hang", "xem");
+    const hasPerm = (await checkPermission("lo_hang", "xem")) || (await checkPermission("dieu_xe", "xem"));
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền xem chức năng này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
     const isAdmin = await isCurrentUserAdmin();
@@ -207,8 +208,8 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // Detect duplicate values across active orders for: soChi (CON'T #), soSeal (SEAL #)
-    const DUP_FIELDS = ["soChi", "soSeal"] as const;
+    // Detect duplicate values across active orders for: soSeal (SEAL #)
+    const DUP_FIELDS = ["soSeal"] as const;
     type DupField = (typeof DUP_FIELDS)[number];
     const normalizeDupValue = (raw: string | null | undefined): string => {
       const trimmed = (raw || "").trim();
@@ -217,7 +218,6 @@ export async function GET(req: NextRequest) {
     };
 
     const valueCounts: Record<DupField, Map<string, number>> = {
-      soChi: new Map(),
       soSeal: new Map(),
     };
 
@@ -232,7 +232,6 @@ export async function GET(req: NextRequest) {
 
     const dupFieldsById = new Map<number, DupField[]>();
     const countsByField: Record<DupField, number> = {
-      soChi: 0,
       soSeal: 0,
     };
 
@@ -380,6 +379,13 @@ export async function POST(req: NextRequest) {
     const hasPerm = await checkPermission("lo_hang", "them");
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
+    const session = await auth();
+    const currentUserId = session?.user?.id ? parseInt(String(session.user.id), 10) : null;
+    const rawEmail = session?.user?.email?.trim() || "";
+    const accountShortName = rawEmail
+      ? rawEmail.split("@")[0].toUpperCase()
+      : (session?.user?.name?.trim() || "");
+
     const body = await req.json();
 
     interface OrderSpec {
@@ -479,8 +485,8 @@ export async function POST(req: NextRequest) {
         const row = await tx.loHang.create({
           data: {
             maLo,
-            saleId: body.saleId ?? null,
-            saleName: body.saleName || null,
+            saleId: body.saleId ?? (currentUserId && !Number.isNaN(currentUserId) ? currentUserId : null),
+            saleName: body.saleName || accountShortName || null,
             maKhachHang: body.maKhachHang || null,
             tenKhachHang: body.tenKhachHang ? String(body.tenKhachHang).toUpperCase() : null,
             ngayDongTraHang: body.ngayDongTraHang ? new Date(body.ngayDongTraHang) : null,

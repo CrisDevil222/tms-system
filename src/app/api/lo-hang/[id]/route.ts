@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const hasPerm = await checkPermission("lo_hang", "xem");
+    const hasPerm = (await checkPermission("lo_hang", "xem")) || (await checkPermission("dieu_xe", "xem"));
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền xem chức năng này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
     const resolvedParams = await params;
@@ -30,14 +30,35 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const hasPerm = await checkPermission("lo_hang", "sua");
-    if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
-
     const resolvedParams = await params;
     const id = parseInt(resolvedParams.id);
     const body = await req.json();
 
     const { lichSuGhiChu, ...restBody } = body;
+    const keys = Object.keys(restBody);
+    const DISPATCH_KEYS = new Set([
+      "loaiNhaXeChuyen",
+      "xeId",
+      "laiXeId",
+      "laiXeName",
+      "sdtLaiXeNhanh",
+      "romoocId",
+      "tenNhaXeNgoai",
+      "bienSoXeNgoai",
+      "trangThai",
+    ]);
+    const isPhoneOnly = keys.length > 0 && keys.every((k) => k === "sdtLaiXeNhanh");
+    const isDispatchOnly = keys.length > 0 && keys.every((k) => DISPATCH_KEYS.has(k));
+
+    let hasPerm = false;
+    if (isPhoneOnly) {
+      hasPerm = (await checkPermission("lo_hang", "sua")) || (await checkPermission("dieu_xe", "sua"));
+    } else if (isDispatchOnly) {
+      hasPerm = (await checkPermission("dieu_xe", "sua")) || (await checkPermission("dieu_xe", "them"));
+    } else {
+      hasPerm = await checkPermission("lo_hang", "sua");
+    }
+    if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
     // Prepare data
     const formatPhoneDashed = (phone: string | null | undefined): string | null => {

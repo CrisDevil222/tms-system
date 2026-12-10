@@ -126,11 +126,13 @@ function InlinePhoneCell({
   initialPhone,
   onSaved,
   isCompact,
+  disabled = false,
 }: {
   rowId: number;
   initialPhone?: string | null;
   onSaved?: (newVal: string) => void;
   isCompact?: boolean;
+  disabled?: boolean;
 }) {
   const [val, setVal] = useState(formatPhoneDashed(initialPhone));
   const [saving, setSaving] = useState(false);
@@ -180,7 +182,9 @@ function InlinePhoneCell({
             (e.target as HTMLInputElement).blur();
           }
         }}
-        onBlur={() => handleSave(val)}
+        onBlur={() => { if (!disabled) handleSave(val); }}
+        readOnly={disabled}
+        disabled={disabled}
         placeholder="SĐT..."
         className={clsx(
           "w-full px-1 rounded border transition-colors outline-none text-center text-[11px] leading-tight",
@@ -216,6 +220,7 @@ interface LoHangTableProps {
   isCompact?: boolean;
   onDelete?: (id: number) => void;
   onPrint?: (id: number) => void;
+  canEditPhone?: boolean;
 }
 export default function LoHangTable({
   data = [],
@@ -228,9 +233,10 @@ export default function LoHangTable({
   onRowClick, 
   onRowDoubleClick,
   selectedRowId,
-  isCompact,
+  isCompact = true,
   onDelete,
-  onPrint
+  onPrint,
+  canEditPhone = true,
 }: LoHangTableProps) {
   const [activeDropdown, setActiveDropdown] = useState<{
     row: LoHangType;
@@ -679,7 +685,7 @@ export default function LoHangTable({
           {renderResizeHandle("soBookBill")}
         </th>
 
-        {/* 9. CON'T # */}
+        {/* 9. Chi tiết hàng/CON'T # */}
         <th
           style={{
             left: `${leftChiTiet}px`,
@@ -690,7 +696,7 @@ export default function LoHangTable({
           className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            CON&apos;T #
+            Chi tiết hàng/CON&apos;T #
           </div>
           {renderResizeHandle("soChi")}
         </th>
@@ -881,9 +887,8 @@ export default function LoHangTable({
   const renderRow = (row: LoHangType, index: number) => {
     const isSelected = row.id === selectedRowId;
     const dupFields = row.duplicateFields || [];
-    const isDupChi = dupFields.includes("soChi");
     const isDupSeal = dupFields.includes("soSeal");
-    const hasDuplicate = isDupChi || isDupSeal;
+    const hasDuplicate = isDupSeal;
     const cellPy = isCompact ? "py-[2px]" : "py-1";
 
     const solidStickyBg = isSelected
@@ -928,7 +933,7 @@ export default function LoHangTable({
             solidStickyBg,
             cellPy
           )}
-          title={hasDuplicate ? "Lô hàng bị trùng dữ liệu (CON'T # / SEAL #)" : undefined}
+          title={hasDuplicate ? "Lô hàng bị trùng dữ liệu (SEAL #)" : undefined}
         >
           {index + 1}
         </td>
@@ -1087,7 +1092,7 @@ export default function LoHangTable({
           {row.soBookBill || "-"}
         </td>
 
-        {/* 9. CON'T # */}
+        {/* 9. Chi tiết hàng/CON'T # */}
         <td
           style={{
             left: `${leftChiTiet}px`,
@@ -1096,12 +1101,11 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soChi}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap overflow-hidden text-ellipsis",
-            isDupChi ? "bg-red-100 text-red-800 font-bold" : "text-slate-700",
-            !isDupChi && solidStickyBg,
+            "sticky z-20 px-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
+            solidStickyBg,
             cellPy
           )}
-          title={isDupChi ? `Trùng CON'T #: ${row.soChi || ""}` : (row.soChi || "")}
+          title={row.soChi || ""}
         >
           {row.soChi || "-"}
         </td>
@@ -1257,6 +1261,7 @@ export default function LoHangTable({
               row.sdtLaiXeNhanh = newVal;
             }}
             isCompact={isCompact}
+            disabled={!canEditPhone}
           />
         </td>
 
