@@ -88,6 +88,10 @@ export default function KhachHangPage() {
         header: "Địa chỉ ĐKKD",
         cell: (info) => info.getValue() || "-"
       }),
+      columnHelper.accessor("diaChiGiaoHangChinh", {
+        header: "Địa chỉ giao hàng",
+        cell: (info) => info.getValue() || "-"
+      }),
       columnHelper.accessor("soHopDongKinhTe", {
         header: "Số hợp đồng",
         cell: (info) => info.getValue() || "-"
