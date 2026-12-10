@@ -29,6 +29,7 @@ export default function DieuXePage() {
   const [nhaXe, setNhaXe] = useState("");
   const [bks, setBks] = useState("");
   const [laiXe, setLaiXe] = useState("");
+  const [loaiHangFilter, setLoaiHangFilter] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
   // Filter expand/collapse
@@ -60,11 +61,12 @@ export default function DieuXePage() {
         (nhaXe && nhaXe.trim() !== "") ||
         (bks && bks.trim() !== "") ||
         (laiXe && laiXe.trim() !== "") ||
+        (loaiHangFilter && loaiHangFilter !== "") ||
         ganXeFilter !== "tat_ca" ||
         (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
         (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, nhaXe, bks, laiXe, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, nhaXe, bks, laiXe, loaiHangFilter, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   // Pagination
   const [page, setPage] = useState(1);
@@ -147,6 +149,7 @@ export default function DieuXePage() {
       if (nhaXe.trim()) query.append("nhaXe", nhaXe.trim());
       if (bks.trim()) query.append("bks", bks.trim());
       if (laiXe.trim()) query.append("laiXe", laiXe.trim());
+      if (loaiHangFilter) query.append("loaiHang", loaiHangFilter);
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
       const json = await res.json();
@@ -183,7 +186,7 @@ export default function DieuXePage() {
 
   useEffect(() => {
     loadData();
-  }, [search, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, nhaXe, bks, laiXe, page]);
+  }, [search, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, nhaXe, bks, laiXe, loaiHangFilter, page]);
 
   const handleExportExcel = () => {
     if (!data || data.length === 0) {
@@ -284,7 +287,7 @@ export default function DieuXePage() {
 
           {isFilterExpanded && (
             <div className="p-2.5 border-t border-gray-100 animate-in fade-in duration-150">
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-9 gap-2">
                 <div>
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Tìm kiếm</label>
                   <div className="relative">
@@ -400,6 +403,22 @@ export default function DieuXePage() {
                     }}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Phân loại</label>
+                  <select
+                    value={loaiHangFilter}
+                    onChange={(e) => {
+                      setLoaiHangFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                  >
+                    <option value="">-- Tất cả --</option>
+                    <option value="Nhap">Nhập</option>
+                    <option value="Xuat">Xuất</option>
+                    <option value="NoiDia">Nội địa</option>
+                  </select>
                 </div>
               </div>
             </div>

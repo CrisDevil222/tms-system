@@ -36,6 +36,7 @@ export default function LoHangPage() {
   const [soBookBill, setSoBookBill] = useState("");
   const [soChi, setSoChi] = useState("");
   const [soSeal, setSoSeal] = useState("");
+  const [loaiHangFilter, setLoaiHangFilter] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
   // Filter expand/collapse
@@ -68,10 +69,11 @@ export default function LoHangPage() {
       (soBookBill && soBookBill.trim() !== "") ||
       (soChi && soChi.trim() !== "") ||
       (soSeal && soSeal.trim() !== "") ||
+      (loaiHangFilter && loaiHangFilter !== "") ||
       (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
       (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, soToKhai, soBookBill, soChi, soSeal, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, soToKhai, soBookBill, soChi, soSeal, loaiHangFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   
   // Pagination
@@ -146,6 +148,7 @@ export default function LoHangPage() {
       if (soBookBill.trim()) query.append("soBookBill", soBookBill.trim());
       if (soChi.trim()) query.append("soChi", soChi.trim());
       if (soSeal.trim()) query.append("soSeal", soSeal.trim());
+      if (loaiHangFilter) query.append("loaiHang", loaiHangFilter);
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
       if (res.status === 403) {
@@ -188,7 +191,7 @@ export default function LoHangPage() {
 
   useEffect(() => {
     fetchData();
-  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, soToKhai, soBookBill, soChi, soSeal, page]);
+  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, soToKhai, soBookBill, soChi, soSeal, loaiHangFilter, page]);
 
   const handleOpenAdd = () => {
     setSelectedLoHang(null);
@@ -443,7 +446,7 @@ export default function LoHangPage() {
 
           {isFilterExpanded && (
             <div className="p-2 border-t border-gray-100 animate-in fade-in duration-150">
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-9 gap-1.5">
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Tìm kiếm</label>
                   <div className="relative">
@@ -531,6 +534,19 @@ export default function LoHangPage() {
                     onChange={(e) => { setSoSeal(e.target.value); setPage(1); }}
                     className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Phân loại</label>
+                  <select
+                    value={loaiHangFilter}
+                    onChange={(e) => { setLoaiHangFilter(e.target.value); setPage(1); }}
+                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                  >
+                    <option value="">-- Tất cả --</option>
+                    <option value="Nhap">Nhập</option>
+                    <option value="Xuat">Xuất</option>
+                    <option value="NoiDia">Nội địa</option>
+                  </select>
                 </div>
               </div>
             </div>

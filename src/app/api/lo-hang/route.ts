@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
     const nhaXe = searchParams.get("nhaXe")?.trim() || "";
     const bks = searchParams.get("bks")?.trim() || "";
     const laiXe = searchParams.get("laiXe")?.trim() || "";
+    const loaiHangFilter = searchParams.get("loaiHang")?.trim() || "";
     const page = parseInt(searchParams.get("page") || "1");
     const limit = 150;
     const skip = (page - 1) * limit;
@@ -128,6 +129,39 @@ export async function GET(req: NextRequest) {
     }
     if (soSeal) {
       andFilters.push({ soSeal: { contains: soSeal, mode: "insensitive" } });
+    }
+    if (loaiHangFilter) {
+      const lhLower = loaiHangFilter.toLowerCase();
+      if (lhLower === "nhap") {
+        andFilters.push({
+          OR: [
+            { loaiHang: { equals: "Nhap", mode: "insensitive" } },
+            { loaiHang: { equals: "Nhap L", mode: "insensitive" } },
+          ],
+        });
+      } else if (lhLower === "xuat") {
+        andFilters.push({
+          OR: [
+            { loaiHang: { equals: "Xuat", mode: "insensitive" } },
+            { loaiHang: { equals: "Xuat L", mode: "insensitive" } },
+          ],
+        });
+      } else if (lhLower === "noidia") {
+        andFilters.push({
+          OR: [
+            { loaiHang: { equals: "NoiDia", mode: "insensitive" } },
+            { loaiHang: null },
+            {
+              AND: [
+                { NOT: { loaiHang: { equals: "Nhap", mode: "insensitive" } } },
+                { NOT: { loaiHang: { equals: "Nhap L", mode: "insensitive" } } },
+                { NOT: { loaiHang: { equals: "Xuat", mode: "insensitive" } } },
+                { NOT: { loaiHang: { equals: "Xuat L", mode: "insensitive" } } },
+              ],
+            },
+          ],
+        });
+      }
     }
     if (nhaXe) {
       const lowerNhaXe = nhaXe.toLowerCase();
