@@ -28,7 +28,42 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' }
     });
 
-    return NextResponse.json({ data });
+    const recentRoutes = await prisma.loHang.findMany({
+      where: {
+        deletedAt: null,
+        diemDongTraHang: { not: null },
+        NOT: { diemDongTraHang: "" },
+      },
+      select: { maKhachHang: true, tenKhachHang: true, diemDongTraHang: true },
+      orderBy: { id: "desc" },
+    });
+
+    const routeByMaKh = new Map<string, string>();
+    const routeByTenKh = new Map<string, string>();
+    for (const r of recentRoutes) {
+      const route = (r.diemDongTraHang || "").trim();
+      if (!route || route === "-") continue;
+      if (r.maKhachHang && !routeByMaKh.has(r.maKhachHang)) {
+        routeByMaKh.set(r.maKhachHang, route);
+      }
+      const tenKey = (r.tenKhachHang || "").trim().toUpperCase();
+      if (tenKey && !routeByTenKh.has(tenKey)) {
+        routeByTenKh.set(tenKey, route);
+      }
+    }
+
+    const enrichedData = data.map((k) => {
+      const tenKey = (k.tenKhachHang || "").trim().toUpperCase();
+      const defaultTuyenDuong =
+        (k.diaChiGiaoHangChinh || "").trim() ||
+        (k.diaChi || "").trim() ||
+        routeByMaKh.get(k.maKhachHang) ||
+        (tenKey ? routeByTenKh.get(tenKey) : "") ||
+        "";
+      return { ...k, defaultTuyenDuong };
+    });
+
+    return NextResponse.json({ data: enrichedData });
   } catch (error) {
     return NextResponse.json({ error: 'Lỗi kết nối CSDL' }, { status: 500 });
   }

@@ -184,6 +184,7 @@ export default function LoHangFormModal({
           label: (k.tenKhachHang || "").toUpperCase(),
           diaChi: k.diaChi || "",
           diaChiGiaoHangChinh: k.diaChiGiaoHangChinh || "",
+          defaultTuyenDuong: k.defaultTuyenDuong || k.diaChiGiaoHangChinh || k.diaChi || "",
         })));
       }).catch(() => {});
 
@@ -586,10 +587,13 @@ export default function LoHangFormModal({
                 const kh = khachHangs.find(k => k.value === e.target.value);
                 if (kh) {
                   setValue("tenKhachHang", kh.label);
-                  const defaultRoute = kh.diaChiGiaoHangChinh || kh.diaChi || "";
-                  if (defaultRoute) {
-                    setValue("diemDongTraHang", defaultRoute);
-                  }
+                  setValue("diemDongTraHang", kh.defaultTuyenDuong || "", {
+                    shouldDirty: true,
+                    shouldTouch: true,
+                  });
+                } else {
+                  setValue("tenKhachHang", "");
+                  setValue("diemDongTraHang", "");
                 }
               }}
             >
