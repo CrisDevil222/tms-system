@@ -19,6 +19,11 @@ export async function checkPermission(
     
     if (!user) return false;
     
+    const tokenSession = (session.user as any).sessionToken;
+    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+      return false;
+    }
+    
     const vaiTro = user.vaiTroRef;
     if (!vaiTro) {
       // Fallback
@@ -62,6 +67,11 @@ export async function isCurrentUserAdmin(): Promise<boolean> {
     });
 
     if (!user) return false;
+
+    const tokenSession = (session.user as any).sessionToken;
+    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+      return false;
+    }
 
     if (user.vaiTro?.toLowerCase() === "admin") return true;
     if (user.vaiTroRef?.laHeThong) return true;

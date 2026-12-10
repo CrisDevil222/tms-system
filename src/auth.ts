@@ -3,6 +3,7 @@ import { authConfig } from './auth.config';
 import Credentials from 'next-auth/providers/credentials';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 
 export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
   ...authConfig,
@@ -24,11 +25,17 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
           );
           
           if (passwordsMatch) {
+            const sessionToken = crypto.randomUUID();
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { activeSessionToken: sessionToken },
+            });
             return { 
               id: user.id.toString(), 
               email: user.email, 
               name: user.hoTen, 
-              vaiTro: user.vaiTro 
+              vaiTro: user.vaiTro,
+              sessionToken,
             };
           }
         } catch (error) {
@@ -47,6 +54,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
       if (user) {
         token.id = user.id;
         token.vaiTro = (user as any).vaiTro;
+        token.sessionToken = (user as any).sessionToken;
       }
       return token;
     },
@@ -54,6 +62,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
       if (token && session.user) {
         session.user.id = token.id as string;
         (session.user as any).vaiTro = token.vaiTro;
+        (session.user as any).sessionToken = token.sessionToken;
       }
       return session;
     }

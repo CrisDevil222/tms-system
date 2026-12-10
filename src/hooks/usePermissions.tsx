@@ -1,6 +1,6 @@
 "use client";
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { useSession } from "next-auth/react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import { useSession, signOut } from "next-auth/react";
 
 export type HanhDong = "xem" | "them" | "sua" | "xoa" | "inAn" | "xuatDuLieu";
 
@@ -59,6 +59,41 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
     };
 
     fetchPermissions();
+  }, [status, session]);
+
+  const kickedRef = useRef(false);
+  useEffect(() => {
+    if (status !== "authenticated" || !session) return;
+
+    const verifyActiveSession = async () => {
+      if (kickedRef.current) return;
+      try {
+        const res = await fetch("/api/auth/check-session", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.valid === false && (json.reason === "other_device" || json.reason === "locked")) {
+          kickedRef.current = true;
+          alert(
+            json.reason === "other_device"
+              ? "Tài khoản này đã được đăng nhập trên thiết bị/trình duyệt khác. Phiên làm việc hiện tại sẽ tự động đăng xuất."
+              : "Tài khoản của bạn đã bị khóa."
+          );
+          await signOut({ callbackUrl: "/login?reason=other_device" });
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+
+    verifyActiveSession();
+    const interval = setInterval(verifyActiveSession, 15000);
+    const onFocus = () => verifyActiveSession();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [status, session]);
 
   const can = (maChucNang: string, hanhDong: HanhDong) => {

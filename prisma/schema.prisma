@@ -274,6 +274,7 @@ model User {
   resetToken    String?   @unique
   resetTokenExpiry DateTime?
   trangThai     String    @default("hoat_dong") // "hoat_dong" | "khoa"
+  activeSessionToken String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
