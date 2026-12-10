@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Non-admin limit: chỉ được xem các lô hàng trong hôm qua, hôm nay, ngày mai và ngày kia (theo giờ VN UTC+7)
+    // Non-admin limit: chỉ được xem các lô hàng từ D-5 đến D+7 (theo giờ VN UTC+7)
     let dateLimitWindow: { min: string; max: string } | null = null;
     if (!isAdmin) {
       const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -83,9 +83,9 @@ export async function GET(req: NextRequest) {
       const vnMonth = vnNow.getUTCMonth();
       const vnDay = vnNow.getUTCDate();
 
-      const minDate = new Date(Date.UTC(vnYear, vnMonth, vnDay - 1));
-      const maxDateInclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 2));
-      const maxDateExclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 3));
+      const minDate = new Date(Date.UTC(vnYear, vnMonth, vnDay - 5));
+      const maxDateInclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 7));
+      const maxDateExclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 8));
 
       dateLimitWindow = {
         min: minDate.toISOString().slice(0, 10),
