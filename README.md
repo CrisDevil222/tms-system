@@ -1,87 +1,230 @@
 # Hệ thống Quản Lý Vận Tải (TMS System)
 
-Hệ thống TMS (Transport Management System) là một ứng dụng quản lý giao nhận vận tải toàn diện dành cho các doanh nghiệp logistics/vận tải. Hệ thống hỗ trợ quản lý lệnh điều xe, tài xế, rơ-mooc, khách hàng, tỷ giá, cùng hệ thống phân quyền (RBAC) chi tiết.
+**TMS System (Transport Management System)** là nền tảng quản lý điều hành vận tải và logistics toàn diện, hỗ trợ doanh nghiệp quản lý xuyên suốt từ khâu tiếp nhận **Lô hàng**, **Điều xe** (xe nội bộ & thuê ngoài), **Ghép Xe - Tài xế**, **Quản lý CONT**, **Danh mục dùng chung**, **Nhiên liệu**, **Kế toán / Công nợ**, **Báo cáo**, đến **Phân quyền RBAC** chi tiết theo từng vai trò và chức năng.
 
-## 🚀 Hướng dẫn cài đặt cho Builder/Developer
+---
 
-Dự án này sử dụng **Next.js 14+ (App Router)** và **Prisma ORM** với **PostgreSQL (Neon Cloud)**. Để chạy dự án một cách trơn tru trên máy cá nhân, vui lòng làm theo các bước dưới đây.
+## Mục lục
 
-### Bước 1: Yêu cầu môi trường
-- [Node.js](https://nodejs.org/en/) (khuyên nghị phiên bản 18.17.0 trở lên).
-- Tùy chọn: Git để clone source code.
+1. [Kiến trúc & Công nghệ](#-kiến-trúc--công-nghệ)
+2. [Phần I — Hướng dẫn dành cho Builder / Developer](#-phần-i--hướng-dẫn-dành-cho-builder--developer)
+   - [1. Yêu cầu môi trường](#1-yêu-cầu-môi-trường)
+   - [2. Cài đặt & Cấu hình](#2-cài-đặt--cấu-hình)
+   - [3. Các lệnh phát triển & vận hành](#3-các-lệnh-phát-triển--vận-hành)
+   - [4. Cấu trúc thư mục dự án](#4-cấu-trúc-thư-mục-dự-án)
+   - [5. Cơ chế Bảo mật, Phân quyền & Phiên đăng nhập](#5-cơ-chế-bảo-mật-phân-quyền--phiên-đăng-nhập)
+   - [6. Khắc phục lỗi thường gặp (Troubleshooting)](#-khắc-phục-lỗi-thường-gặp-troubleshooting)
+3. [Phần II — Hướng dẫn sử dụng cho Người dùng cơ bản](#-phần-ii--hướng-dẫn-sử-dụng-cho-người-dùng-cơ-bản)
+   - [1. Đăng nhập & Quy tắc bảo mật tài khoản](#1-đăng-nhập--quy-tắc-bảo-mật-tài-khoản)
+   - [2. Trang Tổng quan (Dashboard)](#2-trang-tổng-quan-dashboard)
+   - [3. Phân hệ Điều hành: Lô hàng (`/lo-hang`)](#3-phân-hệ-điều-hành-lô-hàng-lo-hang)
+   - [4. Phân hệ Điều hành: Điều xe (`/dieu-xe`)](#4-phân-hệ-điều-hành-điều-xe-dieu-xe)
+   - [5. Phân hệ Danh mục (`/khach-hang`, `/xe`, `/nha-thau`, ...)](#5-phân-hệ-danh-mục)
+   - [6. Nhiên liệu, Kế toán, Báo cáo & Cấu hình](#6-nhiên-liệu-kế-toán-báo-cáo--cấu-hình)
 
-### Bước 2: Clone & Cài đặt Dependencies
+---
+
+## 🧱 Kiến trúc & Công nghệ
+
+| Thành phần | Công nghệ sử dụng |
+| :--- | :--- |
+| **Framework** | Next.js `16.3.4` (App Router, Turbopack) + React `19.2.8` |
+| **Ngôn ngữ** | TypeScript `5` |
+| **Giao diện** | Tailwind CSS `v4`, `lucide-react`, `clsx`, `tailwind-merge` |
+| **Cơ sở dữ liệu & ORM** | PostgreSQL (Neon Cloud Serverless) + Prisma ORM `5.22.0` (`@prisma/adapter-neon`) |
+| **Xác thực & Phiên** | NextAuth `v5` (`next-auth@5.0.0-beta.32`, JWT Strategy) + `bcryptjs` |
+| **Bảng & Biểu đồ** | `@tanstack/react-table` `v8`, `recharts` `v3` |
+| **Form & Validate** | `react-hook-form` + `zod` |
+| **Tài liệu & In ấn** | `@tiptap/react`, `xlsx`, `csv-parse`, `puppeteer` / `@sparticuz/chromium` |
+
+---
+
+## 🛠 Phần I — Hướng dẫn dành cho Builder / Developer
+
+### 1. Yêu cầu môi trường
+- **Node.js** `>= 18.17.0` (khuyến nghị Node.js LTS `20+` hoặc `22+`).
+- **npm** đi kèm Node.js và **Git**.
+- Chuỗi kết nối PostgreSQL trên **Neon Cloud** (hoặc PostgreSQL cục bộ).
+
+### 2. Cài đặt & Cấu hình
+
+#### Bước 1: Clone mã nguồn và cài thư viện
 ```bash
-# 1. Mở terminal và clone (hoặc giải nén) dự án
 git clone https://github.com/CrisDevil222/tms-system.git
 cd tms-system
-
-# 2. Cài đặt các gói thư viện (nếu npm lỗi, thử chạy với flag --legacy-peer-deps)
 npm install
 ```
+*(Nếu gặp xung đột peer dependency khi cài trên một số môi trường, có thể chạy `npm install --legacy-peer-deps`.)*
 
-### Bước 3: Cấu hình biến môi trường
-Tạo một file `.env` ở thư mục gốc của dự án (cùng cấp với `package.json`) và thiết lập các biến sau:
-
+#### Bước 2: Tạo file `.env`
+Tạo file `.env` ở thư mục gốc dự án (ngang hàng `package.json`) với nội dung mẫu:
 ```env
-AUTH_SECRET="86f88e10bdeabe72c67b5283a39867415d87a51302623d5afd54b6f584603441"
-DATABASE_URL="postgresql://<CHÈN_CHUỖI_KẾT_NỐI_NEON_TẠI_ĐÂY>?sslmode=require&pgbouncer=true"
+AUTH_SECRET="<CHUỖI_BÍ_MẬT_NGẪU_NHIÊN_32_BYTE_HEX>"
+DATABASE_URL="postgresql://<USER>:<PASSWORD>@<HOST>/<DB_NAME>?sslmode=require&pgbouncer=true"
 ```
-*(Lưu ý: AUTH_SECRET bắt buộc phải có để tính năng Đăng nhập hoạt động. DATABASE_URL hãy lấy từ Admin dự án để đồng bộ chung 1 cơ sở dữ liệu trên Neon).*
+> **Lưu ý:** Không commit file `.env` lên Git. Liên hệ Admin dự án để lấy `DATABASE_URL` khi làm việc chung database trên Neon Cloud.
 
-### Bước 4: Đồng bộ cấu trúc Database và Chạy dự án (Chia sẻ cho Team)
-Hệ thống của chúng ta hiện tại sử dụng chung Database trên Cloud (Neon). Từ giờ mọi người đều có thể làm việc trên cùng một cơ sở dữ liệu theo thời gian thực (ai sửa gì máy kia cũng thấy).
+#### Bước 3: Đồng bộ Prisma Client & Schema
+```bash
+# Sinh Prisma Client theo prisma/schema.prisma
+npx prisma generate
 
-Mọi người làm đúng theo các bước sau để chạy dự án:
+# (Chỉ chạy khi bạn vừa sửa prisma/schema.prisma và cần đẩy thay đổi lên DB)
+npx prisma db push
+```
 
-1. **Đồng bộ cấu trúc Database:** Mở Terminal lên, chạy lệnh sau để máy tính nhận diện cấu trúc database trên Cloud:
-   ```bash
-   npx prisma generate
-   ```
-2. **Chạy server phát triển:**
-   ```bash
-   npm run dev
-   ```
-Truy cập [http://localhost:3000](http://localhost:3000) trên trình duyệt.
-
-*(Lưu ý: Bạn không cần phải chạy lệnh `npx prisma db seed` nữa vì dữ liệu đã được đẩy sẵn lên Cloud, chỉ cần vào web là có thể xem và thao tác chung ngay lập tức!)*
+#### Bước 4: Khởi chạy server phát triển
+```bash
+npm run dev
+```
+Truy cập ứng dụng tại `http://localhost:3000`.
 
 ---
 
-## 👥 Tài khoản thử nghiệm (Test Accounts)
+### 3. Các lệnh phát triển & vận hành
 
-Sau khi chạy dự án, hệ thống đã có sẵn các tài khoản để bạn test phân quyền:
-
-1. **Tài khoản Admin (Toàn quyền)**
-   - Email: `admin@demo.com`
-   - Mật khẩu: `Admin@123`
-
-2. **Tài khoản Kế toán (Bị hạn chế quyền)**
-   - Email: `ketoan@demo.com`
-   - Mật khẩu: `Ketoan@123`
-
-*(Mẹo: Sử dụng 2 trình duyệt khác nhau hoặc trình duyệt ẩn danh để test tương tác ẩn/hiện menu giữa tài khoản Admin và Kế toán).*
-
----
-
-## 🛠 Khắc phục các lỗi phổ biến (Troubleshooting)
-
-1. **Lỗi "Cannot read properties of undefined (reading 'xxx')" khi gọi API:**
-   - Đảm bảo bạn đã chạy `npx prisma generate` sau mỗi lần `git pull` mã nguồn mới về có chứa thay đổi trong `schema.prisma`.
-2. **Lỗi Đăng nhập báo lỗi hoặc văng ra ngoài:**
-   - Kiểm tra xem file `.env` của bạn có biến `AUTH_SECRET` chưa. NextAuth yêu cầu bắt buộc phải có biến này ở môi trường dev.
-3. **Lỗi "[auth][error] MissingSecret":**
-   - Lỗi này xuất hiện nếu bạn mất file `.env` hoặc vô tình comment mất dòng chứa `AUTH_SECRET`. Hãy khôi phục lại nó theo định dạng chuẩn (không để dính liền dòng).
-4. **Lỗi Mojibake (chữ tiếng Việt hiển thị thành ký tự lạ như Thm):**
-   - Đảm bảo IDE (như VSCode) của bạn luôn lưu file ở định dạng UTF-8. Tránh mở file bằng Notepad mặc định cũ trên một số bản Windows cũ.
+| Lệnh | Mô tả |
+| :--- | :--- |
+| `npm run dev` | Chạy Next.js development server tại cổng `3000` |
+| `npm run build` | Chạy `prisma generate` và build bản production |
+| `npm run start` | Khởi chạy server production sau khi đã build |
+| `npm run lint` | Kiểm tra quy chuẩn mã nguồn với ESLint |
+| `npx tsc --noEmit` | Kiểm tra kiểu dữ liệu TypeScript toàn dự án |
+| `npx prisma studio` | Mở giao diện trực quan xem/sửa dữ liệu DB trên trình duyệt |
+| `npm run import:lo-hang` | Chạy script import dữ liệu lô hàng (`scripts/import-lo-hang.ts`) |
+| `npm run export:seed` | Chạy script export dữ liệu seed (`scripts/export-seed-data.ts`) |
 
 ---
 
-## 🚀 Log Cập Nhật (Changelog) - Tối ưu và Fix Bug Gần Đây
+### 4. Cấu trúc thư mục dự án
 
-- **Sửa lỗi giao diện Dropdown:** Gỡ bỏ thuộc tính `overflow-hidden` và tối ưu `z-index` trên `DataTable`, giúp menu Sửa/Xóa 3 chấm trên bảng Lô Hàng, Rơ Moóc, Điều Xe có thể click và không bị cắt xén.
-- **Tối ưu hiển thị Khách Hàng:** Điều chỉnh cột Khách Hàng ở trang Điều Xe và Lô Hàng hiển thị chính xác trường tên viết tắt ngắn gọn (`tenKhachHang`) đúng như định dạng file Excel yêu cầu ban đầu.
-- **Nâng cấp kết nối Database & Tốc độ Ping:** Tích hợp thành công cấu hình Serverless Postgres (`@neondatabase/serverless` & `@prisma/adapter-neon`) và Connection Pooling (`pgbouncer`). Khắc phục triệt để lỗi API phản hồi chậm (giảm từ 5s xuống dưới 1s cho mỗi request).
-- **Đồng bộ Version Package:** Xử lý triệt để lỗi crash `Cannot read properties of undefined (reading 'bind')` bằng cách đồng bộ phiên bản tương thích chặt chẽ của `@prisma/client` và `@prisma/adapter-neon`.
-- **Phục hồi Mojibake (Lỗi Font Unicode):** Sửa lỗi hiển thị các ký tự lạ trên `KhachHangFormModal`, `RoMoocTable`, `LoHangTable` và `dieu-xe/page.tsx` về lại định dạng tiếng Việt chuẩn UTF-8. File README.md cũng đã được phục hồi font chữ và cấu trúc đầy đủ.
+```text
+c:\project2
+├── prisma/
+│   ├── schema.prisma              # Định nghĩa toàn bộ bảng CSDL (LoHang, Xe, TaiXe, KhachHang, User, VaiTro, PhanQuyen...)
+│   └── seed.ts                    # Script khởi tạo dữ liệu mẫu
+├── scripts/                       # Các script import/export dữ liệu
+├── src/
+│   ├── auth.ts                    # Cấu hình NextAuth v5 (Credentials, JWT, single-session token)
+│   ├── auth.config.ts             # Cấu hình route bảo vệ & callback cơ bản
+│   ├── lib/
+│   │   ├── prisma.ts              # Khởi tạo Prisma Client singleton
+│   │   └── checkPermission.ts     # Helper kiểm tra quyền RBAC, Admin & activeSessionToken trên API
+│   ├── hooks/
+│   │   ├── usePermissions.tsx     # PermissionProvider, hook can(maChucNang, action) & auto-logout khi login nơi khác
+│   │   └── useMouseDragScroll.ts  # Hỗ trợ kéo-cuộn ngang cho bảng dữ liệu lớn
+│   ├── components/
+│   │   └── ui/                    # Sidebar, PageHeader, DataTable, FormModal, Combobox, DuplicateAlertPopup...
+│   └── app/
+│       ├── (auth)/login/          # Trang đăng nhập
+│       ├── (main)/                # Toàn bộ các trang nghiệp vụ sau khi đăng nhập
+│       │   ├── page.tsx           # Tổng quan (Dashboard & Cảnh báo cần xử lý)
+│       │   ├── lo-hang/           # Quản lý Lô hàng (Bảng 21 cột, Modal 3 bước, Bộ lọc)
+│       │   ├── dieu-xe/           # Quản lý Điều xe (Gán xe nội bộ / Thuê ngoài)
+│       │   ├── ghep-xe-tai-xe/    # Ghép mặc định Xe - Tài xế - Rơ-mooc
+│       │   ├── quan-ly-cont/      # Quản lý trạng thái container
+│       │   ├── khach-hang/        # Danh mục Khách hàng (tên in hoa, địa chỉ ĐKKD & giao hàng)
+│       │   ├── xe/, ro-mooc/, tai-xe/, cang-depot/, tuyen-duong/, hang-tau/, dai-ly/, nha-thau/...
+│       │   ├── cau-hinh/          # Quản lý Người dùng, Vai trò, Phân quyền & Thông tin công ty
+│       │   └── ...                # Nhiên liệu, Kế toán, Báo cáo, Mẫu đơn phiếu
+│       └── api/                   # REST API Route Handlers tương ứng cho từng phân hệ
+└── next.config.ts                 # Cấu hình Next.js (Puppeteer external packages, allowedDevOrigins)
+```
 
+---
+
+### 5. Cơ chế Bảo mật, Phân quyền & Phiên đăng nhập
+
+1. **Phân quyền RBAC 6 hành động (`PhanQuyen`)**:
+   - Mỗi vai trò (`VaiTro`) được cấp quyền chi tiết theo từng chức năng (`ChucNang`): `xem`, `them`, `sua`, `xoa`, `inAn`, `xuatDuLieu`, `toanQuyen`.
+   - **Backend (`checkPermission`)**: Mọi API nghiệp vụ đều kiểm tra quyền trực tiếp từ DB (`src/lib/checkPermission.ts`). Riêng `/api/lo-hang/[id]` phân tách rõ quyền **Lô hàng** (`lo_hang`) và **Điều xe** (`dieu_xe`) khi gán xe.
+   - **Frontend (`usePermissions`)**: Ẩn/khóa các nút chức năng, thao tác double-click và sửa nhanh khi tài khoản không có quyền tương ứng.
+2. **Giới hạn phạm vi ngày thao tác**:
+   - Tài khoản **Admin** xem toàn bộ dữ liệu lịch sử và tương lai.
+   - Các tài khoản khác trên màn hình **Lô hàng** và **Điều xe** chỉ xem và lọc trong cửa sổ **`D - 5` đến `D + 7`** (tính theo ngày hiện tại `D` giờ Việt Nam UTC+7).
+3. **Một tài khoản — Một thiết bị/trình duyệt (`activeSessionToken`)**:
+   - Khi đăng nhập, hệ thống sinh mã phiên `activeSessionToken` mới lưu vào bảng `User` và gắn vào JWT.
+   - Nếu cùng tài khoản đăng nhập trên máy/trình duyệt khác, phiên cũ bị vô hiệu hóa ở API và trình duyệt cũ sẽ tự động thông báo và đăng xuất về `/login`.
+
+---
+
+### 6. Khắc phục lỗi thường gặp (Troubleshooting)
+
+1. **Lỗi Prisma Client không khớp schema (`Cannot read properties of undefined` / `Unknown field`)**:
+   - Chạy lại `npx prisma generate` sau mỗi lần `git pull` có thay đổi ở `prisma/schema.prisma`.
+2. **Lỗi `[auth][error] MissingSecret` hoặc đăng nhập bị văng ra**:
+   - Kiểm tra file `.env` có biến `AUTH_SECRET` hợp lệ chưa.
+3. **Lỗi font tiếng Việt (Mojibake) khi sửa code**:
+   - Đảm bảo editor (VS Code) luôn mở và lưu file ở chuẩn **UTF-8**.
+4. **Thay đổi phân quyền trên Admin nhưng tài khoản kia chưa thấy ẩn/hiện menu ngay**:
+   - Tài khoản đang thử nghiệm cần tải lại trang (`F5`) để làm mới quyền từ `/api/auth/my-permissions`.
+
+---
+
+## 📖 Phần II — Hướng dẫn sử dụng cho Người dùng cơ bản
+
+### 1. Đăng nhập & Quy tắc bảo mật tài khoản
+- Mở trình duyệt và truy cập địa chỉ hệ thống, nhập **Email** và **Mật khẩu** được Admin cấp để đăng nhập.
+- **Lưu ý quan trọng:** Mỗi tài khoản chỉ được phép đăng nhập trên **1 máy / 1 trình duyệt tại một thời điểm**. Nếu bạn dùng cùng tài khoản để đăng nhập ở thiết bị khác, phiên làm việc trên máy trước sẽ tự động bị đăng xuất.
+
+---
+
+### 2. Trang Tổng quan (Dashboard)
+Sau khi đăng nhập, màn hình **Tổng quan** hiển thị:
+- **Các thẻ thống kê nhanh**: Tổng số lô hàng, Chưa gán xe, Đang vận chuyển, Hoàn tất, Xe đang hoạt động, Tài xế làm việc (bấm vào thẻ để đi thẳng tới màn hình tương ứng).
+- **Biểu đồ số lô hàng theo tháng** & **Top 5 Khách hàng** theo năm được chọn.
+- **Cảnh báo cần xử lý**:
+  - Tự động phát hiện và báo lỗi **trùng `SEAL #`** giữa các lô hàng (bấm *Kiểm tra* để mở danh sách Lô hàng).
+  - Cảnh báo xe sắp hết hạn đăng kiểm, tài xế sắp hết hạn GPLX / hợp đồng.
+
+---
+
+### 3. Phân hệ Điều hành: Lô hàng (`/lo-hang`)
+
+#### a) Thêm mới lô hàng (3 bước)
+Bấm nút **+ Thêm** trên thanh công cụ để mở biểu mẫu 3 bước:
+1. **Thông tin chung 1**:
+   - Chọn **Khách hàng (*)** (tên khách hàng tự động viết HOA; nếu khách gấp chưa kịp tạo danh mục, có thể chọn **`UNNAMED`**).
+   - Khi chọn Khách hàng, hệ thống **tự động điền Tuyến đường vận chuyển** mặc định từ địa chỉ giao hàng của khách (bạn vẫn có thể sửa lại trực tiếp nếu chuyến này giao điểm khác).
+   - Chọn **Phân loại** (`Nhập FCL`, `Nhập LCL`, `Xuất FCL`, `Xuất LCL`, `Nội địa`, `Chuyển kho`, `Chỉ định`), nhập **Booking / Bill (*)**, **Số tờ khai**, chọn **Đại lý**, **Hãng tàu**, **Cảng nâng**, **Cảng hạ / CFS**, **Ngày kế hoạch**, **Giờ giao** (`00h`–`23h`), **Ghi chú**.
+   - Tích ô **Đánh dấu là Hàng chỉ định** nếu cần ưu tiên: toàn bộ dòng lô hàng đó sẽ được **bôi vàng** trên bảng.
+2. **Thông tin chung 2**:
+   - Chọn **Loại xe / Cont** (`20DC`, `40DC`, `40HC`, `40SOC`, `45HC`, xe tải `1.25T`–`14T`, hoặc nhập tự do) và **Số lượng**.
+   - Có thể bấm **+ Thêm mới** để khai báo nhiều loại xe trong cùng 1 lần tạo (hệ thống sẽ tách thành các lô hàng độc lập).
+3. **Thông tin chung 3** *(Tùy chọn, không bắt buộc)*:
+   - Nhập nhanh **`Chi tiết hàng/CON'T #`** và **`SEAL #`** cho từng xe/cont tương ứng rồi bấm **Lưu lại**.
+
+#### b) Các thao tác khác trên bảng Lô hàng
+- **Sửa lô hàng**: Chọn 1 dòng rồi bấm **Sửa** hoặc **double-click** trực tiếp vào dòng đó.
+- **Copy lô hàng**: Chọn 1 dòng rồi bấm **Copy**. Hệ thống sẽ nhân bản lô hàng và mở form yêu cầu **đổi sang Ngày kế hoạch mới** trước khi cho phép lưu.
+- **Cảnh báo trùng `SEAL #`**: Nếu 2 lô hàng trở lên có cùng `SEAL #`, popup cảnh báo sẽ hiện ở góc trên bên trái và các dòng vi phạm sẽ được **tô đỏ**.
+- **Sửa nhanh SĐT lái xe**: Bấm trực tiếp vào ô `SĐT lái xe` trên bảng để nhập/sửa số điện thoại (hiển thị dạng `XXXX-XXX-XXX`).
+- **Bộ lọc**: Bấm **Bộ lọc** để lọc theo *Tìm kiếm*, *Từ ngày / Đến ngày*, *Khách hàng*, *Số tờ khai*, *Booking/Bill*, *Chi tiết hàng/CON'T #*, *SEAL #*, và *Phân loại*.
+- **In lệnh / Xuất Excel / Gọn-Thoáng**: Hỗ trợ in lệnh vận chuyển cho lô đã chọn, xuất CSV/Excel và chuyển đổi độ giãn dòng bảng.
+- **Cột Sale**: Tự động ghi nhận tên viết tắt tài khoản đã nhập lô (ví dụ `CSKH1`).
+
+---
+
+### 4. Phân hệ Điều hành: Điều xe (`/dieu-xe`)
+- Mặc định hiển thị **Tất cả** lô hàng (với tài khoản thường sẽ giới hạn trong khoảng **`D - 5` đến `D + 7`**).
+- **Bộ lọc**: Lọc nhanh theo *Trạng thái gán xe* (`Tất cả`, `Chưa gán xe`, `Đã gán xe`), *Nhà xe*, *BKS*, *Tên lái xe*, *Khách hàng*, *Phân loại*, *Ngày*.
+- **Gán xe / Sửa gán xe**: Chọn dòng rồi bấm **Gán xe** (hoặc **double-click**):
+  - **Nhà xe nội bộ (`VTHL`)**: Chọn **Xe** (biển số chuẩn `XXX-XXX.XX`). Nếu xe đã được cấu hình trong mục *Ghép Xe - Tài xế*, hệ thống tự động điền **Tài xế**, **Rơ-mooc** và **SĐT lái xe** (`XXXX-XXX-XXX`).
+  - **Thuê ngoài**: Chọn **Tên nhà xe ngoài** từ danh sách nhà thầu (có sẵn `SUB` cho nhà thầu chưa phân loại), nhập biển số xe theo 3 khung chuẩn **`XXX - XXX . XX`** (ví dụ `29C - 355 . 67`) và **Tên lái xe**.
+
+---
+
+### 5. Phân hệ Danh mục
+Vào nhóm **Danh mục** ở thanh menu bên trái để quản lý ngân hàng dữ liệu dùng chung:
+- **Khách hàng (`/khach-hang`)**: Quản lý tên viết tắt, tên đầy đủ (tự động viết HOA), **Địa chỉ giao hàng thường xuyên** (dùng để tự động điền Tuyến đường khi tạo lô hàng), Địa chỉ ĐKKD, hợp đồng, MST.
+- **Danh sách phương tiện (`/xe`)**, **Rơ-mooc (`/ro-mooc`)**, **Tài xế (`/tai-xe`)**: Quản lý đầu xe, rơ-mooc, SĐT tài xế và hạn đăng kiểm/GPLX/hợp đồng.
+- **Cảng/Depot (`/cang-depot`)**, **Hãng tàu (`/hang-tau`)**, **Đại lý (`/dai-ly`)**, **Danh sách nhà thầu (`/nha-thau`)**: Quản lý các giá trị sổ xuống trên form Lô hàng và Điều xe (có sẵn giá trị mặc định `-` và `SUB`).
+- **Tuyến đường**, **Hàng hóa**, **Giá cước vỏ cont**, **Tỷ giá**.
+
+---
+
+### 6. Nhiên liệu, Kế toán, Báo cáo & Cấu hình
+- **Nhiên liệu**: Quản lý *Định mức dầu*, *Giá dầu*, *Dầu cấp xe* và *Kho vật tư / Thay sửa chữa*.
+- **Kế toán**: Theo dõi *Công nợ*, *Tạm ứng*, *Thu chi lái xe*, *Lương lái xe*.
+- **Báo cáo**: Tổng hợp báo cáo *Doanh thu - Lợi nhuận*, *Công nợ*, *Lương lái xe*, *Sửa chữa*.
+- **Cấu hình (`/cau-hinh`)** *(dành cho Admin)*: Tạo tài khoản người dùng, thiết lập **Vai trò** (như *CSKH*, *Điều hành*, *Kế toán*, *Quản lý*) và tick chọn chi tiết 6 quyền (*Xem, Thêm, Sửa, Xóa, In ấn, Xuất dữ liệu*) cho từng màn hình.
