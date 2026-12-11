@@ -61,7 +61,9 @@ export async function GET(req: Request) {
         (tenKey ? routeByTenKh.get(tenKey) : "") ||
         "";
       return { ...k, defaultTuyenDuong };
-    });
+    }).sort((a, b) =>
+      (a.tenKhachHang || "").trim().localeCompare((b.tenKhachHang || "").trim(), "vi", { sensitivity: "base" })
+    );
 
     return NextResponse.json({ data: enrichedData });
   } catch (error) {
