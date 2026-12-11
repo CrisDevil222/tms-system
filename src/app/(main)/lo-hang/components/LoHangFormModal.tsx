@@ -856,17 +856,8 @@ export default function LoHangFormModal({
                           {type}
                         </option>
                       ))}
-                      <option value="__custom__">-</option>
+                      <option value="-">-</option>
                     </select>
-                    {row.selectedType === "__custom__" && (
-                      <input
-                        type="text"
-                        value={row.customType}
-                        onChange={(e) => handleTransportRowChange(row.id, "customType", e.target.value)}
-                        placeholder="-"
-                        className="w-full h-8 px-2.5 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                      />
-                    )}
                   </div>
                 </td>
                 <td className="px-2 py-1.5 text-center">
@@ -1030,20 +1021,14 @@ export default function LoHangFormModal({
                         {opt}
                       </option>
                     ))}
-                    <option value="__custom__">-</option>
+                    <option value="-">-</option>
+                    {editLoaiContSelect &&
+                      editLoaiContSelect !== "-" &&
+                      editLoaiContSelect !== "__custom__" &&
+                      !PRESET_LOAI_XE_CONT.includes(editLoaiContSelect) && (
+                        <option value={editLoaiContSelect}>{editLoaiContSelect}</option>
+                      )}
                   </select>
-                  {editLoaiContSelect === "__custom__" && (
-                    <input
-                      type="text"
-                      value={editCustomLoaiCont}
-                      onChange={(e) => {
-                        setTransportError("");
-                        setEditCustomLoaiCont(e.target.value);
-                      }}
-                      placeholder="-"
-                      className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                    />
-                  )}
                 </div>
               </td>
               <td className="px-2 py-1.5 border-r border-slate-300 align-top">
