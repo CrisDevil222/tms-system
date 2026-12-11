@@ -35,7 +35,7 @@ export default function LoHangPage() {
   const [soToKhai, setSoToKhai] = useState("");
   const [soBookBill, setSoBookBill] = useState("");
   const [soChi, setSoChi] = useState("");
-  const [soSeal, setSoSeal] = useState("");
+  const [saleFilter, setSaleFilter] = useState("");
   const [loaiHangFilter, setLoaiHangFilter] = useState("");
   const [khachHangs, setKhachHangs] = useState<any[]>([]);
 
@@ -68,12 +68,12 @@ export default function LoHangPage() {
       (soToKhai && soToKhai.trim() !== "") ||
       (soBookBill && soBookBill.trim() !== "") ||
       (soChi && soChi.trim() !== "") ||
-      (soSeal && soSeal.trim() !== "") ||
+      (saleFilter && saleFilter.trim() !== "") ||
       (loaiHangFilter && loaiHangFilter !== "") ||
       (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
       (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, soToKhai, soBookBill, soChi, soSeal, loaiHangFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, soToKhai, soBookBill, soChi, saleFilter, loaiHangFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
 
   
   // Pagination
@@ -147,7 +147,7 @@ export default function LoHangPage() {
       if (soToKhai.trim()) query.append("soToKhai", soToKhai.trim());
       if (soBookBill.trim()) query.append("soBookBill", soBookBill.trim());
       if (soChi.trim()) query.append("soChi", soChi.trim());
-      if (soSeal.trim()) query.append("soSeal", soSeal.trim());
+      if (saleFilter.trim()) query.append("sale", saleFilter.trim());
       if (loaiHangFilter) query.append("loaiHang", loaiHangFilter);
 
       const res = await fetch(`/api/lo-hang?${query.toString()}`);
@@ -191,7 +191,7 @@ export default function LoHangPage() {
 
   useEffect(() => {
     fetchData();
-  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, soToKhai, soBookBill, soChi, soSeal, loaiHangFilter, page]);
+  }, [search, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, soToKhai, soBookBill, soChi, saleFilter, loaiHangFilter, page]);
 
   const handleOpenAdd = () => {
     setSelectedLoHang(null);
@@ -526,12 +526,12 @@ export default function LoHangPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">SEAL #</label>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Sale</label>
                   <input
                     type="text"
-                    placeholder="SEAL #..."
-                    value={soSeal}
-                    onChange={(e) => { setSoSeal(e.target.value); setPage(1); }}
+                    placeholder="Tên nhân viên sale..."
+                    value={saleFilter}
+                    onChange={(e) => { setSaleFilter(e.target.value); setPage(1); }}
                     className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>

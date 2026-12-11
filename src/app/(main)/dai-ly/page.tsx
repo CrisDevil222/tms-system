@@ -49,11 +49,11 @@ export default function DaiLyPage() {
 
   const columns = [
     columnHelper.accessor("maDaiLy", {
-      header: "Mã đại lý",
+      header: "Mã hãng tàu",
       cell: (info) => <span className="font-semibold text-blue-700">{info.getValue() || "-"}</span>,
     }),
     columnHelper.accessor("tenDaiLy", {
-      header: "Tên đại lý",
+      header: "Tên hãng tàu",
       cell: (info) => <span className="font-medium text-slate-900">{info.getValue()}</span>,
     }),
     columnHelper.accessor("soDienThoai", {
@@ -98,10 +98,10 @@ export default function DaiLyPage() {
   return (
     <div className="min-h-screen bg-gray-50 pb-12">
       <PageHeader
-        title="Đại lý"
+        title="Hãng tàu"
         breadcrumbs={[
           { label: "Danh mục", href: "#" },
-          { label: "Đại lý" },
+          { label: "Hãng tàu" },
         ]}
       />
 
@@ -112,7 +112,7 @@ export default function DaiLyPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="Tìm theo mã, tên đại lý..."
+                placeholder="Tìm theo mã, tên hãng tàu..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm"

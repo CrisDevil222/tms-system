@@ -55,8 +55,8 @@ export default function HangTauPage() {
 
   const columns = [
     
-    columnHelper.accessor("tenHangTau", { header: "Tên hãng tàu", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
-    columnHelper.accessor("maHangTau", { header: "Mã hãng tàu", cell: (info) => info.getValue() || "-" }),
+    columnHelper.accessor("tenHangTau", { header: "Tên GW", cell: (info) => <span className="font-medium text-gray-800">{info.getValue()}</span> }),
+    columnHelper.accessor("maHangTau", { header: "Mã GW", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("soDienThoai", { header: "SĐT", cell: (info) => info.getValue() || "-" }),
     columnHelper.accessor("diaChi", { header: "Địa chỉ", cell: (info) => info.getValue() || "-" }),
 
@@ -81,10 +81,10 @@ export default function HangTauPage() {
     return (
       <div className="pb-12 space-y-6">
         <PageHeader 
-        title="Hãng tàu" 
+        title="GW" 
         breadcrumbs={[
           { label: "Danh mục", href: "#" },
-          { label: "Hãng tàu" }
+          { label: "GW" }
         ]}
       />
         <div className="bg-red-50 border-l-4 border-red-500 p-6 rounded-md shadow-sm">
@@ -107,10 +107,10 @@ export default function HangTauPage() {
   return (
     <div className="min-h-screen bg-gray-50 pb-12">
       <PageHeader 
-        title="Hãng tàu" 
+        title="GW" 
         breadcrumbs={[
           { label: "Danh mục", href: "#" },
-          { label: "Hãng tàu" }
+          { label: "GW" }
         ]}
       />
 

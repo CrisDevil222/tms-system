@@ -346,6 +346,18 @@ export default function LoHangFormModal({
       clearErrors("soBookBill");
     }
 
+    if (!isEditMode) {
+      const ngayVal = (getValues("ngayKeoVe") || "").trim();
+      const todayYMD = getTodayLocalYMD();
+      if (ngayVal && ngayVal < todayYMD) {
+        setError("ngayKeoVe", { type: "manual", message: "Không thể thêm lô hàng vào ngày trong quá khứ" });
+        setFormErrorSummary("Không thể thêm lô hàng vào ngày trong quá khứ.");
+        return false;
+      } else {
+        clearErrors("ngayKeoVe");
+      }
+    }
+
     if (!baseValid || !bookVal) {
       const msgs: string[] = [];
       if (!getValues("maKhachHang")) msgs.push("Khách hàng không được để trống");
@@ -622,11 +634,11 @@ export default function LoHangFormModal({
         </select>
       </div>
 
-      {/* Hàng 2: Số tờ khai | Booking / Bill (*) | Đại lý | Hãng tàu */}
+      {/* Hàng 2: Số tờ khai | Booking / Bill (*) | Hãng tàu | GW */}
       {renderInput("soToKhai", "Số tờ khai")}
       {renderInput("soBookBill", isEditMode ? "Booking / Bill" : "Booking / Bill (*)", "text", "Nhập booking / bill...")}
       <div>
-        <label className="block text-xs font-medium text-gray-700 mb-0.5">Đại lý</label>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
         <Controller
           control={control}
           name="daiLy"
@@ -639,7 +651,7 @@ export default function LoHangFormModal({
                 value={val}
                 className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
               >
-                <option value="">Chọn đại lý...</option>
+                <option value="">Chọn hãng tàu...</option>
                 {daiLys.map((d) => (
                   <option key={d.label} value={d.label}>
                     {d.label}
@@ -653,10 +665,10 @@ export default function LoHangFormModal({
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">GW</label>
         <Controller control={control} name="hangTauId" render={({ field }) => (
           <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
-            <option value="">Chọn hãng tàu...</option>
+            <option value="">Chọn GW...</option>
             {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
           </select>
         )} />
@@ -723,6 +735,7 @@ export default function LoHangFormModal({
         </label>
         <input
           type="date"
+          min={!isEditMode ? getTodayLocalYMD() : undefined}
           {...register("ngayKeoVe")}
           className={clsx(
             "w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1",

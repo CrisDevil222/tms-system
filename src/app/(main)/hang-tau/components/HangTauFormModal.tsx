@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -74,9 +74,9 @@ export default function HangTauFormModal({
         <div className="p-6">
           <form id="hang-tau-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             
-    <div><label className="block text-sm font-medium mb-1">Tên hãng tàu *</label><input {...register("tenHangTau")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />{errors.tenHangTau && <span className="text-red-500 text-xs">{String(errors.tenHangTau.message)}</span>}</div>
+    <div><label className="block text-sm font-medium mb-1">Tên GW *</label><input {...register("tenHangTau")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />{errors.tenHangTau && <span className="text-red-500 text-xs">{String(errors.tenHangTau.message)}</span>}</div>
     <div className="grid grid-cols-2 gap-4">
-      <div><label className="block text-sm font-medium mb-1">Mã hãng tàu</label><input {...register("maHangTau")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
+      <div><label className="block text-sm font-medium mb-1">Mã GW</label><input {...register("maHangTau")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
       <div><label className="block text-sm font-medium mb-1">SĐT</label><input {...register("soDienThoai")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>
     </div>
     <div><label className="block text-sm font-medium mb-1">Địa chỉ</label><input {...register("diaChi")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>

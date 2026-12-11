@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     const soToKhai = searchParams.get("soToKhai")?.trim() || "";
     const soBookBill = searchParams.get("soBookBill")?.trim() || "";
     const soChi = searchParams.get("soChi")?.trim() || "";
-    const soSeal = searchParams.get("soSeal")?.trim() || "";
+    const saleFilter = searchParams.get("sale")?.trim() || "";
     const nhaXe = searchParams.get("nhaXe")?.trim() || "";
     const bks = searchParams.get("bks")?.trim() || "";
     const laiXe = searchParams.get("laiXe")?.trim() || "";
@@ -127,8 +127,24 @@ export async function GET(req: NextRequest) {
     if (soChi) {
       andFilters.push({ soChi: { contains: soChi, mode: "insensitive" } });
     }
-    if (soSeal) {
-      andFilters.push({ soSeal: { contains: soSeal, mode: "insensitive" } });
+    if (saleFilter) {
+      const matchingUsers = await prisma.user.findMany({
+        where: {
+          OR: [
+            { hoTen: { contains: saleFilter, mode: "insensitive" } },
+            { email: { contains: saleFilter, mode: "insensitive" } },
+          ],
+        },
+        select: { id: true },
+      });
+      const matchingUserIds = matchingUsers.map((u) => u.id);
+      const saleOr: any[] = [
+        { saleName: { contains: saleFilter, mode: "insensitive" } },
+      ];
+      if (matchingUserIds.length > 0) {
+        saleOr.push({ saleId: { in: matchingUserIds } });
+      }
+      andFilters.push({ OR: saleOr });
     }
     if (loaiHangFilter) {
       const lhLower = loaiHangFilter.toLowerCase();
@@ -209,16 +225,22 @@ export async function GET(req: NextRequest) {
       whereClause.AND = [...(whereClause.AND || []), ...andFilters];
     }
 
-    // Hidden ordering rule:
-    // 1. Tier: 0 (Nhập) -> 1 (Xuất) -> 2 (Khác)
-    // 2. Date (ngayKeoVe desc, null last) & Hour (gioHenLay asc 00h->23h, empty last)
-    // 3. Within each (tier, date, hour): cluster identical/similar tenKhachHang together, newest added on top.
-    const getOrderTier = (loaiHang: string | null): number => {
+    // Ordering rule:
+    // 1. Ngày kế hoạch (ngayKeoVe desc, null last)
+    // 2. Phân loại: Nhập FCL -> Xuất FCL -> Nhập LCL -> Xuất LCL -> Nội địa -> Chuyển kho -> Chỉ định -> Khác
+    // 3. Tên khách hàng (cluster identical/similar tenKhachHang together)
+    // 4. Số Bill/Booking (cluster identical soBookBill together, newest on top)
+    const getOrderTier = (loaiHang: string | null, isHangChiDinh?: boolean): number => {
       const lh = (loaiHang || "").trim().toLowerCase();
 
-      if (lh === "nhap" || lh === "nhap l" || lh === "nhapfcl" || lh === "nhaplcl") return 0;
-      if (lh === "xuat" || lh === "xuat l" || lh === "xuatfcl" || lh === "xuatlcl") return 1;
-      return 2;
+      if (lh === "nhapfcl" || lh === "nhap") return 0;
+      if (lh === "xuatfcl" || lh === "xuat") return 1;
+      if (lh === "nhaplcl" || lh === "nhap l") return 2;
+      if (lh === "xuatlcl" || lh === "xuat l") return 3;
+      if (lh === "noidia") return 4;
+      if (lh === "chuyenkho") return 5;
+      if (lh === "chidinh" || isHangChiDinh) return 6;
+      return 7;
     };
 
     const getDateKey = (d: Date | null): string => {
@@ -226,23 +248,13 @@ export async function GET(req: NextRequest) {
       return d.toISOString().slice(0, 10);
     };
 
-    const parseHourMinutes = (gio: string | null): number => {
-      if (!gio) return Number.POSITIVE_INFINITY;
-      const m = gio.trim().match(/^(\d{1,2})(?:[:hH](\d{1,2}))?/);
-      if (!m) return Number.POSITIVE_INFINITY;
-      const hh = parseInt(m[1], 10);
-      const mm = m[2] ? parseInt(m[2], 10) : 0;
-      if (Number.isNaN(hh) || hh < 0 || hh > 23) return Number.POSITIVE_INFINITY;
-      return hh * 60 + (Number.isNaN(mm) ? 0 : mm);
-    };
-
     const allMeta = await prisma.loHang.findMany({
       where: whereClause,
       select: {
         id: true,
         loaiHang: true,
+        isHangChiDinh: true,
         ngayKeoVe: true,
-        gioHenLay: true,
         tenKhachHang: true,
         soToKhai: true,
         soBookBill: true,
@@ -300,70 +312,72 @@ export async function GET(req: NextRequest) {
 
     const totalCount = allMeta.length;
 
-    const tiers: typeof allMeta[] = [[], [], []];
-    for (const row of allMeta) {
-      tiers[getOrderTier(row.loaiHang)].push(row);
-    }
-
     const compareNewestFirst = (a: { createdAt: Date; id: number }, b: { createdAt: Date; id: number }) => {
       const timeDiff = b.createdAt.getTime() - a.createdAt.getTime();
       return timeDiff !== 0 ? timeDiff : b.id - a.id;
     };
 
+    // 1. Group by Ngày kế hoạch (desc, empty last)
+    const dateBuckets = new Map<string, typeof allMeta>();
+    for (const row of allMeta) {
+      const dateKey = getDateKey(row.ngayKeoVe);
+      const bucket = dateBuckets.get(dateKey);
+      if (bucket) bucket.push(row);
+      else dateBuckets.set(dateKey, [row]);
+    }
+
+    const sortedDateKeys = Array.from(dateBuckets.keys()).sort((a, b) => {
+      if (!a && !b) return 0;
+      if (!a) return 1;
+      if (!b) return -1;
+      return b.localeCompare(a);
+    });
+
     const orderedIds: number[] = [];
-    for (const tierRows of tiers) {
-      if (tierRows.length === 0) continue;
+    for (const dateKey of sortedDateKeys) {
+      const dateRows = dateBuckets.get(dateKey)!;
 
-      // Branch: group by (date, hour) first
-      const dateHourBuckets = new Map<
-        string,
-        { dateKey: string; hourMinutes: number; rows: typeof tierRows }
-      >();
-
-      for (const row of tierRows) {
-        const dateKey = getDateKey(row.ngayKeoVe);
-        const hourMinutes = parseHourMinutes(row.gioHenLay);
-        const bucketKey = `${dateKey}|${hourMinutes}`;
-        const bucket = dateHourBuckets.get(bucketKey);
-        if (bucket) {
-          bucket.rows.push(row);
-        } else {
-          dateHourBuckets.set(bucketKey, { dateKey, hourMinutes, rows: [row] });
-        }
+      // 2. Group by Phân loại tier (0..7)
+      const tiers: (typeof allMeta)[] = [[], [], [], [], [], [], [], []];
+      for (const row of dateRows) {
+        tiers[getOrderTier(row.loaiHang, row.isHangChiDinh)].push(row);
       }
 
-      // Sort (date, hour) buckets: newest date first (empty last), then earliest hour 00h->23h (empty last)
-      const sortedDateHourBuckets = Array.from(dateHourBuckets.values()).sort((a, b) => {
-        if (a.dateKey !== b.dateKey) {
-          if (!a.dateKey) return 1;
-          if (!b.dateKey) return -1;
-          return b.dateKey.localeCompare(a.dateKey);
-        }
-        return a.hourMinutes - b.hourMinutes;
-      });
+      for (const tierRows of tiers) {
+        if (tierRows.length === 0) continue;
 
-      // Within each (date, hour) bucket: cluster similar tenKhachHang together, newest added on top
-      for (const bucket of sortedDateHourBuckets) {
+        // 3. Group by Tên khách hàng
         const customerGroups = new Map<string, typeof tierRows>();
-        for (const row of bucket.rows) {
-          const key = (row.tenKhachHang || "").trim().replace(/\s+/g, " ").toLowerCase() || `__empty_${row.id}`;
-          const group = customerGroups.get(key);
-          if (group) {
-            group.push(row);
-          } else {
-            customerGroups.set(key, [row]);
-          }
+        for (const row of tierRows) {
+          const custKey =
+            (row.tenKhachHang || "").trim().replace(/\s+/g, " ").toLowerCase() || `__empty_${row.id}`;
+          const group = customerGroups.get(custKey);
+          if (group) group.push(row);
+          else customerGroups.set(custKey, [row]);
         }
 
-        const sortedGroups = Array.from(customerGroups.values()).map((group) => {
-          group.sort(compareNewestFirst);
-          return group;
+        const sortedCustGroups = Array.from(customerGroups.values()).map((custRows) => {
+          // 4. Within each customer, group by Số Bill/Booking
+          const billGroups = new Map<string, typeof tierRows>();
+          for (const row of custRows) {
+            const billKey =
+              (row.soBookBill || "").trim().replace(/\s+/g, " ").toLowerCase() || `__empty_bill_${row.id}`;
+            const bGroup = billGroups.get(billKey);
+            if (bGroup) bGroup.push(row);
+            else billGroups.set(billKey, [row]);
+          }
+          const sortedBillGroups = Array.from(billGroups.values()).map((bg) => {
+            bg.sort(compareNewestFirst);
+            return bg;
+          });
+          sortedBillGroups.sort((a, b) => compareNewestFirst(a[0], b[0]));
+          return sortedBillGroups.flat();
         });
 
-        sortedGroups.sort((a, b) => compareNewestFirst(a[0], b[0]));
+        sortedCustGroups.sort((a, b) => compareNewestFirst(a[0], b[0]));
 
-        for (const group of sortedGroups) {
-          for (const row of group) {
+        for (const groupRows of sortedCustGroups) {
+          for (const row of groupRows) {
             orderedIds.push(row.id);
           }
         }
@@ -425,12 +439,32 @@ export async function POST(req: NextRequest) {
 
     const session = await auth();
     const currentUserId = session?.user?.id ? parseInt(String(session.user.id), 10) : null;
-    const rawEmail = session?.user?.email?.trim() || "";
-    const accountShortName = rawEmail
-      ? rawEmail.split("@")[0].toUpperCase()
-      : (session?.user?.name?.trim() || "");
+    let currentUserDisplayName = session?.user?.name?.trim() || "";
+    if (currentUserId && !Number.isNaN(currentUserId)) {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: currentUserId },
+        select: { hoTen: true, email: true },
+      });
+      if (dbUser?.hoTen?.trim()) {
+        currentUserDisplayName = dbUser.hoTen.trim();
+      } else if (dbUser?.email && !currentUserDisplayName) {
+        currentUserDisplayName = dbUser.email.split("@")[0];
+      }
+    }
 
     const body = await req.json();
+
+    if (body.ngayKeoVe) {
+      const vnNowCheck = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const vnTodayYMD = vnNowCheck.toISOString().slice(0, 10);
+      const inputDateKey = String(body.ngayKeoVe).slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(inputDateKey) && inputDateKey < vnTodayYMD) {
+        return NextResponse.json(
+          { error: "Không thể thêm lô hàng vào ngày trong quá khứ" },
+          { status: 400 }
+        );
+      }
+    }
 
     interface OrderSpec {
       loaiCont: string;
@@ -530,7 +564,7 @@ export async function POST(req: NextRequest) {
           data: {
             maLo,
             saleId: body.saleId ?? (currentUserId && !Number.isNaN(currentUserId) ? currentUserId : null),
-            saleName: body.saleName || accountShortName || null,
+            saleName: body.saleName || currentUserDisplayName || null,
             maKhachHang: body.maKhachHang || null,
             tenKhachHang: body.tenKhachHang ? String(body.tenKhachHang).toUpperCase() : null,
             ngayDongTraHang: body.ngayDongTraHang ? new Date(body.ngayDongTraHang) : null,

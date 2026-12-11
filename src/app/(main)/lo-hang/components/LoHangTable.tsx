@@ -717,7 +717,7 @@ export default function LoHangTable({
           {renderResizeHandle("soSeal")}
         </th>
 
-        {/* 11. Hãng tàu */}
+        {/* 11. GW */}
         <th
           style={{
             width: `${columnWidths.hangTau}px`,
@@ -727,12 +727,12 @@ export default function LoHangTable({
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Hãng tàu
+            GW
           </div>
           {renderResizeHandle("hangTau")}
         </th>
 
-        {/* 12. Đại lý */}
+        {/* 12. Hãng tàu */}
         <th
           style={{
             width: `${columnWidths.daiLy}px`,
@@ -742,7 +742,7 @@ export default function LoHangTable({
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Đại lý
+            Hãng tàu
           </div>
           {renderResizeHandle("daiLy")}
         </th>

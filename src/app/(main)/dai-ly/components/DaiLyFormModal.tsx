@@ -83,13 +83,13 @@ export default function DaiLyFormModal({
   };
 
   return (
-    <FormModal isOpen={isOpen} onClose={onClose} title={initialData ? "Cập nhật Đại lý" : "Thêm mới Đại lý"} width="md">
+    <FormModal isOpen={isOpen} onClose={onClose} title={initialData ? "Cập nhật Hãng tàu" : "Thêm mới Hãng tàu"} width="md">
       <div className="p-6">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Mã đại lý</label>
-            <input {...register("maDaiLy")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm uppercase" placeholder="DL01" />
+            <label className="block text-sm font-medium text-slate-700 mb-1">Mã hãng tàu</label>
+            <input {...register("maDaiLy")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm uppercase" placeholder="HT01" />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại</label>
@@ -98,9 +98,9 @@ export default function DaiLyFormModal({
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">
-            Tên đại lý <span className="text-red-500">*</span>
+            Tên hãng tàu <span className="text-red-500">*</span>
           </label>
-          <input {...register("tenDaiLy")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" placeholder="Tên đại lý..." />
+          <input {...register("tenDaiLy")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" placeholder="Tên hãng tàu..." />
           {errors.tenDaiLy && <p className="text-red-500 text-xs mt-1">{errors.tenDaiLy.message}</p>}
         </div>
         <div>
