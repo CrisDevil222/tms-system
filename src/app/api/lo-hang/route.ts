@@ -454,6 +454,16 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
 
+    if (body.soToKhai !== undefined && body.soToKhai !== null) {
+      const soToKhaiStr = String(body.soToKhai).trim();
+      if (soToKhaiStr && !/^\d+$/.test(soToKhaiStr)) {
+        return NextResponse.json(
+          { error: "Số tờ khai chỉ được nhập chữ số tự nhiên (0-9)" },
+          { status: 400 }
+        );
+      }
+    }
+
     if (body.ngayKeoVe) {
       const vnNowCheck = new Date(Date.now() + 7 * 60 * 60 * 1000);
       const vnTodayYMD = vnNowCheck.toISOString().slice(0, 10);

@@ -635,7 +635,23 @@ export default function LoHangFormModal({
       </div>
 
       {/* Hàng 2: Số tờ khai | Booking / Bill (*) | Hãng tàu | GW */}
-      {renderInput("soToKhai", "Số tờ khai")}
+      <div>
+        <label className="block text-xs font-medium text-gray-700 mb-0.5">Số tờ khai</label>
+        <input
+          type="text"
+          inputMode="numeric"
+          {...register("soToKhai", {
+            onChange: (e) => {
+              if (!isEditMode) {
+                e.target.value = e.target.value.replace(/\D/g, "");
+              }
+            },
+          })}
+          className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+          placeholder="Nhập số tờ khai..."
+        />
+        {errors.soToKhai && <p className="text-red-500 text-[11px] mt-0.5">{(errors.soToKhai as any)?.message}</p>}
+      </div>
       {renderInput("soBookBill", isEditMode ? "Booking / Bill" : "Booking / Bill (*)", "text", "Nhập booking / bill...")}
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
