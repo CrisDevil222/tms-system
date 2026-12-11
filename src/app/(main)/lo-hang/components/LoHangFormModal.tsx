@@ -159,6 +159,7 @@ export default function LoHangFormModal({
       diemDongTraHang: "",
       ghiChu: "",
       isHangChiDinh: false,
+      hangTauInput: "",
       cangNangInput: "",
       cangHaInput: "",
       sdtLaiXeNhanh: "",
@@ -233,6 +234,7 @@ export default function LoHangFormModal({
         soChi: initialData.soChi || "",
         soSeal: initialData.soSeal || "",
         hangTauId: initialData.hangTauId || null,
+        hangTauInput: initialData.hangTau?.tenHangTau || "",
         cangNangInput: initialData.cangNangText || initialData.cangNang?.tenCang || "",
         cangHaInput: initialData.cangHaText || initialData.cangHa?.tenCang || "",
         daiLy: initialData.daiLy || "",
@@ -262,6 +264,7 @@ export default function LoHangFormModal({
         soChi: "",
         soSeal: "",
         hangTauId: null,
+        hangTauInput: "",
         cangNangInput: "",
         cangHaInput: "",
         daiLy: "",
@@ -519,6 +522,22 @@ export default function LoHangFormModal({
         }
       }
 
+      const hangTauTrimmed = (payload.hangTauInput || "").trim();
+      if (!hangTauTrimmed) {
+        payload.hangTauId = null;
+        payload.hangTauText = null;
+      } else {
+        const matchedHangTau = hangTaus.find(h => h.label.toLowerCase() === hangTauTrimmed.toLowerCase());
+        if (matchedHangTau) {
+          payload.hangTauId = matchedHangTau.value;
+          payload.hangTauText = null;
+        } else {
+          payload.hangTauId = null;
+          payload.hangTauText = hangTauTrimmed;
+        }
+      }
+
+      delete payload.hangTauInput;
       delete payload.cangNangInput;
       delete payload.cangHaInput;
 
@@ -655,39 +674,32 @@ export default function LoHangFormModal({
       {renderInput("soBookBill", isEditMode ? "Booking / Bill" : "Booking / Bill (*)", "text", "Nhập booking / bill...")}
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
-        <Controller
-          control={control}
-          name="daiLy"
-          render={({ field }) => {
-            const val = field.value ?? "";
-            const hasVal = val && !daiLys.some((d) => d.label === val);
-            return (
-              <select
-                {...field}
-                value={val}
-                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-              >
-                <option value="">Chọn hãng tàu...</option>
-                {daiLys.map((d) => (
-                  <option key={d.label} value={d.label}>
-                    {d.label}
-                  </option>
-                ))}
-                {hasVal && <option value={val}>{val}</option>}
-              </select>
-            );
-          }}
+        <input
+          list="hang-tau-datalist"
+          {...register("daiLy")}
+          className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+          placeholder="Chọn hoặc nhập hãng tàu..."
         />
+        <datalist id="hang-tau-datalist">
+          {daiLys.map((d) => (
+            <option key={d.label} value={d.label} />
+          ))}
+        </datalist>
       </div>
 
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">GW</label>
-        <Controller control={control} name="hangTauId" render={({ field }) => (
-          <select {...field} value={field.value ?? ""} className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
-            <option value="">Chọn GW...</option>
-            {hangTaus.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
-          </select>
-        )} />
+        <input
+          list="gw-datalist"
+          {...register("hangTauInput")}
+          className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+          placeholder="Chọn hoặc nhập GW..."
+        />
+        <datalist id="gw-datalist">
+          {hangTaus.map((h) => (
+            <option key={h.value} value={h.label} />
+          ))}
+        </datalist>
       </div>
 
       {/* Hàng 3: Cảng nâng | Cảng hạ / CFS | Ngày kế hoạch | Giờ giao */}

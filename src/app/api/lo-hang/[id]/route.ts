@@ -34,7 +34,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const id = parseInt(resolvedParams.id);
     const body = await req.json();
 
-    const { lichSuGhiChu, ...restBody } = body;
+    const { lichSuGhiChu, hangTauText, ...restBody } = body;
     const keys = Object.keys(restBody);
     const DISPATCH_KEYS = new Set([
       "loaiNhaXeChuyen",
@@ -109,9 +109,28 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (restBody.ngayKeoVe !== undefined) {
       updateData.ngayKeoVe = restBody.ngayKeoVe ? new Date(restBody.ngayKeoVe) : null;
     }
-    if (restBody.hangTauId !== undefined) {
+    if (restBody.hangTauId !== undefined || (typeof hangTauText === "string" && hangTauText.trim())) {
       const parsed = restBody.hangTauId ? parseInt(String(restBody.hangTauId), 10) : null;
-      updateData.hangTauId = parsed && !Number.isNaN(parsed) ? parsed : null;
+      if (parsed && !Number.isNaN(parsed)) {
+        updateData.hangTauId = parsed;
+      } else if (typeof hangTauText === "string" && hangTauText.trim()) {
+        const gwName = hangTauText.trim();
+        const existingGw = await prisma.hangTau.findFirst({
+          where: { tenHangTau: { equals: gwName, mode: "insensitive" }, deletedAt: null },
+          select: { id: true },
+        });
+        if (existingGw) {
+          updateData.hangTauId = existingGw.id;
+        } else {
+          const createdGw = await prisma.hangTau.create({
+            data: { tenHangTau: gwName },
+            select: { id: true },
+          });
+          updateData.hangTauId = createdGw.id;
+        }
+      } else {
+        updateData.hangTauId = null;
+      }
     }
     if (restBody.cangNangId !== undefined) {
       const parsed = restBody.cangNangId ? parseInt(String(restBody.cangNangId), 10) : null;

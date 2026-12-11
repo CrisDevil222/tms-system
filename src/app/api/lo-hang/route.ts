@@ -545,7 +545,23 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const parsedHangTauId = body.hangTauId ? parseInt(String(body.hangTauId), 10) : null;
+    let parsedHangTauId = body.hangTauId ? parseInt(String(body.hangTauId), 10) : null;
+    if ((!parsedHangTauId || Number.isNaN(parsedHangTauId)) && typeof body.hangTauText === "string" && body.hangTauText.trim()) {
+      const gwName = body.hangTauText.trim();
+      const existingGw = await prisma.hangTau.findFirst({
+        where: { tenHangTau: { equals: gwName, mode: "insensitive" }, deletedAt: null },
+        select: { id: true },
+      });
+      if (existingGw) {
+        parsedHangTauId = existingGw.id;
+      } else {
+        const createdGw = await prisma.hangTau.create({
+          data: { tenHangTau: gwName },
+          select: { id: true },
+        });
+        parsedHangTauId = createdGw.id;
+      }
+    }
     const parsedCangNangId = body.cangNangId ? parseInt(String(body.cangNangId), 10) : null;
     const parsedCangHaId = body.cangHaId ? parseInt(String(body.cangHaId), 10) : null;
 
