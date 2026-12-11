@@ -9,6 +9,15 @@ import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/Dupl
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 
+function getLocalYMD(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export default function DieuXePage() {
   const { can, isLoading: permLoading } = usePermissions();
   const canDispatch = !permLoading && (can("dieu_xe", "them") || can("dieu_xe", "sua"));
@@ -23,8 +32,8 @@ export default function DieuXePage() {
   // Filters (Admin xem toàn bộ; tài khoản khác bị giới hạn 4 ngày: hôm qua -> ngày kia từ API)
   const [search, setSearch] = useState("");
   const [ganXeFilter, setGanXeFilter] = useState("tat_ca");
-  const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
-  const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState(() => getLocalYMD(0));
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState(() => getLocalYMD(1));
   const [maKhachHang, setMaKhachHang] = useState("");
   const [nhaXe, setNhaXe] = useState("");
   const [bks, setBks] = useState("");
@@ -53,8 +62,8 @@ export default function DieuXePage() {
   };
 
   const isFilterActive = useMemo(() => {
-    const defaultFrom = dateLimitWindow?.min || "";
-    const defaultTo = dateLimitWindow?.max || "";
+    const defaultFrom = getLocalYMD(0);
+    const defaultTo = getLocalYMD(1);
     return Boolean(
       (search && search.trim() !== "") ||
         (maKhachHang && maKhachHang !== "") ||
@@ -66,7 +75,7 @@ export default function DieuXePage() {
         (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
         (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, nhaXe, bks, laiXe, loaiHangFilter, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, nhaXe, bks, laiXe, loaiHangFilter, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen]);
 
   // Pagination
   const [page, setPage] = useState(1);

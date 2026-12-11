@@ -11,6 +11,15 @@ import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/Dupl
 import clsx from "clsx";
 
 
+function getLocalYMD(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export default function LoHangPage() { 
   const { can, isLoading: permLoading } = usePermissions();
   const canAdd = !permLoading && can("lo_hang", "them");
@@ -29,8 +38,8 @@ export default function LoHangPage() {
   
   // Filters
   const [search, setSearch] = useState("");
-  const [ngayKeoVeTu, setNgayKeoVeTu] = useState("");
-  const [ngayKeoVeDen, setNgayKeoVeDen] = useState("");
+  const [ngayKeoVeTu, setNgayKeoVeTu] = useState(() => getLocalYMD(0));
+  const [ngayKeoVeDen, setNgayKeoVeDen] = useState(() => getLocalYMD(1));
   const [maKhachHang, setMaKhachHang] = useState("");
   const [soToKhai, setSoToKhai] = useState("");
   const [soBookBill, setSoBookBill] = useState("");
@@ -60,8 +69,8 @@ export default function LoHangPage() {
   };
 
   const isFilterActive = useMemo(() => {
-    const defaultFrom = dateLimitWindow?.min || "";
-    const defaultTo = dateLimitWindow?.max || "";
+    const defaultFrom = getLocalYMD(0);
+    const defaultTo = getLocalYMD(1);
     return Boolean(
       (search && search.trim() !== "") ||
       (maKhachHang && maKhachHang !== "") ||
@@ -73,7 +82,7 @@ export default function LoHangPage() {
       (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
       (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
-  }, [search, maKhachHang, soToKhai, soBookBill, soChi, saleFilter, loaiHangFilter, ngayKeoVeTu, ngayKeoVeDen, dateLimitWindow]);
+  }, [search, maKhachHang, soToKhai, soBookBill, soChi, saleFilter, loaiHangFilter, ngayKeoVeTu, ngayKeoVeDen]);
 
   
   // Pagination
