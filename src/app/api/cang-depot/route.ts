@@ -28,7 +28,15 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' }
     });
 
-    return NextResponse.json({ data });
+    const sortedData = [...data].sort((a, b) => {
+      const aName = (a.tenCang || "").trim();
+      const bName = (b.tenCang || "").trim();
+      if (aName === "-" && bName !== "-") return -1;
+      if (bName === "-" && aName !== "-") return 1;
+      return aName.localeCompare(bName, "vi", { sensitivity: "base" });
+    });
+
+    return NextResponse.json({ data: sortedData });
   } catch (error) {
     return NextResponse.json({ error: "Lỗi kết nối CSDL" }, { status: 500 });
   }
