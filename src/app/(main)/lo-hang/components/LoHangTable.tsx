@@ -1149,6 +1149,20 @@ export default function LoHangTable({
                 </span>
               );
             }
+            if (lh === "nhapair") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Nhập AIR
+                </span>
+              );
+            }
+            if (lh === "xuatair") {
+              return (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                  Xuất AIR
+                </span>
+              );
+            }
             return (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                 Khác

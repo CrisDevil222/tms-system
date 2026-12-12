@@ -187,6 +187,10 @@ export async function GET(req: NextRequest) {
             { isHangChiDinh: true },
           ],
         });
+      } else if (lhLower === "nhapair") {
+        andFilters.push({ loaiHang: { equals: "NhapAIR", mode: "insensitive" } });
+      } else if (lhLower === "xuatair") {
+        andFilters.push({ loaiHang: { equals: "XuatAIR", mode: "insensitive" } });
       }
     }
     if (nhaXe) {
@@ -240,7 +244,9 @@ export async function GET(req: NextRequest) {
       if (lh === "noidia") return 4;
       if (lh === "chuyenkho") return 5;
       if (lh === "chidinh" || isHangChiDinh) return 6;
-      return 7;
+      if (lh === "nhapair") return 7;
+      if (lh === "xuatair") return 8;
+      return 9;
     };
 
     const getDateKey = (d: Date | null): string => {
@@ -337,8 +343,8 @@ export async function GET(req: NextRequest) {
     for (const dateKey of sortedDateKeys) {
       const dateRows = dateBuckets.get(dateKey)!;
 
-      // 2. Group by Phân loại tier (0..7)
-      const tiers: (typeof allMeta)[] = [[], [], [], [], [], [], [], []];
+      // 2. Group by Phân loại tier (0..9)
+      const tiers: (typeof allMeta)[] = [[], [], [], [], [], [], [], [], [], []];
       for (const row of dateRows) {
         tiers[getOrderTier(row.loaiHang, row.isHangChiDinh)].push(row);
       }

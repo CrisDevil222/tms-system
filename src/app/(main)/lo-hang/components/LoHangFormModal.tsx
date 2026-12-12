@@ -646,8 +646,10 @@ export default function LoHangFormModal({
           <option value="NoiDia">Nội địa</option>
           <option value="ChuyenKho">Chuyển kho</option>
           <option value="ChiDinh">Chỉ định</option>
+          <option value="NhapAIR">Nhập AIR</option>
+          <option value="XuatAIR">Xuất AIR</option>
           {initialData?.loaiHang &&
-            !["NhapFCL", "NhapLCL", "XuatFCL", "XuatLCL", "NoiDia", "ChuyenKho", "ChiDinh"].includes(initialData.loaiHang) && (
+            !["NhapFCL", "NhapLCL", "XuatFCL", "XuatLCL", "NoiDia", "ChuyenKho", "ChiDinh", "NhapAIR", "XuatAIR"].includes(initialData.loaiHang) && (
               <option value={initialData.loaiHang}>{initialData.loaiHang}</option>
             )}
         </select>
