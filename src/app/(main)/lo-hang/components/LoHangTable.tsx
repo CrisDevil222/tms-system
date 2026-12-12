@@ -76,32 +76,32 @@ const TRANG_THAI_LABELS: Record<string, string> = {
 
 // ĐỘ RỘNG MẶC ĐỊNH CO DÃN VỪA KHÍT MÀN HÌNH 1920x1080 KHÔNG CẦN THANH CUỘN NGANG
 const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
-  stt: 32,              // STT
-  ngayKeoVe: 68,        // Ngày KH
-  gioHenLay: 38,        // Giờ KH
-  tenKhachHang: 110,    // Tên KH
-  loaiCont: 48,         // Loại xe
-  loaiHangHoa: 72,      // Phân loại
-  trangThai: 74,        // Trạng thái (Điều xe)
-  soToKhai: 65,         // Số tờ khai
-  soBookBill: 86,       // Bill/Booking
-  soChi: 95,            // Chi tiết hàng/CON'T #
-  soSeal: 68,           // SEAL #
-  hangTau: 58,          // GW
-  daiLy: 56,            // Hãng tàu
-  cangNang: 68,         // Cảng nâng
-  diemDongTraHang: 190, // Tuyến đường vận chuyển (75% của 254px)
-  cangHa: 66,           // Cảng hạ
-  tenNhaXeNgoai: 60,    // Nhà xe
-  bienSoXeNgoai: 70,    // BKS
-  laiXeName: 116,       // Tên lái xe (đủ rộng cho họ tên 4 từ)
-  sdtLaiXeNhanh: 86,    // SĐT lái xe
-  saleName: 58,         // Sale
-  demDetCy: 82,         // DEM/DET/CY
-  ghiChu: 104,          // Ghi chú
+  stt: 30,              // STT
+  ngayKeoVe: 64,        // Ngày KH
+  gioHenLay: 34,        // Giờ KH
+  tenKhachHang: 100,    // Tên KH
+  loaiCont: 44,         // Loại xe
+  loaiHangHoa: 66,      // Phân loại
+  trangThai: 68,        // Trạng thái (Điều xe)
+  soToKhai: 60,         // Số tờ khai
+  soBookBill: 78,       // Bill/Booking
+  soChi: 86,            // Chi tiết hàng/CON'T #
+  soSeal: 62,           // SEAL #
+  daiLy: 52,            // Hãng tàu
+  hangTau: 52,          // GW
+  cangNang: 62,         // Cảng nâng
+  diemDongTraHang: 168, // Tuyến đường vận chuyển
+  cangHa: 60,           // Cảng hạ
+  tenNhaXeNgoai: 54,    // Nhà xe
+  bienSoXeNgoai: 66,    // BKS
+  laiXeName: 106,       // Tên lái xe
+  sdtLaiXeNhanh: 80,    // SĐT lái xe
+  demDetCy: 74,         // DEM/DET/CY
+  saleName: 62,         // Sale
+  ghiChu: 110,          // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v12";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v13";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
