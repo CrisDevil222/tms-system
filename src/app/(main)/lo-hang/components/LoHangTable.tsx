@@ -892,22 +892,7 @@ export default function LoHangTable({
           {renderResizeHandle("demDetCy")}
         </th>
 
-        {/* 20. Sale */}
-        <th
-          style={{
-            width: `${columnWidths.saleName}px`,
-            minWidth: `${columnWidths.saleName}px`,
-            maxWidth: `${columnWidths.saleName}px`
-          }}
-          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
-        >
-          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Sale
-          </div>
-          {renderResizeHandle("saleName")}
-        </th>
-
-        {/* 21. Ghi chú */}
+        {/* 20. Ghi chú */}
         <th
           style={{
             width: `${columnWidths.ghiChu}px`,
@@ -920,6 +905,21 @@ export default function LoHangTable({
             Ghi chú
           </div>
           {renderResizeHandle("ghiChu")}
+        </th>
+
+        {/* 21. Sale */}
+        <th
+          style={{
+            width: `${columnWidths.saleName}px`,
+            minWidth: `${columnWidths.saleName}px`,
+            maxWidth: `${columnWidths.saleName}px`
+          }}
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+        >
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
+            Sale
+          </div>
+          {renderResizeHandle("saleName")}
         </th>
       </tr>
     </thead>
@@ -1396,20 +1396,7 @@ export default function LoHangTable({
           {row.demDetCy || "-"}
         </td>
 
-        {/* 20. Sale */}
-        <td
-          style={{
-            width: `${columnWidths.saleName}px`,
-            minWidth: `${columnWidths.saleName}px`,
-            maxWidth: `${columnWidths.saleName}px`
-          }}
-          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-600 overflow-hidden text-ellipsis", cellPy)}
-          title={row.saleName || ""}
-        >
-          {row.saleName || "-"}
-        </td>
-
-        {/* 21. Ghi chú */}
+        {/* 20. Ghi chú */}
         <td
           style={{
             width: `${columnWidths.ghiChu}px`,
@@ -1426,6 +1413,19 @@ export default function LoHangTable({
             const rawGhiChu = row.ghiChu?.trim() || "";
             return (/^Đã (cập nhật )?(gán|ghép) xe qua Điều xe$/i.test(rawGhiChu) ? "" : rawGhiChu) || "-";
           })()}
+        </td>
+
+        {/* 21. Sale */}
+        <td
+          style={{
+            width: `${columnWidths.saleName}px`,
+            minWidth: `${columnWidths.saleName}px`,
+            maxWidth: `${columnWidths.saleName}px`
+          }}
+          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-600 overflow-hidden text-ellipsis", cellPy)}
+          title={row.saleName || ""}
+        >
+          {row.saleName || "-"}
         </td>
       </tr>
     );
@@ -1532,8 +1532,8 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.laiXeName}px` }} />
               <col style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} />
               <col style={{ width: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px` }} />
-              <col style={{ width: `${columnWidths.saleName}px` }} />
               <col style={{ width: `${columnWidths.ghiChu}px` }} />
+              <col style={{ width: `${columnWidths.saleName}px` }} />
             </colgroup>
             {renderTableHeader()}
             <tbody>
