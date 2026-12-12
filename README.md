@@ -45,17 +45,22 @@
 
 ## 🌐 Nguyên lý hoạt động, Triển khai & Tích hợp tên miền `hunglien.com.vn`
 
-### 1. Nguyên lý hoạt động của Web
-- **Mô hình Full-stack Monolith (Next.js App Router)**: Giao diện người dùng (`src/app/(main)/*`) và API nghiệp vụ (`src/app/api/**/route.ts`) nằm trong cùng một mã nguồn, giao tiếp qua `fetch` (REST/JSON).
-- **Bảng dữ liệu & Biểu mẫu**: Frontend dùng `@tanstack/react-table` (lưu độ rộng cột vào `localStorage`, lọc đa điều kiện, sắp xếp nhiều tầng, nhập nhanh trên bảng) kết hợp `react-hook-form` + `zod`.
-- **Tầng Dữ liệu Serverless**: Kết nối **PostgreSQL trên Neon Cloud** qua `Prisma 5.22.0` + `@prisma/adapter-neon` + `@neondatabase/serverless` (`ws` WebSocket) trong `src/lib/prisma.ts`, tránh cạn connection pool khi chạy Serverless.
-- **Xác thực & Phiên (1 tài khoản / 1 thiết bị)**: Dùng **NextAuth v5** (JWT Strategy) + `bcryptjs` (`src/auth.ts`, `src/middleware.ts`). Mỗi lần đăng nhập sinh `activeSessionToken` (UUID) mới lưu vào bảng `User`; đăng nhập ở thiết bị mới sẽ tự động vô hiệu hóa phiên cũ.
-- **Render PDF / Xuất Excel**: Hỗ trợ xuất Excel (`xlsx`) và render tài liệu PDF tại `/api/render-document` bằng `puppeteer-core` + `@sparticuz/chromium` (cấu hình `maxDuration: 30`, `memory: 1024` trong `vercel.json`).
+### 1. Tóm tắt dễ hiểu (dành cho người vận hành / gắn tên miền)
+- **Web chạy ở đâu?** Giao diện và hệ thống xử lý chạy trên nền tảng đám mây **Vercel** (không cần thuê VPS hay cài server riêng).
+- **Dữ liệu nằm ở đâu?** Toàn bộ dữ liệu Lô hàng, Điều xe, Khách hàng, Tài khoản... nằm tách biệt trên **Neon PostgreSQL**. Vì vậy khi cập nhật code hoặc đổi tên miền, **dữ liệu không bị mất**.
+- **Gắn tên miền `hunglien.com.vn` hoạt động thế nào?** Bạn chỉ cần trỏ DNS của tên miền về Vercel; Vercel sẽ tự động cấp HTTPS (ổ khóa bảo mật) và phục vụ website tại địa chỉ `https://hunglien.com.vn`.
 
-### 2. Nguyên lý tích hợp: Mã nguồn — Nền tảng — Triển khai
+### 2. Kiến trúc kỹ thuật (dành cho Developer)
+- **Full-stack Monolith (Next.js App Router)**: Giao diện (`src/app/(main)/*`) và API (`src/app/api/**/route.ts`) nằm chung một mã nguồn, giao tiếp qua `fetch` (REST/JSON).
+- **Bảng dữ liệu & Biểu mẫu**: Dùng `@tanstack/react-table` (lưu độ rộng cột vào `localStorage`, lọc/sắp xếp đa tầng, nhập liệu trực tiếp) kết hợp `react-hook-form` + `zod`.
+- **Kết nối Database Serverless**: Dùng `Prisma 5.22.0` + `@prisma/adapter-neon` + `@neondatabase/serverless` (`ws` WebSocket) tại `src/lib/prisma.ts`.
+- **Xác thực & Phiên (1 tài khoản / 1 thiết bị)**: Dùng **NextAuth v5** (JWT) + `bcryptjs` (`src/auth.ts`, `src/middleware.ts`). Mỗi lần đăng nhập sinh `activeSessionToken` (UUID) mới vào bảng `User`; đăng nhập trên máy khác sẽ tự động đăng xuất máy cũ.
+- **Render PDF / Xuất Excel**: Xuất Excel (`xlsx`) và render PDF tại `/api/render-document` bằng `puppeteer-core` + `@sparticuz/chromium` (cấu hình `maxDuration: 30`, `memory: 1024` trong `vercel.json`).
+
+### 3. Luồng triển khai tự động (CI/CD)
 ```text
 [Máy phát triển] ──(git push origin main)──► [GitHub: CrisDevil222/tms-system]
-                                                        │ Webhook
+                                                        │ Tự động kích hoạt build
                                                         ▼
 [Neon PostgreSQL] ◄──(DATABASE_URL / SSL)── [Vercel Platform: Build & Runtime]
                                                 ├─ prisma generate && next build
@@ -67,14 +72,25 @@
 ```
 - **Sẵn sàng trong mã nguồn**: `src/auth.ts` & `src/auth.config.ts` đã bật `trustHost: true` và điều hướng tương đối theo `nextUrl`; không có URL `localhost` hay domain hardcode trong `src/`.
 
-### 3. Lộ trình gắn tên miền `hunglien.com.vn`
-1. **Thêm domain trên Vercel**: Vào **Vercel Dashboard → Project → Settings → Domains**, thêm `hunglien.com.vn` và `www.hunglien.com.vn`.
-2. **Trỏ DNS tại nhà cung cấp tên miền `.com.vn`**:
-   - Bản ghi `A` cho `@` → `76.76.21.21` *(hoặc IP Vercel hiển thị)*.
-   - Bản ghi `CNAME` cho `www` → `cname.vercel-dns.com`.
-   - *(Nếu dùng Cloudflare DNS: để **DNS only** lúc cấp SSL ban đầu; nếu bật Proxy mây cam sau đó thì chọn **SSL/TLS → Full (strict)**)*.
-3. **Cập nhật Biến môi trường Production trên Vercel**: Đảm bảo có đủ `DATABASE_URL`, `AUTH_SECRET`, và thêm `AUTH_URL=https://hunglien.com.vn`, sau đó **Redeploy** bản Production.
-4. **Nghiệm thu**: Kiểm tra trạng thái **Valid Configuration** (HTTPS), đăng nhập Admin/nhân viên, thao tác CRUD Lô hàng/Điều xe và xuất Excel/PDF.
+### 4. Lộ trình triển khai & gắn tên miền `hunglien.com.vn` (từng bước)
+1. **Đưa mã nguồn lên Vercel (nếu chưa có project)**:
+   - Đăng nhập **Vercel** → **Add New → Project** → chọn repo `CrisDevil222/tms-system` (Framework: `Next.js`, giữ nguyên lệnh build mặc định).
+   - Ở mục **Environment Variables**, khai báo 2 biến bắt buộc:
+     - `DATABASE_URL`: Chuỗi kết nối Neon PostgreSQL **bản Production** *(khuyến cáo tách riêng Database/Branch trên Neon khỏi bản Dev/Local để tránh test nhầm vào dữ liệu thật; nếu là DB mới tinh cần chạy `npx prisma db push` trước khi dùng)*.
+     - `AUTH_SECRET`: Chuỗi bí mật ngẫu nhiên (tạo nhanh bằng lệnh `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+   - Nhấn **Deploy** và kiểm tra chạy thử trên link tạm `*.vercel.app` trước *(lúc test link tạm **chưa cần** đặt `AUTH_URL` để tránh bị chuyển hướng sớm sang domain chưa trỏ DNS)*.
+2. **Thêm tên miền trên Vercel**:
+   - Vào **Project → Settings → Domains**, thêm `hunglien.com.vn` và `www.hunglien.com.vn`.
+   - Ghi lại **đúng** giá trị bản ghi `A` / `CNAME` mà màn hình Vercel Domains hiển thị cho project của bạn (ví dụ `A` → `76.76.21.21` hoặc IP/CNAME riêng Vercel cấp).
+3. **Trỏ DNS tại nhà cung cấp tên miền `.com.vn`** *(Mắt Bão, Nhân Hòa, Tenten, PA Việt Nam hoặc Cloudflare)*:
+   - **Xóa hoặc sửa các bản ghi `A` / `CNAME` cũ** của `@` và `www` (nếu có trỏ về web cũ/trang giữ chỗ) để tránh xung đột SSL.
+   - Nhập đúng bản ghi Vercel cung cấp:
+     - Tên miền gốc (`@`, hoặc để trống/nhập `hunglien.com.vn` tùy giao diện nhà cung cấp): loại `A` → IP Vercel hiển thị.
+     - Tên miền phụ (`www`): loại `CNAME` → giá trị CNAME Vercel hiển thị (thường `cname.vercel-dns.com` hoặc `*.vercel-dns-*.com`).
+   - *(Nếu dùng Cloudflare DNS: để **DNS only / mây xám** lúc mới trỏ để Vercel cấp SSL thuận lợi; nếu bật Proxy mây cam sau đó thì chọn **SSL/TLS → Full (strict)**)*.
+4. **Khóa URL chính thức & Nghiệm thu**:
+   - Khi Vercel báo domain **Valid Configuration** (đã có HTTPS), thêm biến `AUTH_URL=https://hunglien.com.vn` vào **Settings → Environment Variables (Production)** rồi nhấn **Redeploy**.
+   - Truy cập `https://hunglien.com.vn`, đăng nhập kiểm tra phân quyền RBAC, 1 tài khoản/1 thiết bị, CRUD Lô hàng/Điều xe và xuất Excel/PDF.
 
 ---
 

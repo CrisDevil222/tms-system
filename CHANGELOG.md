@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Rà soát & làm rõ tài liệu triển khai (`README.md`, `DEPLOY_DOMAIN.md`)**: Bổ sung phần tóm tắt dễ hiểu cho người vận hành, hướng dẫn khởi tạo project trên Vercel, lệnh tạo `AUTH_SECRET`, cảnh báo tách riêng `DATABASE_URL` Dev/Production, thời điểm thêm `AUTH_URL=https://hunglien.com.vn` để tránh lỗi redirect khi test trên `*.vercel.app`, và lưu ý xóa bản ghi DNS cũ khi trỏ `hunglien.com.vn`.
 - **Hiển thị giải trình kiến trúc & tích hợp tên miền `hunglien.com.vn` trực tiếp trên `README.md`**: Bổ sung mục nguyên lý hoạt động, sơ đồ tích hợp GitHub – Vercel – Neon PostgreSQL và lộ trình gắn tên miền `hunglien.com.vn` ngay trên `README.md` kèm liên kết nhanh tới `DEPLOY_DOMAIN.md`.
 - **Tài liệu giải trình kiến trúc & tích hợp tên miền `hunglien.com.vn` (`DEPLOY_DOMAIN.md`)**: Bổ sung tài liệu giải trình nguyên lý hoạt động web, luồng tích hợp GitHub – Vercel – Neon PostgreSQL và checklist cấu hình DNS/SSL/Environment Variables cho tên miền `hunglien.com.vn`; đồng thời rà soát mã nguồn xác nhận không có URL hardcode và đã bật `trustHost: true` cho NextAuth.
 - **Sửa lỗi hiển thị ID số ở modal Sửa Gán Xe (`DieuXeFormModal` & `Combobox`)**: Bổ sung prop `displayValue` cho component `Combobox` và truyền nhãn hiển thị (`xeLabel`, `laiXeLabel`, `romoocLabel`) từ dữ liệu lô hàng / tự động ghép xe vào 3 ô chọn Xe, Tài xế, Rơ-mooc để khi mở sửa gán xe hiển thị đúng biển số và tên tài xế thay vì ID số.
