@@ -94,14 +94,14 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   cangHa: 60,           // Cảng hạ
   tenNhaXeNgoai: 54,    // Nhà xe
   bienSoXeNgoai: 74,    // BKS
-  laiXeName: 84,        // Tên lái xe
+  laiXeName: 110,       // Tên lái xe (+30% từ 84px)
   sdtLaiXeNhanh: 92,    // SĐT lái xe
   demDetCy: 82,         // DEM/DET/CY
   saleName: 54,         // Sale
   ghiChu: 110,          // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v14";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v15";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
