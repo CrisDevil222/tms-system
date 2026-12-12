@@ -47,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       "bienSoXeNgoai",
       "trangThai",
     ]);
-    const isPhoneOnly = keys.length > 0 && keys.every((k) => k === "sdtLaiXeNhanh");
+    const isPhoneOnly = keys.length > 0 && keys.every((k) => k === "sdtLaiXeNhanh" || k === "demDetCy");
     const isDispatchOnly = keys.length > 0 && keys.every((k) => DISPATCH_KEYS.has(k));
 
     let hasPerm = false;

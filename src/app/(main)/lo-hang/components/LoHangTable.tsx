@@ -92,7 +92,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   cangNang: 64,         // Cảng nâng
   diemDongTraHang: 172, // Tuyến đường vận chuyển
   cangHa: 60,           // Cảng hạ
-  tenNhaXeNgoai: 54,    // Nhà xe
+  tenNhaXeNgoai: 86,    // Nhà xe (+60% từ 54px)
   bienSoXeNgoai: 74,    // BKS
   laiXeName: 110,       // Tên lái xe (+30% từ 84px)
   sdtLaiXeNhanh: 92,    // SĐT lái xe
@@ -101,7 +101,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   ghiChu: 110,          // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v15";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v16";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
@@ -124,47 +124,57 @@ function formatPhoneDashed(phone: string | null | undefined): string {
   return raw;
 }
 
-function InlinePhoneCell({
+function InlineEditableCell({
   rowId,
-  initialPhone,
+  field,
+  initialValue,
+  placeholder,
+  errorLabel,
   onSaved,
   isCompact,
   disabled = false,
+  formatValue,
 }: {
   rowId: number;
-  initialPhone?: string | null;
+  field: "sdtLaiXeNhanh" | "demDetCy";
+  initialValue?: string | null;
+  placeholder: string;
+  errorLabel: string;
   onSaved?: (newVal: string) => void;
   isCompact?: boolean;
   disabled?: boolean;
+  formatValue?: (raw?: string | null) => string;
 }) {
-  const [val, setVal] = useState(formatPhoneDashed(initialPhone));
+  const normalize = (v?: string | null) => (formatValue ? formatValue(v) : (v || "").trim());
+  const [val, setVal] = useState(normalize(initialValue));
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    setVal(formatPhoneDashed(initialPhone));
-  }, [initialPhone]);
+    setVal(normalize(initialValue));
+  }, [initialValue]);
 
   const handleSave = async (newVal: string) => {
-    const trimmed = formatPhoneDashed(newVal);
-    if (trimmed === formatPhoneDashed(initialPhone)) return;
+    const trimmed = normalize(newVal);
+    if (trimmed === normalize(initialValue)) return;
 
     setSaving(true);
     try {
       const res = await fetch(`/api/lo-hang/${rowId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sdtLaiXeNhanh: trimmed || null }),
+        body: JSON.stringify({ [field]: trimmed || null }),
       });
       if (res.ok) {
+        setVal(trimmed);
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 2000);
         if (onSaved) onSaved(trimmed);
       } else {
-        alert("Lỗi khi lưu SĐT lái xe");
+        alert(`Lỗi khi lưu ${errorLabel}`);
       }
     } catch (e) {
-      alert("Lỗi kết nối khi lưu SĐT");
+      alert(`Lỗi kết nối khi lưu ${errorLabel}`);
     } finally {
       setSaving(false);
     }
@@ -188,7 +198,7 @@ function InlinePhoneCell({
         onBlur={() => { if (!disabled) handleSave(val); }}
         readOnly={disabled}
         disabled={disabled}
-        placeholder="SĐT..."
+        placeholder={placeholder}
         className={clsx(
           "w-full px-1 rounded border transition-colors outline-none text-center text-[11px] leading-tight",
           isCompact ? "h-[19px] py-0" : "h-[22px] py-0.5",
@@ -1372,9 +1382,13 @@ export default function LoHangTable({
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap overflow-hidden", isCompact ? "py-0" : "py-0.5")}
         >
-          <InlinePhoneCell
+          <InlineEditableCell
             rowId={row.id}
-            initialPhone={row.sdtLaiXeNhanh}
+            field="sdtLaiXeNhanh"
+            initialValue={row.sdtLaiXeNhanh}
+            placeholder="SĐT..."
+            errorLabel="SĐT lái xe"
+            formatValue={formatPhoneDashed}
             onSaved={(newVal) => {
               row.sdtLaiXeNhanh = newVal;
             }}
@@ -1390,10 +1404,20 @@ export default function LoHangTable({
             minWidth: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px`,
             maxWidth: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px`
           }}
-          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-600 overflow-hidden text-ellipsis text-center", cellPy)}
-          title={row.demDetCy || ""}
+          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap overflow-hidden", isCompact ? "py-0" : "py-0.5")}
         >
-          {row.demDetCy || "-"}
+          <InlineEditableCell
+            rowId={row.id}
+            field="demDetCy"
+            initialValue={row.demDetCy}
+            placeholder="DEM/DET/CY..."
+            errorLabel="DEM/DET/CY"
+            onSaved={(newVal) => {
+              row.demDetCy = newVal;
+            }}
+            isCompact={isCompact}
+            disabled={!canEditPhone}
+          />
         </td>
 
         {/* 20. Ghi chú */}
