@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Đóng gói tài liệu giải trình sang Word (`.docx`)**: Tạo file `Giai_Trinh_Kien_Truc_Va_Tich_Hop_hunglien_com_vn.docx` từ `DEPLOY_DOMAIN.md` với đầy đủ định dạng tiêu đề, bảng so sánh Vercel Hobby/Pro, bảng cấu hình DNS và sơ đồ luồng triển khai để tiện gửi công ty trao đổi/đàm phán.
 - **Bổ sung giải trình chi tiết về Vercel phục vụ trao đổi/đàm phán với doanh nghiệp (`README.md`, `DEPLOY_DOMAIN.md`)**: Giải thích rõ cơ chế vận hành của Vercel (Edge CDN, Serverless Functions, Zero-downtime & Rollback, SSL tự động), tính độc lập dữ liệu trên Neon PostgreSQL (không bị khóa chặt nhà cung cấp), so sánh gói Hobby vs Pro cho doanh nghiệp, và so sánh vận hành với VPS truyền thống.
 - **Rà soát & làm rõ tài liệu triển khai (`README.md`, `DEPLOY_DOMAIN.md`)**: Bổ sung phần tóm tắt dễ hiểu cho người vận hành, hướng dẫn khởi tạo project trên Vercel, lệnh tạo `AUTH_SECRET`, cảnh báo tách riêng `DATABASE_URL` Dev/Production, thời điểm thêm `AUTH_URL=https://hunglien.com.vn` để tránh lỗi redirect khi test trên `*.vercel.app`, và lưu ý xóa bản ghi DNS cũ khi trỏ `hunglien.com.vn`.
 - **Hiển thị giải trình kiến trúc & tích hợp tên miền `hunglien.com.vn` trực tiếp trên `README.md`**: Bổ sung mục nguyên lý hoạt động, sơ đồ tích hợp GitHub – Vercel – Neon PostgreSQL và lộ trình gắn tên miền `hunglien.com.vn` ngay trên `README.md` kèm liên kết nhanh tới `DEPLOY_DOMAIN.md`.
