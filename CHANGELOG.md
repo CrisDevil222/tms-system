@@ -1,4 +1,4 @@
-﻿# CHANGELOG — Lịch sử Phát triển Hệ thống TMS
+# CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
 Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**12/12/2026**).
 

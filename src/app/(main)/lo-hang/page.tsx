@@ -366,15 +366,44 @@ export default function LoHangPage() {
 
 
   const stats = useMemo(() => {
-    let nhap = 0, xuat = 0, cont20 = 0, cont40 = 0, cont45 = 0;
-    data.forEach(item => {
-      if (item.loaiHang === 'Nhap') nhap++;
-      if (item.loaiHang === 'Xuat') xuat++;
-      if (item.loaiCont === '20DC') cont20++;
-      if (item.loaiCont === '40DC' || item.loaiCont === '40HC') cont40++;
-      if (item.loaiCont === '45HC') cont45++;
+    let nhapFcl = 0,
+      nhapLcl = 0,
+      xuatFcl = 0,
+      xuatLcl = 0,
+      chuyenKho = 0,
+      noiDia = 0,
+      chiDinh = 0,
+      cont20 = 0,
+      cont40 = 0,
+      cont45 = 0;
+    data.forEach((item) => {
+      const lh = (item.loaiHang || "").trim().toLowerCase();
+      if (lh === "nhapfcl" || lh === "nhap") nhapFcl++;
+      else if (lh === "nhaplcl" || lh === "nhap l") nhapLcl++;
+      else if (lh === "xuatfcl" || lh === "xuat") xuatFcl++;
+      else if (lh === "xuatlcl" || lh === "xuat l") xuatLcl++;
+      else if (lh === "chuyenkho") chuyenKho++;
+      else if (lh === "noidia") noiDia++;
+      else if (lh === "chidinh" || item.isHangChiDinh) chiDinh++;
+
+      const lc = (item.loaiCont || "").trim().toUpperCase();
+      if (lc.startsWith("20")) cont20++;
+      else if (lc.startsWith("40")) cont40++;
+      else if (lc.startsWith("45")) cont45++;
     });
-    return { t: data.length, nhap, xuat, cont20, cont40, cont45 };
+    return {
+      t: data.length,
+      nhapFcl,
+      nhapLcl,
+      xuatFcl,
+      xuatLcl,
+      chuyenKho,
+      noiDia,
+      chiDinh,
+      cont20,
+      cont40,
+      cont45,
+    };
   }, [data]);
 
   const totalPages = Math.ceil(totalCount / limit);
@@ -720,12 +749,17 @@ export default function LoHangPage() {
       <div className="flex-shrink-0 bg-slate-800 text-white border-t border-slate-700 z-30">
         <div className="flex flex-wrap items-center justify-between px-4 py-1 text-xs font-medium">
           <div className="flex items-center divide-x divide-slate-600 overflow-x-auto hide-x-scrollbar py-0.5">
-            <div className="pr-3 text-slate-300">Tổng: <span className="text-white font-bold ml-1">{stats.t}</span></div>
-            <div className="px-3 text-blue-300">Nhập: <span className="text-white font-bold ml-1">{stats.nhap}</span></div>
-            <div className="px-3 text-green-300">Xuất: <span className="text-white font-bold ml-1">{stats.xuat}</span></div>
-            <div className="px-3 text-amber-300">Cont 20': <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
-            <div className="px-3 text-purple-300">Cont 40': <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
-            <div className="pl-3 text-rose-300">Cont 45': <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
+            <div className="pr-2.5 text-slate-300 whitespace-nowrap">Tổng lô hàng: <span className="text-white font-bold ml-1">{stats.t}</span></div>
+            <div className="px-2.5 text-blue-300 whitespace-nowrap">Nhập FCL: <span className="text-white font-bold ml-1">{stats.nhapFcl}</span></div>
+            <div className="px-2.5 text-sky-300 whitespace-nowrap">Nhập LCL: <span className="text-white font-bold ml-1">{stats.nhapLcl}</span></div>
+            <div className="px-2.5 text-emerald-300 whitespace-nowrap">Xuất FCL: <span className="text-white font-bold ml-1">{stats.xuatFcl}</span></div>
+            <div className="px-2.5 text-teal-300 whitespace-nowrap">Xuất LCL: <span className="text-white font-bold ml-1">{stats.xuatLcl}</span></div>
+            <div className="px-2.5 text-purple-300 whitespace-nowrap">Chuyển Kho: <span className="text-white font-bold ml-1">{stats.chuyenKho}</span></div>
+            <div className="px-2.5 text-slate-300 whitespace-nowrap">Nội địa: <span className="text-white font-bold ml-1">{stats.noiDia}</span></div>
+            <div className="px-2.5 text-yellow-300 whitespace-nowrap">Chỉ định: <span className="text-white font-bold ml-1">{stats.chiDinh}</span></div>
+            <div className="px-2.5 text-amber-300 whitespace-nowrap">CON&apos;T 20: <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
+            <div className="px-2.5 text-indigo-300 whitespace-nowrap">CON&apos;T 40: <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
+            <div className="pl-2.5 text-rose-300 whitespace-nowrap">CON&apos;T 45: <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
           </div>
         </div>
       </div>
