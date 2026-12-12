@@ -283,11 +283,11 @@ export default function LoHangTable({
   const rafIdRef = useRef<number | null>(null);
 
   const totalTableWidth = useMemo(() => {
-    return Object.keys(DEFAULT_COLUMN_WIDTHS).reduce(
-      (acc, key) => acc + (columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key]),
-      0
-    );
-  }, [columnWidths]);
+    return Object.keys(DEFAULT_COLUMN_WIDTHS).reduce((acc, key) => {
+      if (key === "trangThai" && mode !== "dieu-xe") return acc;
+      return acc + (columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key]);
+    }, 0);
+  }, [columnWidths, mode]);
 
   const registerContainer = useCallback((groupName: string, el: HTMLDivElement | null) => {
     const existingCleanup = cleanupFnsRef.current.get(groupName);
@@ -534,7 +534,8 @@ export default function LoHangTable({
     const isThisResizing = resizingCol === colKey;
     return (
       <div
-        className="absolute right-0 top-0 bottom-0 h-full w-[6px] bg-transparent cursor-col-resize select-none touch-none z-30 group/handle"
+        data-no-drag="true"
+        className="no-drag absolute right-0 top-0 bottom-0 h-full w-[6px] bg-transparent cursor-col-resize select-none touch-none z-30 group/handle"
         onMouseDown={(e) => startResize(colKey, e)}
         onDoubleClick={(e) => {
           e.stopPropagation();
@@ -876,22 +877,7 @@ export default function LoHangTable({
           {renderResizeHandle("sdtLaiXeNhanh")}
         </th>
 
-        {/* 19. Sale */}
-        <th
-          style={{
-            width: `${columnWidths.saleName}px`,
-            minWidth: `${columnWidths.saleName}px`,
-            maxWidth: `${columnWidths.saleName}px`
-          }}
-          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
-        >
-          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Sale
-          </div>
-          {renderResizeHandle("saleName")}
-        </th>
-
-        {/* 20. DEM/DET/CY */}
+        {/* 19. DEM/DET/CY */}
         <th
           style={{
             width: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px`,
@@ -904,6 +890,21 @@ export default function LoHangTable({
             DEM/DET/CY
           </div>
           {renderResizeHandle("demDetCy")}
+        </th>
+
+        {/* 20. Sale */}
+        <th
+          style={{
+            width: `${columnWidths.saleName}px`,
+            minWidth: `${columnWidths.saleName}px`,
+            maxWidth: `${columnWidths.saleName}px`
+          }}
+          className="relative z-10 bg-slate-100 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+        >
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
+            Sale
+          </div>
+          {renderResizeHandle("saleName")}
         </th>
 
         {/* 21. Ghi chú */}
@@ -1244,7 +1245,7 @@ export default function LoHangTable({
           {row.soSeal || "-"}
         </td>
 
-        {/* 11. Hãng tàu */}
+        {/* 11. Hãng tàu (dùng dữ liệu GW hangTau) */}
         <td
           style={{
             width: `${columnWidths.daiLy}px`,
@@ -1252,12 +1253,12 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.daiLy}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.daiLy || ""}
+          title={row.hangTau?.tenHangTau || ""}
         >
-          {row.daiLy || "-"}
+          {row.hangTau?.tenHangTau || "-"}
         </td>
 
-        {/* 12. GW */}
+        {/* 12. GW (dùng dữ liệu Hãng tàu daiLy) */}
         <td
           style={{
             width: `${columnWidths.hangTau}px`,
@@ -1265,9 +1266,9 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.hangTau}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.hangTau?.tenHangTau || ""}
+          title={row.daiLy || ""}
         >
-          {row.hangTau?.tenHangTau || "-"}
+          {row.daiLy || "-"}
         </td>
 
         {/* 13. Cảng nâng */}
@@ -1382,20 +1383,7 @@ export default function LoHangTable({
           />
         </td>
 
-        {/* 19. Sale */}
-        <td
-          style={{
-            width: `${columnWidths.saleName}px`,
-            minWidth: `${columnWidths.saleName}px`,
-            maxWidth: `${columnWidths.saleName}px`
-          }}
-          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-600 overflow-hidden text-ellipsis", cellPy)}
-          title={row.saleName || ""}
-        >
-          {row.saleName || "-"}
-        </td>
-
-        {/* 20. DEM/DET/CY */}
+        {/* 19. DEM/DET/CY */}
         <td
           style={{
             width: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px`,
@@ -1406,6 +1394,19 @@ export default function LoHangTable({
           title={row.demDetCy || ""}
         >
           {row.demDetCy || "-"}
+        </td>
+
+        {/* 20. Sale */}
+        <td
+          style={{
+            width: `${columnWidths.saleName}px`,
+            minWidth: `${columnWidths.saleName}px`,
+            maxWidth: `${columnWidths.saleName}px`
+          }}
+          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-600 overflow-hidden text-ellipsis", cellPy)}
+          title={row.saleName || ""}
+        >
+          {row.saleName || "-"}
         </td>
 
         {/* 21. Ghi chú */}
@@ -1514,12 +1515,15 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.tenKhachHang}px` }} />
               <col style={{ width: `${columnWidths.loaiCont}px` }} />
               <col style={{ width: `${columnWidths.loaiHangHoa}px` }} />
+              {mode === "dieu-xe" && (
+                <col style={{ width: `${columnWidths.trangThai || DEFAULT_COLUMN_WIDTHS.trangThai}px` }} />
+              )}
               <col style={{ width: `${columnWidths.soToKhai}px` }} />
               <col style={{ width: `${columnWidths.soBookBill}px` }} />
               <col style={{ width: `${columnWidths.soChi}px` }} />
               <col style={{ width: `${columnWidths.soSeal}px` }} />
-              <col style={{ width: `${columnWidths.hangTau}px` }} />
               <col style={{ width: `${columnWidths.daiLy}px` }} />
+              <col style={{ width: `${columnWidths.hangTau}px` }} />
               <col style={{ width: `${columnWidths.cangNang}px` }} />
               <col style={{ width: `${columnWidths.diemDongTraHang}px` }} />
               <col style={{ width: `${columnWidths.cangHa}px` }} />
@@ -1527,6 +1531,7 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.bienSoXeNgoai}px` }} />
               <col style={{ width: `${columnWidths.laiXeName}px` }} />
               <col style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} />
+              <col style={{ width: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px` }} />
               <col style={{ width: `${columnWidths.saleName}px` }} />
               <col style={{ width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto" }} />
             </colgroup>
