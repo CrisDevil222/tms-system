@@ -53,10 +53,13 @@ export default function DieuXeFormModal({
   
   const [loaiNhaXeChuyen, setLoaiNhaXeChuyen] = useState<"noi_bo" | "thue_ngoai">("noi_bo");
   const [xeId, setXeId] = useState<number | null>(null);
+  const [xeLabel, setXeLabel] = useState<string>("");
   const [laiXeId, setLaiXeId] = useState<number | null>(null);
+  const [laiXeLabel, setLaiXeLabel] = useState<string>("");
   const [laiXeName, setLaiXeName] = useState<string>("");
   const [sdtLaiXeNhanh, setSdtLaiXeNhanh] = useState<string>("");
   const [romoocId, setRomoocId] = useState<number | null>(null);
+  const [romoocLabel, setRomoocLabel] = useState<string>("");
   
   const [nhaThaus, setNhaThaus] = useState<any[]>([]);
   const [tenNhaXeNgoai, setTenNhaXeNgoai] = useState<string>("");
@@ -88,10 +91,38 @@ export default function DieuXeFormModal({
       const isThueNgoai = initialData.loaiNhaXeChuyen === "thue_ngoai";
       setLoaiNhaXeChuyen(isThueNgoai ? "thue_ngoai" : "noi_bo");
       setXeId(initialData.xeId || null);
+      setXeLabel(initialData.xe?.bienSoXe ? formatBienSoXe(initialData.xe.bienSoXe) : "");
       setLaiXeId(initialData.laiXeId || null);
       setLaiXeName(isThueNgoai ? "" : (initialData.laiXeName || ""));
       setSdtLaiXeNhanh(initialData.sdtLaiXeNhanh ? formatPhoneDashed(initialData.sdtLaiXeNhanh) : "");
+      setLaiXeLabel(
+        !isThueNgoai && initialData.laiXeName
+          ? initialData.sdtLaiXeNhanh
+            ? `${initialData.laiXeName} - ${formatPhoneDashed(initialData.sdtLaiXeNhanh)}`
+            : initialData.laiXeName
+          : ""
+      );
       setRomoocId(initialData.romoocId || null);
+      setRomoocLabel(initialData.romooc?.bienSoRoMooc || "");
+
+      if (isOpen && initialData.xeId && !initialData.xe?.bienSoXe) {
+        fetch(`/api/xe?search=`)
+          .then((res) => res.json())
+          .then((json) => {
+            const found = json.data?.find((x: any) => x.id === initialData.xeId);
+            if (found) setXeLabel(`${formatBienSoXe(found.bienSoXe)} (${found.loaiXe || "Chưa rõ"})`);
+          })
+          .catch(() => {});
+      }
+      if (isOpen && initialData.romoocId && !initialData.romooc?.bienSoRoMooc) {
+        fetch(`/api/ro-mooc?search=`)
+          .then((res) => res.json())
+          .then((json) => {
+            const found = json.data?.find((r: any) => r.id === initialData.romoocId);
+            if (found) setRomoocLabel(`${found.bienSoRoMooc} (${found.loaiRoMooc || "Chưa rõ"})`);
+          })
+          .catch(() => {});
+      }
       
       setTenNhaXeNgoai(initialData.tenNhaXeNgoai || "");
       const [p1, p2, p3] = parsePlateParts(initialData.bienSoXeNgoai);
@@ -107,6 +138,7 @@ export default function DieuXeFormModal({
   // Handler khi chọn xe -> Tự động điền Tài xế & Rơ moóc
   const handleSelectXe = async (val: string | null, item: any) => {
     setXeId(val ? parseInt(val) : null);
+    setXeLabel(item ? `${formatBienSoXe(item.bienSoXe)} (${item.loaiXe || "Chưa rõ"})` : "");
     if (!val) return;
     
     try {
@@ -119,6 +151,11 @@ export default function DieuXeFormModal({
            if (!laiXeId && match.taiXeId) {
              setLaiXeId(match.taiXeId);
              setLaiXeName(match.taiXe?.hoTen || "");
+             setLaiXeLabel(
+               match.taiXe?.hoTen
+                 ? `${match.taiXe.hoTen}${match.taiXe.soDienThoai ? ` - ${match.taiXe.soDienThoai}` : ""}`
+                 : ""
+             );
              if (match.taiXe?.soDienThoai) {
                setSdtLaiXeNhanh(formatPhoneDashed(match.taiXe.soDienThoai));
              }
@@ -126,6 +163,7 @@ export default function DieuXeFormModal({
            }
            if (!romoocId && match.romoocId) {
              setRomoocId(match.romoocId);
+             setRomoocLabel(match.romooc ? `${match.romooc.bienSoRoMooc} (${match.romooc.loaiRoMooc || "Chưa rõ"})` : "");
              filled = true;
            }
            if (filled) setAutoFilled(true);
@@ -140,6 +178,7 @@ export default function DieuXeFormModal({
   const handleSelectTaiXe = async (val: string | null, item: any) => {
     setLaiXeId(val ? parseInt(val) : null);
     setLaiXeName(item ? item.hoTen : "");
+    setLaiXeLabel(item ? `${item.hoTen} - ${item.soDienThoai}` : "");
     setSdtLaiXeNhanh(item?.soDienThoai ? formatPhoneDashed(item.soDienThoai) : "");
     if (!val) return;
     
@@ -152,10 +191,12 @@ export default function DieuXeFormModal({
            let filled = false;
            if (!xeId && match.xeId) {
              setXeId(match.xeId);
+             setXeLabel(match.xe ? `${formatBienSoXe(match.xe.bienSoXe)} (${match.xe.loaiXe || "Chưa rõ"})` : "");
              filled = true;
            }
            if (!romoocId && match.romoocId) {
              setRomoocId(match.romoocId);
+             setRomoocLabel(match.romooc ? `${match.romooc.bienSoRoMooc} (${match.romooc.loaiRoMooc || "Chưa rõ"})` : "");
              filled = true;
            }
            if (filled) setAutoFilled(true);
@@ -260,6 +301,7 @@ export default function DieuXeFormModal({
                   <label className="block text-sm font-medium mb-1">Xe</label>
                   <Combobox 
                     value={xeId?.toString() || ""}
+                    displayValue={xeLabel}
                     onChange={handleSelectXe}
                     onSearch={async (term) => {
                       const res = await fetch(`/api/xe?search=${term}`);
@@ -276,6 +318,7 @@ export default function DieuXeFormModal({
                   <label className="block text-sm font-medium mb-1">Tài xế</label>
                   <Combobox 
                     value={laiXeId?.toString() || ""}
+                    displayValue={laiXeLabel}
                     onChange={handleSelectTaiXe}
                     onSearch={async (term) => {
                       const res = await fetch(`/api/tai-xe?search=${term}`);
@@ -292,7 +335,11 @@ export default function DieuXeFormModal({
                   <label className="block text-sm font-medium mb-1">Rơ-mooc</label>
                   <Combobox 
                     value={romoocId?.toString() || ""}
-                    onChange={(val) => setRomoocId(val ? parseInt(val) : null)}
+                    displayValue={romoocLabel}
+                    onChange={(val, item) => {
+                      setRomoocId(val ? parseInt(val) : null);
+                      setRomoocLabel(item ? `${item.bienSoRoMooc} (${item.loaiRoMooc || "Chưa rõ"})` : "");
+                    }}
                     onSearch={async (term) => {
                       const res = await fetch(`/api/ro-mooc?search=${term}`);
                       const json = await res.json();

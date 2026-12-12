@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Sửa lỗi hiển thị ID số ở modal Sửa Gán Xe (`DieuXeFormModal` & `Combobox`)**: Bổ sung prop `displayValue` cho component `Combobox` và truyền nhãn hiển thị (`xeLabel`, `laiXeLabel`, `romoocLabel`) từ dữ liệu lô hàng / tự động ghép xe vào 3 ô chọn Xe, Tài xế, Rơ-mooc để khi mở sửa gán xe hiển thị đúng biển số và tên tài xế thay vì ID số.
 - **Sắp xếp ngày tăng dần (nhỏ/sớm trước)** (`4aa1e68`): Đổi quy tắc sắp xếp theo `Ngày kế hoạch` thành tăng dần (`a.localeCompare(b)`), ngày nhỏ hơn xếp trên đầu, ngày lớn hơn xếp dần xuống dưới (lô chưa có ngày nằm cuối).
 - **Thêm phân loại `Nhập AIR` & `Xuất AIR`** (`700db8d`): Bổ sung 2 lựa chọn `Nhập AIR` và `Xuất AIR` vào cuối dropdown Phân loại/Loại hàng trên form tạo/sửa lô hàng, bộ lọc Lô hàng & Điều xe, API sắp xếp/lọc và badge hiển thị trên bảng.
 - **Mở rộng cột `Nhà xe` (+60%) & Nhập tự do `DEM/DET/CY` ngoài bảng** (`1f393ba`):

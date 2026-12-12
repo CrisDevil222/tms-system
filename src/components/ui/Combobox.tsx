@@ -6,6 +6,7 @@ import clsx from "clsx";
 
 interface ComboboxProps {
   value: string;
+  displayValue?: string;
   onChange: (value: string, item?: any) => void;
   onSearch: (searchTerm: string) => Promise<any[]>;
   renderItem: (item: any) => string;
@@ -16,6 +17,7 @@ interface ComboboxProps {
 
 export default function Combobox({
   value,
+  displayValue,
   onChange,
   onSearch,
   renderItem,
@@ -60,8 +62,16 @@ export default function Combobox({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Update selectedLabel if value changes from outside (need to fetch exactly one or rely on parent, for now just show value if not found)
-  // To keep it simple, we just set selectedLabel based on the selected option when clicked.
+  // Sync selectedLabel when value or displayValue changes from outside
+  useEffect(() => {
+    if (!value) {
+      setSelectedLabel("");
+    } else if (displayValue) {
+      setSelectedLabel(displayValue);
+    } else {
+      setSelectedLabel("");
+    }
+  }, [value, displayValue]);
   
   const handleSelect = (item: any) => {
     const itemKey = keyExtractor(item);
@@ -92,7 +102,7 @@ export default function Combobox({
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
         <span className={clsx("truncate flex-1", !value && "text-gray-400")}>
-          {value ? selectedLabel || value : placeholder}
+          {value ? selectedLabel || displayValue || value : placeholder}
         </span>
         <div className="flex items-center gap-1">
           {value && !disabled && (
