@@ -1,6 +1,7 @@
 # Hệ thống Quản Lý Vận Tải (TMS System)
 
-> 📋 **Nhật ký thay đổi (Changelog):** Xem toàn bộ lịch sử cập nhật chi tiết từ khi khởi tạo dự án tại **[CHANGELOG.md](./CHANGELOG.md)**
+> 📋 **Nhật ký thay đổi (Changelog):** Xem toàn bộ lịch sử cập nhật chi tiết từ khi khởi tạo dự án tại **[CHANGELOG.md](./CHANGELOG.md)**  
+> 🌐 **Triển khai & Tên miền `hunglien.com.vn`:** Xem bản giải trình đầy đủ hoặc tài liệu tách riêng tại **[DEPLOY_DOMAIN.md](./DEPLOY_DOMAIN.md)**
 
 **TMS System (Transport Management System)** là nền tảng quản lý điều hành vận tải và logistics toàn diện, hỗ trợ doanh nghiệp quản lý xuyên suốt từ khâu tiếp nhận **Lô hàng**, **Điều xe** (xe nội bộ & thuê ngoài), **Ghép Xe - Tài xế**, **Quản lý CONT**, **Danh mục dùng chung**, **Nhiên liệu**, **Kế toán / Công nợ**, **Báo cáo**, đến **Phân quyền RBAC** chi tiết theo từng vai trò và chức năng.
 
@@ -9,7 +10,8 @@
 ## Mục lục
 
 1. [Kiến trúc & Công nghệ](#-kiến-trúc--công-nghệ)
-2. [Phần I — Hướng dẫn dành cho Builder / Developer](#-phần-i--hướng-dẫn-dành-cho-builder--developer)
+2. [Nguyên lý hoạt động, Triển khai & Tích hợp tên miền `hunglien.com.vn`](#-nguyên-lý-hoạt-động-triển-khai--tích-hợp-tên-miền-hungliencomvn)
+3. [Phần I — Hướng dẫn dành cho Builder / Developer](#-phần-i--hướng-dẫn-dành-cho-builder--developer)
    - [1. Yêu cầu môi trường](#1-yêu-cầu-môi-trường)
    - [2. Cài đặt & Cấu hình](#2-cài-đặt--cấu-hình)
    - [3. Các lệnh phát triển & vận hành](#3-các-lệnh-phát-triển--vận-hành)
@@ -38,6 +40,41 @@
 | **Bảng & Biểu đồ** | `@tanstack/react-table` `v8`, `recharts` `v3` |
 | **Form & Validate** | `react-hook-form` + `zod` |
 | **Tài liệu & In ấn** | `@tiptap/react`, `xlsx`, `csv-parse`, `puppeteer` / `@sparticuz/chromium` |
+
+---
+
+## 🌐 Nguyên lý hoạt động, Triển khai & Tích hợp tên miền `hunglien.com.vn`
+
+### 1. Nguyên lý hoạt động của Web
+- **Mô hình Full-stack Monolith (Next.js App Router)**: Giao diện người dùng (`src/app/(main)/*`) và API nghiệp vụ (`src/app/api/**/route.ts`) nằm trong cùng một mã nguồn, giao tiếp qua `fetch` (REST/JSON).
+- **Bảng dữ liệu & Biểu mẫu**: Frontend dùng `@tanstack/react-table` (lưu độ rộng cột vào `localStorage`, lọc đa điều kiện, sắp xếp nhiều tầng, nhập nhanh trên bảng) kết hợp `react-hook-form` + `zod`.
+- **Tầng Dữ liệu Serverless**: Kết nối **PostgreSQL trên Neon Cloud** qua `Prisma 5.22.0` + `@prisma/adapter-neon` + `@neondatabase/serverless` (`ws` WebSocket) trong `src/lib/prisma.ts`, tránh cạn connection pool khi chạy Serverless.
+- **Xác thực & Phiên (1 tài khoản / 1 thiết bị)**: Dùng **NextAuth v5** (JWT Strategy) + `bcryptjs` (`src/auth.ts`, `src/middleware.ts`). Mỗi lần đăng nhập sinh `activeSessionToken` (UUID) mới lưu vào bảng `User`; đăng nhập ở thiết bị mới sẽ tự động vô hiệu hóa phiên cũ.
+- **Render PDF / Xuất Excel**: Hỗ trợ xuất Excel (`xlsx`) và render tài liệu PDF tại `/api/render-document` bằng `puppeteer-core` + `@sparticuz/chromium` (cấu hình `maxDuration: 30`, `memory: 1024` trong `vercel.json`).
+
+### 2. Nguyên lý tích hợp: Mã nguồn — Nền tảng — Triển khai
+```text
+[Máy phát triển] ──(git push origin main)──► [GitHub: CrisDevil222/tms-system]
+                                                        │ Webhook
+                                                        ▼
+[Neon PostgreSQL] ◄──(DATABASE_URL / SSL)── [Vercel Platform: Build & Runtime]
+                                                ├─ prisma generate && next build
+                                                ├─ Static Assets (CDN)
+                                                └─ Serverless Functions (/api/*)
+                                                        ▲
+                                                        │ HTTPS
+                                             [hunglien.com.vn]
+```
+- **Sẵn sàng trong mã nguồn**: `src/auth.ts` & `src/auth.config.ts` đã bật `trustHost: true` và điều hướng tương đối theo `nextUrl`; không có URL `localhost` hay domain hardcode trong `src/`.
+
+### 3. Lộ trình gắn tên miền `hunglien.com.vn`
+1. **Thêm domain trên Vercel**: Vào **Vercel Dashboard → Project → Settings → Domains**, thêm `hunglien.com.vn` và `www.hunglien.com.vn`.
+2. **Trỏ DNS tại nhà cung cấp tên miền `.com.vn`**:
+   - Bản ghi `A` cho `@` → `76.76.21.21` *(hoặc IP Vercel hiển thị)*.
+   - Bản ghi `CNAME` cho `www` → `cname.vercel-dns.com`.
+   - *(Nếu dùng Cloudflare DNS: để **DNS only** lúc cấp SSL ban đầu; nếu bật Proxy mây cam sau đó thì chọn **SSL/TLS → Full (strict)**)*.
+3. **Cập nhật Biến môi trường Production trên Vercel**: Đảm bảo có đủ `DATABASE_URL`, `AUTH_SECRET`, và thêm `AUTH_URL=https://hunglien.com.vn`, sau đó **Redeploy** bản Production.
+4. **Nghiệm thu**: Kiểm tra trạng thái **Valid Configuration** (HTTPS), đăng nhập Admin/nhân viên, thao tác CRUD Lô hàng/Điều xe và xuất Excel/PDF.
 
 ---
 
