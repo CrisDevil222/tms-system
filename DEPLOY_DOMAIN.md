@@ -4,11 +4,33 @@ Tài liệu này giải thích dễ hiểu cách hệ thống **TMS System** v�
 
 ---
 
-## 1. Giải thích nhanh (cho người quản trị / gắn tên miền)
+## 1. Giải thích về Vercel & Hạ tầng (dùng trao đổi / đàm phán với Ban Giám Đốc)
 
-- **Website chạy ở đâu?** Giao diện và toàn bộ API xử lý chạy trên nền tảng đám mây **Vercel** — không cần thuê máy chủ riêng (VPS) hay cài đặt thủ công trên server.
-- **Dữ liệu lưu ở đâu?** Toàn bộ dữ liệu Lô hàng, Điều xe, Khách hàng, Tài khoản... nằm tách biệt trên **Neon PostgreSQL**. Khi cập nhật code mới hoặc đổi tên miền, **dữ liệu không bị ảnh hưởng**.
-- **Khi gắn tên miền `hunglien.com.vn`**: Bạn chỉ cần trỏ DNS tên miền về Vercel. Vercel tự động cấp chứng chỉ bảo mật **HTTPS (SSL)** và gia hạn định kỳ.
+### 1.1. Vercel là gì và tại sao chọn Vercel?
+- **Vercel** là nền tảng đám mây (Cloud Platform) chuyên dụng để chạy các ứng dụng **Next.js** (do chính tác giả của Next.js xây dựng và vận hành).
+- Thay vì công ty phải thuê **VPS / Server truyền thống** rồi tự cài đặt hệ điều hành, cấu hình web server (Nginx), tự gia hạn chứng chỉ bảo mật HTTPS, tự xử lý chống quá tải và thuê nhân sự trực bảo trì hạ tầng, **Vercel đảm nhận toàn bộ phần hạ tầng vận hành này**:
+  1. **Tải trang nhanh & ổn định (Edge CDN)**: Các thành phần giao diện được phân phối qua mạng lưới máy chủ đệm toàn cầu, giúp nhân viên truy cập mượt mà.
+  2. **Tự động co giãn theo lượt dùng (Serverless Functions)**: Các API nghiệp vụ (lưu lô hàng, điều xe, xuất Excel, render PDF) chỉ chạy khi có người bấm thao tác, tự động mở rộng khi nhiều nhân viên dùng đồng thời vào giờ cao điểm.
+  3. **Cập nhật an toàn, không gián đoạn (Zero-downtime & Rollback)**: Mỗi lần kỹ thuật đẩy tính năng mới lên GitHub, Vercel tự động build bản mới; nếu có sự cố có thể **quay lại bản ổn định trước đó chỉ bằng 1 thao tác**, không làm mất dữ liệu hay dừng hệ thống.
+  4. **Bảo mật HTTPS tự động**: Tự động cấp phát và gia hạn chứng chỉ SSL (ổ khóa xanh) cho tên miền `hunglien.com.vn`.
+
+### 1.2. Dữ liệu & Quyền sở hữu — Công ty có bị phụ thuộc vào Vercel không?
+Câu trả lời là **KHÔNG (Không bị Vendor Lock-in)**:
+- **Mã nguồn**: Nằm trên GitHub thuộc quyền kiểm soát của dự án, viết bằng Next.js tiêu chuẩn.
+- **Cơ sở dữ liệu**: Toàn bộ dữ liệu nghiệp vụ (Lô hàng, Điều xe, Khách hàng, Tài xế, Tài khoản...) nằm **độc lập trên Neon PostgreSQL**, không lưu trong Vercel. Khi nâng cấp code hay đổi tên miền, dữ liệu luôn nguyên vẹn.
+- **Khả năng chuyển đổi hạ tầng**: Bất cứ lúc nào công ty muốn chuyển sang **VPS riêng, server đặt tại công ty, AWS hoặc Google Cloud**, chỉ cần chạy bộ mã nguồn hiện có (`npm run build && npm run start`) kết nối tới cùng `DATABASE_URL` là hệ thống hoạt động bình thường, **không phải viết lại phần mềm**.
+
+### 1.3. Phân biệt Gói miễn phí (Hobby) và Gói doanh nghiệp (Pro) trên Vercel
+| Tiêu chí | Gói Hobby (Miễn phí) | Gói Pro (Doanh nghiệp) |
+| :--- | :--- | :--- |
+| **Mục đích phù hợp** | Chạy thử nghiệm, demo, kiểm thử nội bộ | **Vận hành chính thức** cho công ty trên `hunglien.com.vn` |
+| **Điều khoản sử dụng** | Chỉ dành cho cá nhân / phi thương mại | Đáp ứng điều khoản **thương mại (Commercial Use)** |
+| **Tài nguyên & Giới hạn** | Giới hạn băng thông, số lần build và thời gian chạy API | Hạn mức cao hơn nhiều; đáp ứng ổn định tác vụ xuất Excel & render PDF (`maxDuration: 30s`, `1024MB` trong `vercel.json`) |
+| **Quản trị & Bàn giao** | Gắn với 1 tài khoản cá nhân | Quản lý theo **Team của công ty** (công ty nắm quyền chủ sở hữu, cấp quyền deploy cho kỹ thuật) |
+
+### 1.4. So sánh ngắn gọn khi đàm phán: Vercel + Neon vs Thuê VPS truyền thống
+- **Thuê VPS truyền thống**: Tốn chi phí thuê máy chủ cố định hàng tháng + chi phí/công sức kỹ thuật cài đặt, vá lỗi bảo mật hệ điều hành, cấu hình SSL, giám sát sập server và cấu hình tự động deploy.
+- **Vercel + Neon**: Không tốn công vận hành hạ tầng server, triển khai nhanh, chạy thử miễn phí trước khi chốt nâng cấp, tự động mở rộng khi nhiều người dùng cùng lúc, và vẫn giữ toàn quyền chuyển về VPS/server riêng bất cứ lúc nào nếu muốn.
 
 ---
 

@@ -45,10 +45,16 @@
 
 ## 🌐 Nguyên lý hoạt động, Triển khai & Tích hợp tên miền `hunglien.com.vn`
 
-### 1. Tóm tắt dễ hiểu (dành cho người vận hành / gắn tên miền)
-- **Web chạy ở đâu?** Giao diện và hệ thống xử lý chạy trên nền tảng đám mây **Vercel** (không cần thuê VPS hay cài server riêng).
-- **Dữ liệu nằm ở đâu?** Toàn bộ dữ liệu Lô hàng, Điều xe, Khách hàng, Tài khoản... nằm tách biệt trên **Neon PostgreSQL**. Vì vậy khi cập nhật code hoặc đổi tên miền, **dữ liệu không bị mất**.
-- **Gắn tên miền `hunglien.com.vn` hoạt động thế nào?** Bạn chỉ cần trỏ DNS của tên miền về Vercel; Vercel sẽ tự động cấp HTTPS (ổ khóa bảo mật) và phục vụ website tại địa chỉ `https://hunglien.com.vn`.
+### 1. Tóm tắt dễ hiểu (dành cho người vận hành / doanh nghiệp / gắn tên miền)
+- **Web chạy ở đâu?** Giao diện và hệ thống xử lý chạy trên nền tảng đám mây **Vercel** (do chính đội ngũ tạo ra Next.js phát triển) — công ty **không cần thuê VPS riêng** hay thuê người trực bảo trì máy chủ/Nginx/SSL.
+- **Vercel hoạt động thế nào?**
+  - **Phân phối giao diện qua CDN toàn cầu**: Trang web tải nhanh, ổn định cho nhân viên ở nhiều chi nhánh.
+  - **Xử lý Serverless theo nhu cầu**: Chỉ kích hoạt tài nguyên khi có người thao tác (tạo lô hàng, điều xe, xuất Excel/PDF), tự mở rộng khi nhiều người dùng cùng lúc, và cho phép **Rollback (quay lại bản cũ)** ngay lập tức nếu bản cập nhật mới gặp sự cố.
+  - **Tự động cập nhật & Bảo mật HTTPS**: Đẩy code lên GitHub là Vercel tự build không gián đoạn (zero-downtime), tự cấp và gia hạn chứng chỉ SSL cho `hunglien.com.vn`.
+- **Dữ liệu nằm ở đâu & Có bị phụ thuộc Vercel không?** Toàn bộ dữ liệu Lô hàng, Điều xe, Khách hàng, Tài khoản... nằm tách biệt trên **Neon PostgreSQL**, còn mã nguồn thuộc quyền sở hữu trên GitHub. Nếu sau này công ty muốn chuyển sang **VPS riêng, AWS, Google Cloud hoặc server nội bộ**, chỉ cần mang mã nguồn (`npm run build && npm run start`) và giữ nguyên database là chạy được ngay, **không mất dữ liệu và không bị khóa chặt vào nhà cung cấp**.
+- **Lưu ý gói Vercel khi vận hành chính thức cho doanh nghiệp**:
+  - Gói **Hobby (miễn phí)** chỉ phù hợp giai đoạn chạy thử/demo cá nhân (giới hạn tài nguyên và theo điều khoản của Vercel không dành cho vận hành thương mại).
+  - Khi đưa vào sử dụng chính thức cho công ty trên `hunglien.com.vn`, nên dùng gói **Pro** để đảm bảo điều khoản thương mại, hạn mức xử lý cao (đặc biệt cho tác vụ xuất Excel / render PDF trong `vercel.json`) và quản trị quyền sở hữu tài khoản theo Team của công ty. *(Chi tiết giải trình phục vụ trao đổi/đàm phán xem thêm tại [DEPLOY_DOMAIN.md](./DEPLOY_DOMAIN.md)).*
 
 ### 2. Kiến trúc kỹ thuật (dành cho Developer)
 - **Full-stack Monolith (Next.js App Router)**: Giao diện (`src/app/(main)/*`) và API (`src/app/api/**/route.ts`) nằm chung một mã nguồn, giao tiếp qua `fetch` (REST/JSON).
