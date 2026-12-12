@@ -77,31 +77,31 @@ const TRANG_THAI_LABELS: Record<string, string> = {
 // ĐỘ RỘNG MẶC ĐỊNH CO DÃN VỪA KHÍT MÀN HÌNH 1920x1080 KHÔNG CẦN THANH CUỘN NGANG
 const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   stt: 30,              // STT
-  ngayKeoVe: 64,        // Ngày KH
-  gioHenLay: 34,        // Giờ KH
-  tenKhachHang: 100,    // Tên KH
+  ngayKeoVe: 66,        // Ngày KH
+  gioHenLay: 36,        // Giờ KH
+  tenKhachHang: 96,     // Tên KH
   loaiCont: 44,         // Loại xe
-  loaiHangHoa: 66,      // Phân loại
-  trangThai: 68,        // Trạng thái (Điều xe)
-  soToKhai: 60,         // Số tờ khai
-  soBookBill: 78,       // Bill/Booking
-  soChi: 86,            // Chi tiết hàng/CON'T #
-  soSeal: 62,           // SEAL #
-  daiLy: 52,            // Hãng tàu
-  hangTau: 52,          // GW
-  cangNang: 62,         // Cảng nâng
-  diemDongTraHang: 168, // Tuyến đường vận chuyển
+  loaiHangHoa: 68,      // Phân loại
+  trangThai: 72,        // Trạng thái (Điều xe)
+  soToKhai: 80,         // Số tờ khai
+  soBookBill: 96,       // Bill/Booking
+  soChi: 140,           // Chi tiết hàng/CON'T #
+  soSeal: 66,           // SEAL #
+  hangTau: 54,          // GW
+  daiLy: 54,            // Hãng tàu
+  cangNang: 64,         // Cảng nâng
+  diemDongTraHang: 172, // Tuyến đường vận chuyển
   cangHa: 60,           // Cảng hạ
   tenNhaXeNgoai: 54,    // Nhà xe
-  bienSoXeNgoai: 66,    // BKS
-  laiXeName: 106,       // Tên lái xe
-  sdtLaiXeNhanh: 80,    // SĐT lái xe
-  demDetCy: 74,         // DEM/DET/CY
-  saleName: 62,         // Sale
+  bienSoXeNgoai: 74,    // BKS
+  laiXeName: 84,        // Tên lái xe
+  sdtLaiXeNhanh: 92,    // SĐT lái xe
+  demDetCy: 82,         // DEM/DET/CY
+  saleName: 54,         // Sale
   ghiChu: 110,          // Ghi chú
 };
 
-const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v13";
+const STORAGE_KEY_COL_WIDTHS = "tms_lo_hang_column_widths_v14";
 
 function formatBienSoXe(raw?: string | null): string {
   if (!raw) return "";
