@@ -323,7 +323,7 @@ export async function GET(req: NextRequest) {
       return timeDiff !== 0 ? timeDiff : b.id - a.id;
     };
 
-    // 1. Group by Ngày kế hoạch (desc, empty last)
+    // 1. Group by Ngày kế hoạch (asc: smaller/earlier dates first, empty last)
     const dateBuckets = new Map<string, typeof allMeta>();
     for (const row of allMeta) {
       const dateKey = getDateKey(row.ngayKeoVe);
@@ -336,7 +336,7 @@ export async function GET(req: NextRequest) {
       if (!a && !b) return 0;
       if (!a) return 1;
       if (!b) return -1;
-      return b.localeCompare(a);
+      return a.localeCompare(b);
     });
 
     const orderedIds: number[] = [];
