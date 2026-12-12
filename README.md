@@ -54,7 +54,7 @@
 - **Dữ liệu nằm ở đâu & Có bị phụ thuộc Vercel không?** Toàn bộ dữ liệu Lô hàng, Điều xe, Khách hàng, Tài khoản... nằm tách biệt trên **Neon PostgreSQL**, còn mã nguồn thuộc quyền sở hữu trên GitHub. Nếu sau này công ty muốn chuyển sang **VPS riêng, AWS, Google Cloud hoặc server nội bộ**, chỉ cần mang mã nguồn (`npm run build && npm run start`) và giữ nguyên database là chạy được ngay, **không mất dữ liệu và không bị khóa chặt vào nhà cung cấp**.
 - **Lưu ý gói Vercel khi vận hành chính thức cho doanh nghiệp**:
   - Gói **Hobby (miễn phí)** chỉ phù hợp giai đoạn chạy thử/demo cá nhân (giới hạn tài nguyên và theo điều khoản của Vercel không dành cho vận hành thương mại).
-  - Khi đưa vào sử dụng chính thức cho công ty trên `hunglien.com.vn`, nên dùng gói **Pro** để đảm bảo điều khoản thương mại, hạn mức xử lý cao (đặc biệt cho tác vụ xuất Excel / render PDF trong `vercel.json`) và quản trị quyền sở hữu tài khoản theo Team của công ty. *(Chi tiết giải trình phục vụ trao đổi/đàm phán xem thêm tại [DEPLOY_DOMAIN.md](./DEPLOY_DOMAIN.md)).*
+  - Khi đưa vào sử dụng chính thức cho công ty trên `hunglien.com.vn`, nên dùng gói **Pro** để đảm bảo điều khoản thương mại, hạn mức xử lý cao (đặc biệt cho tác vụ xuất Excel / render PDF trong `vercel.json`) và quản trị quyền sở hữu tài khoản theo Team của công ty. *(Xem tài liệu chi tiết tại [DEPLOY_DOMAIN.md](./DEPLOY_DOMAIN.md)).*
 
 ### 2. Kiến trúc kỹ thuật (dành cho Developer)
 - **Full-stack Monolith (Next.js App Router)**: Giao diện (`src/app/(main)/*`) và API (`src/app/api/**/route.ts`) nằm chung một mã nguồn, giao tiếp qua `fetch` (REST/JSON).

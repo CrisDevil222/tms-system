@@ -4,7 +4,7 @@ Tài liệu này giải thích dễ hiểu cách hệ thống **TMS System** v�
 
 ---
 
-## 1. Giải thích về Vercel & Hạ tầng (dùng trao đổi / đàm phán với Ban Giám Đốc)
+## 1. Tổng quan Hạ tầng & Nền tảng Vận hành (Vercel)
 
 ### 1.1. Vercel là gì và tại sao chọn Vercel?
 - **Vercel** là nền tảng đám mây (Cloud Platform) chuyên dụng để chạy các ứng dụng **Next.js** (do chính tác giả của Next.js xây dựng và vận hành).
@@ -28,7 +28,7 @@ Câu trả lời là **KHÔNG (Không bị Vendor Lock-in)**:
 | **Tài nguyên & Giới hạn** | Giới hạn băng thông, số lần build và thời gian chạy API | Hạn mức cao hơn nhiều; đáp ứng ổn định tác vụ xuất Excel & render PDF (`maxDuration: 30s`, `1024MB` trong `vercel.json`) |
 | **Quản trị & Bàn giao** | Gắn với 1 tài khoản cá nhân | Quản lý theo **Team của công ty** (công ty nắm quyền chủ sở hữu, cấp quyền deploy cho kỹ thuật) |
 
-### 1.4. So sánh ngắn gọn khi đàm phán: Vercel + Neon vs Thuê VPS truyền thống
+### 1.4. So sánh mô hình vận hành: Vercel + Neon vs Thuê VPS truyền thống
 - **Thuê VPS truyền thống**: Tốn chi phí thuê máy chủ cố định hàng tháng + chi phí/công sức kỹ thuật cài đặt, vá lỗi bảo mật hệ điều hành, cấu hình SSL, giám sát sập server và cấu hình tự động deploy.
 - **Vercel + Neon**: Không tốn công vận hành hạ tầng server, triển khai nhanh, chạy thử miễn phí trước khi chốt nâng cấp, tự động mở rộng khi nhiều người dùng cùng lúc, và vẫn giữ toàn quyền chuyển về VPS/server riêng bất cứ lúc nào nếu muốn.
 
