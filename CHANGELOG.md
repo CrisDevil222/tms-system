@@ -1,46 +1,98 @@
-﻿# TỔNG HỢP CÁP NHẬT TỪ ĐẦU DỰ ÁN ĐẾN NAY (HỆ THỐNG TMS)
+﻿# CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Dưới đây là bảng tổng hợp toàn bộ các tính năng, cấu hình và công việc đã hoàn thiện từ khi khởi tạo dự án Hệ thống Quản lý Vận tải (TMS) cho đến thời điểm hiện tại:
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**12/12/2026**).
 
-## 1. Kiến trúc & Công nghệ (Tech Stack)
-- **Framework:** Xây dựng trên nền tảng Next.js (App Router), React, và Tailwind CSS với giao diện hiện đại, tối ưu tốc độ.
-- **Xác thực (Authentication):** Tích hợp NextAuth (Auth.js) hỗ trợ đăng nhập bảo mật qua Email/Password và mã hóa mật khẩu (Bcrypt).
-- **Cơ sở dữ liệu (Database):**
-  - Khởi tạo ban đầu với **SQLite** để phát triển cục bộ.
-  - **Đã Nâng cấp lên PostgreSQL (Neon Cloud)** giúp toàn bộ team (nhiều máy tính khác nhau) có thể đọc/ghi dữ liệu chung theo thời gian thực (Real-time sync).
-- **ORM:** Sử dụng Prisma ORM để quản lý Schema, Migrations và truy vấn dữ liệu mạnh mẽ.
+---
 
-## 2. Các Module Tính Năng Chính
-Hệ thống đã hoàn thiện giao diện (UI) và logic xử lý (CRUD: Thêm, Đọc, Sửa, Xóa) cho các phân hệ:
-- **Quản lý Hệ thống & Phân quyền:**
-  - Quản lý User (Tài khoản) và Vai trò (Admin, Nhân viên, v.v.).
-  - Bảng Phân quyền chi tiết tới từng hành động: Xem, Thêm, Sửa, Xóa, In ấn, Xuất dữ liệu, Toàn quyền cho từng Module.
-- **Danh mục Cơ bản:**
-  - Quản lý Khách hàng.
-  - Quản lý Hãng tàu & Cảng/Depot.
-  - Quản lý Hàng hóa & Tuyến đường.
-  - Quản lý Đội xe (Xe đầu kéo, Rơ moóc).
-  - Quản lý Tài xế.
-- **Nghiệp vụ Vận tải:**
-  - **Quản lý Lô hàng:** Nắm bắt chi tiết thông tin booking, số container, lịch lấy hàng, trả rỗng.
-  - **Điều xe:** (Đang xây dựng/Tối ưu) Ghép nối Tài xế - Xe - Lô hàng.
+## [12/12/2026] — Hoàn thiện bố cục bảng, Resize cột & Chỉ số Điều xe
+- **Đổi chỗ cột `Sale` và `Ghi chú`** (`9d3dd63`): Sắp xếp thứ tự cuối bảng thành `DEM/DET/CY` → `Ghi chú` → `Sale`, đồng bộ `<colgroup>` và thao tác kéo thả độ rộng cho cả hai cột.
+- **Chuẩn hóa độ rộng cột mặc định (`v14`)** (`4a50282`): Căn chỉnh kích thước cột mặc định hiển thị vừa khít từ `STT` đến hết `SALE` trên lần truy cập đầu tiên.
+- **Thanh theo dõi chỉ số ở Điều xe & Cố định resize cột** (`7cfa129`, `59634a7`, `e9cdcea`):
+  - Cập nhật thanh dưới cùng màn hình **Điều xe** hiển thị 8 chỉ số: `Tổng số lô`, `CON'T 20`, `CON'T 40`, `CON'T 45`, `Tổng xe đã gán`, `Tổng xe chưa gán`, `Xe VTHL đã gán`, `Xe ngoài đã gán`.
+  - Hoán đổi vị trí và nguồn dữ liệu hai cột `GW` và `Hãng tàu`.
+  - Đẩy cột `DEM/DET/CY` lên trước cột `Sale`.
+  - Sửa triệt để lỗi kéo thả độ rộng cột: đồng bộ `<colgroup>` 1-1 với `<th>`/`<td>`, thêm `data-no-drag="true"` tránh xung đột với `attachMouseDragScroll`, và khóa `width: totalTableWidth` cho `table-fixed`.
 
-## 3. Giao diện (UI/UX)
-- Giao diện Admin Dashboard chuyên nghiệp với **Sidebar Sidebar có thể thu gọn/mở rộng**.
-- Bảng dữ liệu (Data Table) dùng chung có phân trang, tìm kiếm, sắp xếp hiện đại.
-- Tái sử dụng các Form Modal (Thêm/Sửa) và Dialog xác nhận xóa an toàn.
-- Hệ thống thông báo (Toasts) mượt mà cho mọi thao tác thành công/thất bại.
+---
 
-## 4. Công cụ & Tiện ích (Scripts)
-- **Import Dữ liệu từ Excel (\scripts/import-lo-hang.ts\):**
-  - Đã xây dựng script tự động đọc file Excel chuyên ngành (VTHL Truck 2025).
-  - Tự động bóc tách và tạo mới Khách hàng, Hãng tàu, Cảng/Depot nếu chưa tồn tại.
-  - Đã test import thành công ~2000 lô hàng lên Cloud mà không xảy ra lỗi.
-- **Export & Sync Dữ liệu (\scripts/export-seed-data.ts\ & \prisma/seed.ts\):**
-  - Tính năng trích xuất toàn bộ dữ liệu nghiệp vụ ra file JSON chuẩn hóa.
-  - Script Seed được viết lại với thuật toán **Chunked Promise.all** giúp tối ưu hóa cực tốt băng thông khi làm việc với Cloud Database, giảm thời gian nạp hàng ngàn bản ghi từ 30 phút xuống chỉ còn vài giây.
+## [11/12/2026] — Quy tắc nhập liệu, Sắp xếp & Bộ lọc mặc định
+- **Cho phép nhập liệu tay `GW` và `Hãng tàu`** (`09fad0a`): Chuyển sang `<input list>` + `<datalist>` gợi ý từ danh mục, tự động tạo/liên kết bản ghi `HangTau` khi nhập tay `GW` mới.
+- **Đổi chỗ & bổ sung cột** (`8f370ca`): Thêm cột `DEM/DET/CY`, hiển thị cột `Phân loại` bên trái cột `Trạng thái` trên màn Điều xe, loại bỏ ô nhập ký tự phụ khi chọn loại xe `-` và hiển thị `-` tại cột Phân loại.
+- **Bộ lọc ngày mặc định `D` → `D+1`** (`14ac5e4`): Áp dụng cho tất cả màn hình có lọc ngày tại phân hệ **Điều hành** (`/lo-hang`, `/dieu-xe`).
+- **Giới hạn `Số tờ khai`** (`6fe3ae6`): Chỉ cho phép nhập chữ số tự nhiên (`0–9`) khi tạo mới lô hàng (kiểm tra cả frontend và backend).
+- **Chặn quá khứ, Sắp xếp mới, Đổi tên & Cột `Sale`** (`c341c62`):
+  - Không cho phép thêm lô hàng vào ngày trong quá khứ.
+  - Đổi quy tắc sắp xếp tổng quan lô hàng: `Ngày kế hoạch` → `Phân loại` (`Nhập FCL → Xuất FCL → Nhập LCL → Xuất LCL → Nội địa → Chuyển kho → Chỉ định`) → `Tên khách hàng` → `Số Bill/Booking`.
+  - Đổi tên nhãn danh mục/cột: `Hãng tàu` → `GW`, `Đại lý` → `Hãng tàu`.
+  - Thay bộ lọc `SEAL #` bằng `Sale`; hiển thị cột `Sale` theo `User.hoTen` (đã đồng bộ 43 lô hàng cũ).
+- **Sắp xếp danh mục A → Z** (`a776351`, `0eb625b`): Sắp xếp theo thứ tự chữ cái tiếng Việt cho Khách hàng, Cảng nâng/hạ, Hãng tàu và Đại lý (giữ `-` ở đầu danh sách).
 
-## 5. Khắc phục lỗi & Tối ưu hóa (Bug Fixes & Configs)
-- **Cấu hình Domain Ảo (Tunnels):** Cấu hình \llowedDevOrigins\ và \	rustHost: true\ giúp hệ thống (kể cả NextAuth) hoạt động hoàn hảo khi truy cập qua Ngrok hoặc Cloudflare Tunnels (chia sẻ ra internet).
-- **Xử lý Redirect Loop:** Khắc phục triệt để lỗi vòng lặp đăng nhập liên tục khi truy cập từ domain khác localhost.
-- **Khắc phục lỗi Unicode:** Xử lý triệt để các lỗi liên quan đến file encoding (UTF-8) khi tạo/chỉnh sửa file script bằng Terminal.
+---
+
+## [10/12/2026] — Phân quyền RBAC, Phiên đăng nhập đơn & Danh mục Khách hàng
+- **Tài liệu dự án** (`2444978`): Đại tu `README.md` thành tài liệu chi tiết cho Builder/Developer và Người dùng cơ bản.
+- **Quản lý Địa chỉ Khách hàng qua Client** (`2177bba`, `279a226`, `c2aead0`):
+  - Nạp địa chỉ giao hàng từ dữ liệu lô hàng vào `KhachHang.diaChiGiaoHangChinh` (151/163 bản ghi), tự động điền vào `Tuyến đường vận chuyển` khi chọn khách hàng (vẫn sửa được).
+  - Thu gọn cột địa chỉ trên `/khach-hang` và sửa lỗi `useMemo` làm ẩn cột `Thao tác`.
+- **7 danh mục Phân loại & Tô vàng Hàng chỉ định** (`bcfe344`, `4e714e2`, `8d19a55`, `d4345da`): Cập nhật 7 phân loại (`Nhập FCL`, `Nhập LCL`, `Xuất FCL`, `Xuất LCL`, `Nội địa`, `Chuyển kho`, `Chỉ định`) trên form, bảng, bộ lọc; bôi vàng toàn bộ dòng lô hàng được đánh dấu `Hàng chỉ định`.
+- **Mở rộng cửa sổ ngày `D-5` đến `D+7`** (`7d801cb`): Nâng giới hạn xem/lọc dữ liệu cho tài khoản thường (trừ Admin).
+- **1 Tài khoản — 1 Máy/Trình duyệt** (`e0230de`): Lưu `activeSessionToken` trên `User`, kiểm tra tại API (`checkPermission`) và tự động đăng xuất phiên cũ qua `/api/auth/check-session`.
+- **Siết chặt phân quyền RBAC API & UI** (`5ea4751`):
+  - Phân tách quyền `lo_hang` và `dieu_xe` trong `/api/lo-hang/[id]`.
+  - Bổ sung `checkPermission` cho toàn bộ API danh mục/phương tiện (`xe`, `ro-mooc`, `tai-xe`, `cang-depot`, `tuyen-duong`, `hang-tau`, `ghep-xe-tai-xe`, `print-lenh-van-chuyen`).
+  - Ẩn/khóa nút Thêm/Sửa/Copy/Xóa/In/Xuất Excel, double-click và sửa SĐT nhanh theo quyền `can(...)`.
+- **Chuẩn hóa biển số xe `XXX-XXX.XX`** (`f511a39`): Đồng bộ định dạng biển số 5 chữ số trên giao diện bảng, popup Điều xe và 168 bản ghi trong bảng `Xe`.
+
+---
+
+## [09/12/2026] — Đại tu 14 hạng mục hệ thống & Chuẩn hóa CON'T # / SEAL #
+- **Cập nhật 14 điểm** (`5d33ca1`):
+  - Chỉ theo dõi trùng lặp `SEAL #` / `CON'T #` (sau đó tinh chỉnh chỉ báo trùng `SEAL #`).
+  - Rà soát chính tả/viết hoa toàn hệ thống; chuẩn hóa nhãn `Chi tiết hàng/CON'T #` và `SEAL #`.
+  - Thu gọn bộ lọc Lô hàng 50% và bổ sung lọc `Số tờ khai`, `Booking/Bill`, `Chi tiết hàng/CON'T #`.
+  - Bổ sung bộ lọc `Nhà xe`, `BKS`, `Tên lái xe` trên Điều xe.
+  - Đổi tên 3 bước tạo lô hàng thành `Thông tin chung 1`, `Thông tin chung 2`, `Thông tin chung 3`; thêm loại xe `40SOC`.
+  - Viết HOA toàn bộ tên khách hàng, thêm giá trị dự phòng `UNNAMED` (Khách hàng), `-` (Hãng tàu, Đại lý, Cảng/Depot), `SUB` (Nhà thầu).
+  - Thêm trang CRUD `Đại lý` (`/dai-ly`) và `Danh sách nhà thầu` (`/nha-thau`).
+  - Nhập biển số xe thuê ngoài theo 3 khung `XXX - XXX . XX` và tự động điền SĐT tài xế dạng `XXXX-XXX-XXX`.
+
+---
+
+## [04/12/2026 – 08/12/2026] — Quy trình tạo Lô hàng 3 bước & Cảnh báo trùng lặp
+- **Dashboard & Popup Cảnh báo** (`c361755`, `af1c3f2`): Thêm popup cảnh báo góc trên bên trái khi phát hiện dữ liệu trùng lặp, tô đỏ dòng vi phạm và tích hợp vào mục **Cảnh báo cần xử lý** trên Trang chủ.
+- **Wizard 3 bước** (`c6fa67f`, `954bf00`, `a1842bf`): Tách form thêm mới thành 3 bước, chuyển danh sách loại xe bước 2 thành dropdown + nút `+ Thêm mới`, chặn tự động submit khi chuyển từ bước 2 sang bước 3, mở rộng cột tên lái xe.
+- **Mã lô nội bộ & UX** (`c83be17`, `77c6f8b`, `7165ad8`, `0555b56`, `6bc09c5`):
+  - Quy chuẩn mã lô tự động sinh theo `HL_YYMMDD00X`; hỗ trợ **double-click** vào dòng để mở sửa/gán xe nhanh.
+  - Bỏ trường Mô tả hàng hóa, tối ưu vừa màn hình 1080p, sửa lỗi Zod v4 chặn submit.
+  - Bổ sung tính năng **Copy** lô hàng kèm khóa bắt buộc đổi Ngày kế hoạch; mặc định nhà xe nội bộ hiển thị `VTHL`.
+
+---
+
+## [30/11/2026] — Tối ưu bảng Excel Lô hàng & Điều xe
+- **Đồng nhất giao diện Lô hàng & Điều xe** (`9da6152`, `2030331`, `82e953a`, `bff5c31`, `745cc3b`, `f166d04`, `9d269f2`, `bf9a1f5`, `d33231b`):
+  - Khung lưới chuẩn Excel, bỏ cột Thao tác, cố định (freeze) các cột bên trái tới hết Chi tiết hàng.
+  - Đổi `Loại cont` → `Loại xe`, `Địa chỉ giao nhận` → `Tuyến đường vận chuyển`, thêm trạng thái `Chưa / Đã gán xe` trên Điều xe.
+  - Thiết kế lại giờ giao thành dropdown `00h–23h`, lọc xe đã xóa mềm trong `/api/xe`.
+
+---
+
+## [11/10/2026 – 16/11/2026] — Cuộn ngang Excel, Vercel Deploy & Phân quyền Cấu hình
+- **Cấu hình & Phân quyền** (`d001195`): Thiết kế lại giao diện quản lý Vai trò & Phân quyền chi tiết theo chức năng.
+- **Cuộn ngang & Thanh công cụ Desktop-like** (`524223d`, `72da84f`, `88fd73d`, `3fd0610`, `3978e70`, `4bbf2a4`):
+  - Thêm thanh cuộn ngang phía trên đồng bộ với bảng, hỗ trợ kéo-cuộn bằng chuột (`useMouseDragScroll`).
+  - Thanh công cụ hành động 1 hàng, nút Gọn/Thoáng, thanh trạng thái đáy màn hình.
+- **Triển khai Vercel & Import dữ liệu thật** (`0452b6d`, `e20758d`, `f95989e`, `e262eb8`, `f756528`, `d9ac8c4`, `7ed3c1a`):
+  - Cấu hình Puppeteer/Chromium serverless và `prisma generate` trong `postinstall`/`build` để deploy Vercel.
+  - Tối ưu import Excel hàng loạt (1.837+ lô hàng).
+
+---
+
+## [16/09/2026 – 06/10/2026] — Khởi tạo dự án, Chuyển đổi Neon PostgreSQL & Hoàn thiện các phân hệ
+- **Chuyển đổi CSDL lên Neon PostgreSQL** (`5087b66`, `c9a2c00`, `d7cb6dc`, `7ccc233`, `9470274`, `8da62e0`, `919834b`, `a3d2418`, `68db60e`):
+  - Nâng cấp từ SQLite cục bộ lên PostgreSQL Serverless (`@neondatabase/serverless` & `@prisma/adapter-neon`), xử lý connection pooling `pgbouncer`.
+  - Import dữ liệu thật từ spreadsheet VTHL Truck 2025 (1.945 lô hàng).
+  - Cấu hình `allowedDevOrigins` và `trustHost: true` hỗ trợ Ngrok / Cloudflare Tunnel.
+- **Các phân hệ nghiệp vụ & Danh mục** (`b128341` → `3e9221f`):
+  - Khởi tạo nền tảng Next.js App Router + NextAuth v5 + Prisma + RBAC (`a346e91`).
+  - Hoàn thiện CRUD và bảng dữ liệu cho: **Lô hàng**, **Điều xe**, **Ghép Xe - Tài xế**, **Quản lý CONT**, **Quản lý quá hạn**, **Khách hàng**, **Xe**, **Rơ-mooc**, **Tài xế**, **Cảng/Depot**, **Tuyến đường**, **Hãng tàu**, **Hàng hóa**, **Giá cước vỏ cont**, **Tỷ giá**.
+  - Hoàn thiện phân hệ **Nhiên liệu** (*Định mức dầu*, *Giá dầu*, *Dầu cấp xe*), **Vật tư / Thay sửa chữa / Xuất kho** (`da5811d`), **Kế toán** (*Tạm ứng*, *Công nợ*, *Thu chi lái xe*, *Lương lái xe* — `d3f520b`), **Báo cáo**, **Mẫu đơn phiếu** & **Cấu hình**.
