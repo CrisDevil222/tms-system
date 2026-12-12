@@ -1,5 +1,7 @@
 # Hệ thống Quản Lý Vận Tải (TMS System)
 
+> 📋 **Nhật ký thay đổi (Changelog):** Xem toàn bộ lịch sử cập nhật chi tiết từ khi khởi tạo dự án tại **[CHANGELOG.md](./CHANGELOG.md)**
+
 **TMS System (Transport Management System)** là nền tảng quản lý điều hành vận tải và logistics toàn diện, hỗ trợ doanh nghiệp quản lý xuyên suốt từ khâu tiếp nhận **Lô hàng**, **Điều xe** (xe nội bộ & thuê ngoài), **Ghép Xe - Tài xế**, **Quản lý CONT**, **Danh mục dùng chung**, **Nhiên liệu**, **Kế toán / Công nợ**, **Báo cáo**, đến **Phân quyền RBAC** chi tiết theo từng vai trò và chức năng.
 
 ---
