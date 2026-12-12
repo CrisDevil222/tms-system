@@ -4,7 +4,16 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 
 ---
 
-## [12/12/2026] — Hoàn thiện bố cục bảng, Resize cột & Chỉ số Điều xe
+## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Thêm phân loại `Nhập AIR` & `Xuất AIR`** (`700db8d`): Bổ sung 2 lựa chọn `Nhập AIR` và `Xuất AIR` vào cuối dropdown Phân loại/Loại hàng trên form tạo/sửa lô hàng, bộ lọc Lô hàng & Điều xe, API sắp xếp/lọc và badge hiển thị trên bảng.
+- **Mở rộng cột `Nhà xe` (+60%) & Nhập tự do `DEM/DET/CY` ngoài bảng** (`1f393ba`):
+  - Tăng độ rộng cột `Nhà xe` lên `86px` (`v16`).
+  - Thêm trường `demDetCy` vào bảng `LoHang` trên Neon PostgreSQL (`prisma db push`), cho phép sửa trực tiếp ngoài bảng tương tự `SĐT lái xe` (`InlineEditableCell`).
+- **Nới rộng cột `Tên lái xe` (+30%)** (`e09d00e`): Tăng độ rộng mặc định cột `Tên lái xe` từ `84px` lên `110px` (`v15`).
+- **Liên kết `CHANGELOG.md` ở đầu `README.md`** (`4015004`): Gắn đường dẫn truy cập nhanh tới `CHANGELOG.md` ngay đầu trang README trên GitHub.
+- **Thanh chỉ số đáy Lô hàng, Sửa lỗi thêm Tài xế & Kiểm tra 33 bảng DB** (`6f14faa`):
+  - Thiết kế lại thanh đáy màn hình **Lô hàng** gồm 11 chỉ số: `Tổng lô hàng`, `Nhập FCL`, `Nhập LCL`, `Xuất FCL`, `Xuất LCL`, `Chuyển Kho`, `Nội địa`, `Chỉ định`, `CON'T 20`, `CON'T 40`, `CON'T 45`.
+  - Khắc phục lỗi tạo bản ghi ở **Tài xế** (`TaiXe_id_seq` lệch ở mức `2` vs `152`), đồng thời rà soát và đồng bộ lại toàn bộ serial sequence cho 33 bảng PostgreSQL (sửa thêm `Xe` và `TuyenDuong`).
 - **Đổi chỗ cột `Sale` và `Ghi chú`** (`9d3dd63`): Sắp xếp thứ tự cuối bảng thành `DEM/DET/CY` → `Ghi chú` → `Sale`, đồng bộ `<colgroup>` và thao tác kéo thả độ rộng cho cả hai cột.
 - **Chuẩn hóa độ rộng cột mặc định (`v14`)** (`4a50282`): Căn chỉnh kích thước cột mặc định hiển thị vừa khít từ `STT` đến hết `SALE` trên lần truy cập đầu tiên.
 - **Thanh theo dõi chỉ số ở Điều xe & Cố định resize cột** (`7cfa129`, `59634a7`, `e9cdcea`):
