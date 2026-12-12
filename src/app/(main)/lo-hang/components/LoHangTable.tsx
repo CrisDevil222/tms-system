@@ -742,22 +742,7 @@ export default function LoHangTable({
           {renderResizeHandle("soSeal")}
         </th>
 
-        {/* 11. Hãng tàu */}
-        <th
-          style={{
-            width: `${columnWidths.daiLy}px`,
-            minWidth: `${columnWidths.daiLy}px`,
-            maxWidth: `${columnWidths.daiLy}px`
-          }}
-          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
-        >
-          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
-            Hãng tàu
-          </div>
-          {renderResizeHandle("daiLy")}
-        </th>
-
-        {/* 12. GW */}
+        {/* 11. GW */}
         <th
           style={{
             width: `${columnWidths.hangTau}px`,
@@ -770,6 +755,21 @@ export default function LoHangTable({
             GW
           </div>
           {renderResizeHandle("hangTau")}
+        </th>
+
+        {/* 12. Hãng tàu */}
+        <th
+          style={{
+            width: `${columnWidths.daiLy}px`,
+            minWidth: `${columnWidths.daiLy}px`,
+            maxWidth: `${columnWidths.daiLy}px`
+          }}
+          className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+        >
+          <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
+            Hãng tàu
+          </div>
+          {renderResizeHandle("daiLy")}
         </th>
 
         {/* 13. Cảng nâng */}
@@ -910,9 +910,9 @@ export default function LoHangTable({
         {/* 21. Ghi chú */}
         <th
           style={{
-            width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto",
+            width: `${columnWidths.ghiChu}px`,
             minWidth: `${columnWidths.ghiChu}px`,
-            ...(hasHorizontalOverflow ? { maxWidth: `${columnWidths.ghiChu}px` } : {}),
+            maxWidth: `${columnWidths.ghiChu}px`,
           }}
           className="relative z-10 bg-slate-100 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
@@ -1245,20 +1245,7 @@ export default function LoHangTable({
           {row.soSeal || "-"}
         </td>
 
-        {/* 11. Hãng tàu (dùng dữ liệu GW hangTau) */}
-        <td
-          style={{
-            width: `${columnWidths.daiLy}px`,
-            minWidth: `${columnWidths.daiLy}px`,
-            maxWidth: `${columnWidths.daiLy}px`
-          }}
-          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.hangTau?.tenHangTau || ""}
-        >
-          {row.hangTau?.tenHangTau || "-"}
-        </td>
-
-        {/* 12. GW (dùng dữ liệu Hãng tàu daiLy) */}
+        {/* 11. GW (dùng dữ liệu Hãng tàu daiLy) */}
         <td
           style={{
             width: `${columnWidths.hangTau}px`,
@@ -1269,6 +1256,19 @@ export default function LoHangTable({
           title={row.daiLy || ""}
         >
           {row.daiLy || "-"}
+        </td>
+
+        {/* 12. Hãng tàu (dùng dữ liệu GW hangTau) */}
+        <td
+          style={{
+            width: `${columnWidths.daiLy}px`,
+            minWidth: `${columnWidths.daiLy}px`,
+            maxWidth: `${columnWidths.daiLy}px`
+          }}
+          className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
+          title={row.hangTau?.tenHangTau || ""}
+        >
+          {row.hangTau?.tenHangTau || "-"}
         </td>
 
         {/* 13. Cảng nâng */}
@@ -1412,9 +1412,9 @@ export default function LoHangTable({
         {/* 21. Ghi chú */}
         <td
           style={{
-            width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto",
+            width: `${columnWidths.ghiChu}px`,
             minWidth: `${columnWidths.ghiChu}px`,
-            ...(hasHorizontalOverflow ? { maxWidth: `${columnWidths.ghiChu}px` } : {}),
+            maxWidth: `${columnWidths.ghiChu}px`,
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-600", cellPy)}
           title={(() => {
@@ -1504,7 +1504,7 @@ export default function LoHangTable({
           <table
             style={{
               minWidth: `${totalTableWidth}px`,
-              width: hasHorizontalOverflow ? `${totalTableWidth}px` : "100%",
+              width: `${totalTableWidth}px`,
             }}
             className="text-left table-fixed border-separate border-spacing-0"
           >
@@ -1522,8 +1522,8 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.soBookBill}px` }} />
               <col style={{ width: `${columnWidths.soChi}px` }} />
               <col style={{ width: `${columnWidths.soSeal}px` }} />
-              <col style={{ width: `${columnWidths.daiLy}px` }} />
               <col style={{ width: `${columnWidths.hangTau}px` }} />
+              <col style={{ width: `${columnWidths.daiLy}px` }} />
               <col style={{ width: `${columnWidths.cangNang}px` }} />
               <col style={{ width: `${columnWidths.diemDongTraHang}px` }} />
               <col style={{ width: `${columnWidths.cangHa}px` }} />
@@ -1533,7 +1533,7 @@ export default function LoHangTable({
               <col style={{ width: `${columnWidths.sdtLaiXeNhanh}px` }} />
               <col style={{ width: `${columnWidths.demDetCy || DEFAULT_COLUMN_WIDTHS.demDetCy}px` }} />
               <col style={{ width: `${columnWidths.saleName}px` }} />
-              <col style={{ width: hasHorizontalOverflow ? `${columnWidths.ghiChu}px` : "auto" }} />
+              <col style={{ width: `${columnWidths.ghiChu}px` }} />
             </colgroup>
             {renderTableHeader()}
             <tbody>

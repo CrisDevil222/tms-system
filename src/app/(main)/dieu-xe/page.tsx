@@ -230,19 +230,28 @@ export default function DieuXePage() {
   };
 
   const stats = useMemo(() => {
-    let nhap = 0,
-      xuat = 0,
-      cont20 = 0,
+    let cont20 = 0,
       cont40 = 0,
-      cont45 = 0;
+      cont45 = 0,
+      daGan = 0,
+      chuaGan = 0,
+      vthlDaGan = 0,
+      ngoaiDaGan = 0;
     data.forEach((item) => {
-      if (item.loaiHang === "Nhap") nhap++;
-      if (item.loaiHang === "Xuat") xuat++;
-      if (item.loaiCont === "20DC") cont20++;
-      if (item.loaiCont === "40DC" || item.loaiCont === "40HC") cont40++;
-      if (item.loaiCont === "45HC") cont45++;
+      const lc = (item.loaiCont || "").trim().toUpperCase();
+      if (lc.startsWith("20")) cont20++;
+      else if (lc.startsWith("40")) cont40++;
+      else if (lc.startsWith("45")) cont45++;
+
+      if (item.trangThai === "chua_gan_xe") {
+        chuaGan++;
+      } else {
+        daGan++;
+        if (item.loaiNhaXeChuyen === "thue_ngoai") ngoaiDaGan++;
+        else vthlDaGan++;
+      }
     });
-    return { t: data.length, nhap, xuat, cont20, cont40, cont45 };
+    return { t: data.length, cont20, cont40, cont45, daGan, chuaGan, vthlDaGan, ngoaiDaGan };
   }, [data]);
 
   const totalPages = Math.ceil(totalCount / limit);
@@ -555,12 +564,14 @@ export default function DieuXePage() {
       <div className="flex-shrink-0 bg-slate-800 text-white border-t border-slate-700 z-30">
         <div className="flex flex-wrap items-center justify-between px-4 py-1 text-xs font-medium">
           <div className="flex items-center divide-x divide-slate-600 overflow-x-auto hide-x-scrollbar py-0.5">
-            <div className="pr-3 text-slate-300">Tổng: <span className="text-white font-bold ml-1">{stats.t}</span></div>
-            <div className="px-3 text-blue-300">Nhập: <span className="text-white font-bold ml-1">{stats.nhap}</span></div>
-            <div className="px-3 text-green-300">Xuất: <span className="text-white font-bold ml-1">{stats.xuat}</span></div>
-            <div className="px-3 text-amber-300">Cont 20&apos;: <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
-            <div className="px-3 text-purple-300">Cont 40&apos;: <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
-            <div className="pl-3 text-rose-300">Cont 45&apos;: <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
+            <div className="pr-3 text-slate-300 whitespace-nowrap">Tổng số lô: <span className="text-white font-bold ml-1">{stats.t}</span></div>
+            <div className="px-3 text-amber-300 whitespace-nowrap">CON&apos;T 20: <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
+            <div className="px-3 text-purple-300 whitespace-nowrap">CON&apos;T 40: <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
+            <div className="px-3 text-rose-300 whitespace-nowrap">CON&apos;T 45: <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
+            <div className="px-3 text-emerald-300 whitespace-nowrap">Tổng xe đã gán: <span className="text-white font-bold ml-1">{stats.daGan}</span></div>
+            <div className="px-3 text-orange-300 whitespace-nowrap">Tổng xe chưa gán: <span className="text-white font-bold ml-1">{stats.chuaGan}</span></div>
+            <div className="px-3 text-sky-300 whitespace-nowrap">Xe VTHL đã gán: <span className="text-white font-bold ml-1">{stats.vthlDaGan}</span></div>
+            <div className="pl-3 text-teal-300 whitespace-nowrap">Xe ngoài đã gán: <span className="text-white font-bold ml-1">{stats.ngoaiDaGan}</span></div>
           </div>
         </div>
       </div>
