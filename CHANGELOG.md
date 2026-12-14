@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Chuyển trường Số tờ khai sang nhập tự do không dấu cách (`LoHangFormModal`)**: Bỏ giới hạn chỉ nhập số tự nhiên và `inputMode="numeric"` ở ô `Số tờ khai`, cho phép nhập tự do cả chữ/số/ký tự và tự động chặn/loại bỏ mọi dấu cách (`\s+`) tương tự ô `GW`.
 - **Xóa danh mục GW & Chuyển trường GW sang nhập tự do không dấu cách (`Sidebar`, `LoHangFormModal`)**: Gỡ mục `GW` khỏi menu Danh mục trên `Sidebar.tsx`, đồng thời chuyển ô `GW` trong modal Thêm/Sửa lô hàng sang nhập tự do thuần túy và tự động chặn/loại bỏ mọi dấu cách (`\s+`).
 - **Sửa lỗi lệch cột `Hãng tàu` và `GW` trên bảng (`LoHangTable`)**: Khớp lại hiển thị cột `GW` lấy đúng dữ liệu `hangTau.tenHangTau` và cột `Hãng tàu` lấy đúng dữ liệu `daiLy` đồng bộ với form thêm mới/sửa lô hàng.
 - **Nạp dữ liệu khách hàng mới & Bổ sung Nhập Excel cho toàn bộ Danh mục**:

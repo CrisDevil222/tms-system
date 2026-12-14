@@ -492,6 +492,10 @@ export default function LoHangFormModal({
       const url = initialData ? `/api/lo-hang/${initialData.id}` : `/api/lo-hang`;
       const method = initialData ? "PATCH" : "POST";
 
+      if (typeof payload.soToKhai === "string") {
+        payload.soToKhai = payload.soToKhai.replace(/\s+/g, "");
+      }
+
       const cangNangTrimmed = (payload.cangNangInput || "").trim();
       if (!cangNangTrimmed) {
         payload.cangNangId = null;
@@ -660,16 +664,16 @@ export default function LoHangFormModal({
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Số tờ khai</label>
         <input
           type="text"
-          inputMode="numeric"
           {...register("soToKhai", {
             onChange: (e) => {
-              if (!isEditMode) {
-                e.target.value = e.target.value.replace(/\D/g, "");
-              }
+              e.target.value = e.target.value.replace(/\s+/g, "");
             },
           })}
+          onKeyDown={(e) => {
+            if (e.key === " ") e.preventDefault();
+          }}
           className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-          placeholder="Nhập số tờ khai..."
+          placeholder="Nhập số tờ khai (không dấu cách)..."
         />
         {errors.soToKhai && <p className="text-red-500 text-[11px] mt-0.5">{(errors.soToKhai as any)?.message}</p>}
       </div>
