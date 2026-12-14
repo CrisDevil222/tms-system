@@ -17,8 +17,8 @@ export async function GET(req: Request) {
     if (search) {
       where = {
         OR: [
-          { tenHangTau: { contains: search } },
-          { maHangTau: { contains: search } }
+          { tenHangTau: { contains: search, mode: "insensitive" } },
+          { maHangTau: { contains: search, mode: "insensitive" } }
         ]
       };
     }

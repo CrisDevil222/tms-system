@@ -17,8 +17,8 @@ export async function GET(req: Request) {
     if (search) {
       where = {
         OR: [
-          { tenCang: { contains: search } },
-          { diaChi: { contains: search } }
+          { tenCang: { contains: search, mode: "insensitive" } },
+          { diaChi: { contains: search, mode: "insensitive" } }
         ]
       };
     }

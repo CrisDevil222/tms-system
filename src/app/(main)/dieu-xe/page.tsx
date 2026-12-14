@@ -6,6 +6,7 @@ import { Search, Filter, ChevronDown, ChevronRight, Truck, Download, LayoutTempl
 import LoHangTable from "../lo-hang/components/LoHangTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
 import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -367,21 +368,18 @@ export default function DieuXePage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Khách hàng</label>
-                  <select
+                  <SearchableSelect
+                    options={khachHangs.map((k) => ({ value: k.maKhachHang, label: k.tenKhachHang }))}
                     value={maKhachHang}
-                    onChange={(e) => {
-                      setMaKhachHang(e.target.value);
+                    onChange={(val) => {
+                      setMaKhachHang(val);
                       setPage(1);
                     }}
-                    className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value="">-- Tất cả --</option>
-                    {khachHangs.map((k) => (
-                      <option key={k.maKhachHang} value={k.maKhachHang}>
-                        {k.tenKhachHang}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="-- Tất cả --"
+                    emptyOptionLabel="-- Tất cả --"
+                    searchPlaceholder="Tìm khách hàng..."
+                    className="px-2 py-1 h-7 text-xs"
+                  />
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Nhà xe</label>

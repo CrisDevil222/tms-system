@@ -17,9 +17,9 @@ export async function GET(req: Request) {
     if (search) {
       where = {
         OR: [
-          { hoTen: { contains: search } },
-          { soDienThoai: { contains: search } },
-          { soCCCD: { contains: search } }
+          { hoTen: { contains: search, mode: "insensitive" } },
+          { soDienThoai: { contains: search, mode: "insensitive" } },
+          { soCCCD: { contains: search, mode: "insensitive" } }
         ]
       };
     }

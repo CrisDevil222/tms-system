@@ -17,8 +17,8 @@ export async function GET(req: Request) {
     if (search) {
       where = {
         OR: [
-          { bienSoRoMooc: { contains: search } },
-          { loaiRoMooc: { contains: search } }
+          { bienSoRoMooc: { contains: search, mode: "insensitive" } },
+          { loaiRoMooc: { contains: search, mode: "insensitive" } }
         ]
       };
     }

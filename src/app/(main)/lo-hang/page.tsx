@@ -7,6 +7,7 @@ import LoHangTable from "./components/LoHangTable";
 import LoHangFormModal from "./components/LoHangFormModal";
 import LoHangDetailsModal from "./components/LoHangDetailsModal";
 import PageHeader from "@/components/ui/PageHeader";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
 import clsx from "clsx";
 
@@ -522,16 +523,15 @@ export default function LoHangPage() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Khách hàng</label>
-                  <select
+                  <SearchableSelect
+                    options={khachHangs.map((k) => ({ value: k.maKhachHang, label: k.tenKhachHang }))}
                     value={maKhachHang}
-                    onChange={(e) => { setMaKhachHang(e.target.value); setPage(1); }}
-                    className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                  >
-                    <option value="">-- Tất cả --</option>
-                    {khachHangs.map(k => (
-                      <option key={k.maKhachHang} value={k.maKhachHang}>{k.tenKhachHang}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => { setMaKhachHang(val); setPage(1); }}
+                    placeholder="-- Tất cả --"
+                    emptyOptionLabel="-- Tất cả --"
+                    searchPlaceholder="Tìm khách hàng..."
+                    className="px-1.5 py-0.5 h-6 text-[11px]"
+                  />
                 </div>
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-0.5 truncate">Số tờ khai</label>

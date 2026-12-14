@@ -15,6 +15,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import clsx from "clsx";
 
 const schema = z.object({
@@ -613,13 +614,15 @@ export default function LoHangFormModal({
           control={control}
           name="maKhachHang"
           render={({ field }) => (
-            <select
-              {...field}
+            <SearchableSelect
+              options={khachHangs.map((k) => ({ value: k.value, label: k.label }))}
               value={field.value ?? ""}
-              className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-              onChange={(e) => {
-                field.onChange(e.target.value);
-                const kh = khachHangs.find(k => k.value === e.target.value);
+              placeholder="Chọn khách hàng..."
+              emptyOptionLabel="Chọn khách hàng..."
+              searchPlaceholder="Gõ tên khách hàng bất kỳ để tìm..."
+              onChange={(val) => {
+                field.onChange(val);
+                const kh = khachHangs.find(k => k.value === val);
                 if (kh) {
                   setValue("tenKhachHang", kh.label);
                   setValue("diemDongTraHang", kh.defaultTuyenDuong || "", {
@@ -631,10 +634,7 @@ export default function LoHangFormModal({
                   setValue("diemDongTraHang", "");
                 }
               }}
-            >
-              <option value="">Chọn khách hàng...</option>
-              {khachHangs.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </select>
+            />
           )}
         />
         {errors.maKhachHang && <p className="text-red-500 text-[11px] mt-0.5">{errors.maKhachHang.message as string}</p>}

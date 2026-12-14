@@ -16,9 +16,11 @@ export async function GET(req: Request) {
     if (search) {
       where = {
         OR: [
-          { maKhachHang: { contains: search } },
-          { tenKhachHang: { contains: search } },
-          { sdt: { contains: search } }
+          { maKhachHang: { contains: search, mode: "insensitive" } },
+          { tenKhachHang: { contains: search, mode: "insensitive" } },
+          { tenXuatHoaDon: { contains: search, mode: "insensitive" } },
+          { maSoThue: { contains: search, mode: "insensitive" } },
+          { sdt: { contains: search, mode: "insensitive" } }
         ]
       };
     }
