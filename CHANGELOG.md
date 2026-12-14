@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Sửa lỗi lệch cột `Hãng tàu` và `GW` trên bảng (`LoHangTable`)**: Khớp lại hiển thị cột `GW` lấy đúng dữ liệu `hangTau.tenHangTau` và cột `Hãng tàu` lấy đúng dữ liệu `daiLy` đồng bộ với form thêm mới/sửa lô hàng.
 - **Nạp dữ liệu khách hàng mới & Bổ sung Nhập Excel cho toàn bộ Danh mục**:
   - Xóa toàn bộ dữ liệu khách hàng cũ trong CSDL và `prisma/seed-data.json` (giữ lại duy nhất `UNNAMED`), đồng thời nạp mới 394 khách hàng từ 3 nhóm `NHÀ MÁY` (95), `FWD` (57), `VT` (242) (tổng 395 bản ghi gồm `UNNAMED`).
   - Thêm nút **Nhập Excel** (`CatalogExcelImportButton` + `/api/danh-muc/import` + `catalogImportConfig.ts`) tại 9 màn hình Danh mục (`Khách hàng`, `Danh sách phương tiện`, `Rơ-mooc`, `Tài xế`, `Cảng/Depot`, `Tuyến đường`, `GW`, `Hãng tàu`, `Danh sách nhà thầu`), kiểm tra nghiêm ngặt tên cột và thứ tự cột phải khớp 100% với bảng trên web kèm nút **Tải file mẫu (.xlsx)**.

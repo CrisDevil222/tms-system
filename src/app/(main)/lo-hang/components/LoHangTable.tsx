@@ -1267,7 +1267,7 @@ export default function LoHangTable({
           {row.soSeal || "-"}
         </td>
 
-        {/* 11. GW (dùng dữ liệu Hãng tàu daiLy) */}
+        {/* 11. GW */}
         <td
           style={{
             width: `${columnWidths.hangTau}px`,
@@ -1275,12 +1275,12 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.hangTau}px`
           }}
           className={clsx("relative z-0 px-1.5 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.daiLy || ""}
+          title={row.hangTau?.tenHangTau || ""}
         >
-          {row.daiLy || "-"}
+          {row.hangTau?.tenHangTau || "-"}
         </td>
 
-        {/* 12. Hãng tàu (dùng dữ liệu GW hangTau) */}
+        {/* 12. Hãng tàu */}
         <td
           style={{
             width: `${columnWidths.daiLy}px`,
@@ -1288,9 +1288,9 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.daiLy}px`
           }}
           className={clsx("relative z-0 px-1 border-r border-gray-200 whitespace-nowrap text-slate-700 overflow-hidden text-ellipsis", cellPy)}
-          title={row.hangTau?.tenHangTau || ""}
+          title={row.daiLy || ""}
         >
-          {row.hangTau?.tenHangTau || "-"}
+          {row.daiLy || "-"}
         </td>
 
         {/* 13. Cảng nâng */}
