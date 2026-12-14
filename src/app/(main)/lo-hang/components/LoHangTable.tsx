@@ -1114,7 +1114,7 @@ export default function LoHangTable({
             }
             if (lh === "xuatlcl") {
               return (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                   Xuất LCL
                 </span>
               );
@@ -1144,20 +1144,6 @@ export default function LoHangTable({
               return (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                   Chỉ định
-                </span>
-              );
-            }
-            if (lh === "nhapair") {
-              return (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Nhập AIR
-                </span>
-              );
-            }
-            if (lh === "xuatair") {
-              return (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
-                  Xuất AIR
                 </span>
               );
             }

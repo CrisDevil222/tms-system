@@ -187,10 +187,6 @@ export async function GET(req: NextRequest) {
             { isHangChiDinh: true },
           ],
         });
-      } else if (lhLower === "nhapair") {
-        andFilters.push({ loaiHang: { equals: "NhapAIR", mode: "insensitive" } });
-      } else if (lhLower === "xuatair") {
-        andFilters.push({ loaiHang: { equals: "XuatAIR", mode: "insensitive" } });
       }
     }
     if (nhaXe) {
@@ -244,9 +240,7 @@ export async function GET(req: NextRequest) {
       if (lh === "noidia") return 4;
       if (lh === "chuyenkho") return 5;
       if (lh === "chidinh" || isHangChiDinh) return 6;
-      if (lh === "nhapair") return 7;
-      if (lh === "xuatair") return 8;
-      return 9;
+      return 7;
     };
 
     const getDateKey = (d: Date | null): string => {

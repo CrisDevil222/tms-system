@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Phân biệt màu `Xuất FCL` / `Xuất LCL` & Bỏ `Nhập AIR` / `Xuất AIR`**:
+  - Đổi màu badge và chỉ số `Xuất LCL` sang tông đỏ hồng (`rose`) để tách biệt hoàn toàn với `Xuất FCL` (`emerald` xanh lá) trên `LoHangTable` và thanh đáy `Lô hàng`.
+  - Gỡ bỏ `Nhập AIR` và `Xuất AIR` khỏi form Thêm/Sửa (`LoHangFormModal`), bộ lọc (`Lô hàng`, `Điều xe`), bảng (`LoHangTable`) và API `/api/lo-hang`.
 - **Sửa lỗi nhập GW trong Thêm mới / Sửa lô hàng không lưu ra bảng (`LoHangFormModal`)**: Bổ sung trường `hangTauInput: z.string().optional()` vào Zod `schema` để `zodResolver` không tự động loại bỏ giá trị GW khi submit form.
 - **Tìm kiếm chuỗi ký tự bất kỳ cho toàn bộ Danh mục & Dropdown Khách hàng (`SearchableSelect`, API Danh mục)**:
   - Tạo component `SearchableSelect` hỗ trợ gõ tìm theo chuỗi ký tự bất kỳ (không phân biệt hoa/thường và hỗ trợ tìm không dấu tiếng Việt) thay thế `<select>` thuần ở ô chọn Khách hàng trong `LoHangFormModal` và bộ lọc Khách hàng tại màn `Lô hàng` & `Điều xe`.

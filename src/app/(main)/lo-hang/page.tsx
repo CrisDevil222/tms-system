@@ -588,8 +588,6 @@ export default function LoHangPage() {
                     <option value="NoiDia">Nội địa</option>
                     <option value="ChuyenKho">Chuyển kho</option>
                     <option value="ChiDinh">Chỉ định</option>
-                    <option value="NhapAIR">Nhập AIR</option>
-                    <option value="XuatAIR">Xuất AIR</option>
                   </select>
                 </div>
               </div>
@@ -755,7 +753,7 @@ export default function LoHangPage() {
             <div className="px-2.5 text-blue-300 whitespace-nowrap">Nhập FCL: <span className="text-white font-bold ml-1">{stats.nhapFcl}</span></div>
             <div className="px-2.5 text-sky-300 whitespace-nowrap">Nhập LCL: <span className="text-white font-bold ml-1">{stats.nhapLcl}</span></div>
             <div className="px-2.5 text-emerald-300 whitespace-nowrap">Xuất FCL: <span className="text-white font-bold ml-1">{stats.xuatFcl}</span></div>
-            <div className="px-2.5 text-teal-300 whitespace-nowrap">Xuất LCL: <span className="text-white font-bold ml-1">{stats.xuatLcl}</span></div>
+            <div className="px-2.5 text-rose-300 whitespace-nowrap">Xuất LCL: <span className="text-white font-bold ml-1">{stats.xuatLcl}</span></div>
             <div className="px-2.5 text-purple-300 whitespace-nowrap">Chuyển Kho: <span className="text-white font-bold ml-1">{stats.chuyenKho}</span></div>
             <div className="px-2.5 text-slate-300 whitespace-nowrap">Nội địa: <span className="text-white font-bold ml-1">{stats.noiDia}</span></div>
             <div className="px-2.5 text-yellow-300 whitespace-nowrap">Chỉ định: <span className="text-white font-bold ml-1">{stats.chiDinh}</span></div>
