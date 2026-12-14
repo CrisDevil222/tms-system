@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Đồng bộ hiển thị loại xe `(-)` khi Sửa / Copy lô hàng (`LoHangFormModal`, `lo-hang/page.tsx`)**: Sửa fallback khi `loaiCont` rỗng/`null` từ `"20DC"` sang `"-"` để các lô hàng đang hiển thị `(-)` trên bảng khi mở menu Sửa hoặc Copy không bị tự động đổi thành `20DC`.
 - **Sửa lỗi mất hiển thị Phân loại khi chọn loại xe `(-)` (`LoHangTable`, `LoHangFormModal`)**: Bỏ điều kiện ép cột Phân loại thành `-` khi `loaiCont === "-"` trong `LoHangTable.tsx` để bảng Lô hàng và Điều xe luôn hiển thị đúng nhãn Phân loại (`Nhập FCL`, `Xuất FCL`, v.v.), đồng thời sửa lại logic chọn mặc định `"-"` khi mở Sửa lô hàng trong `LoHangFormModal.tsx`.
 - **Chuẩn hóa văn phong tài liệu triển khai (`README.md`, `DEPLOY_DOMAIN.md`)**: Lược bỏ các ghi chú nội bộ ("dùng trao đổi / đàm phán với Ban Giám Đốc", "khi đàm phán") để tài liệu mang tính chuyên nghiệp, trang trọng khi bàn giao.
 - **Bổ sung giải trình chi tiết về Vercel phục vụ trao đổi/đàm phán với doanh nghiệp (`README.md`, `DEPLOY_DOMAIN.md`)**: Giải thích rõ cơ chế vận hành của Vercel (Edge CDN, Serverless Functions, Zero-downtime & Rollback, SSL tự động), tính độc lập dữ liệu trên Neon PostgreSQL (không bị khóa chặt nhà cung cấp), so sánh gói Hobby vs Pro cho doanh nghiệp, và so sánh vận hành với VPS truyền thống.

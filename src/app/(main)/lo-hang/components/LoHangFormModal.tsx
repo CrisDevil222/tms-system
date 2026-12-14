@@ -216,7 +216,7 @@ export default function LoHangFormModal({
         setEditLoaiContSelect("__custom__");
         setEditCustomLoaiCont(existingLoaiCont);
       } else {
-        setEditLoaiContSelect(existingLoaiCont || "20DC");
+        setEditLoaiContSelect(existingLoaiCont || "-");
         setEditCustomLoaiCont("");
       }
 
@@ -225,7 +225,7 @@ export default function LoHangFormModal({
         maKhachHang: initialData.maKhachHang || "",
         tenKhachHang: initialData.tenKhachHang || "",
         tenHangHoa: initialData.tenHangHoa || "",
-        loaiCont: existingLoaiCont || "20DC",
+        loaiCont: existingLoaiCont || "-",
         loaiHang: initialData.loaiHang || "NhapFCL",
         gioHenLay: initialData.gioHenLay || "",
         ngayKeoVe: initialData.ngayKeoVe ? new Date(initialData.ngayKeoVe).toISOString().split('T')[0] : "",

@@ -238,7 +238,7 @@ export default function LoHangPage() {
           soChi: row.soChi || null,
           soSeal: row.soSeal || null,
           daiLy: row.daiLy || null,
-          loaiCont: row.loaiCont || "20DC",
+          loaiCont: row.loaiCont || "-",
           loaiHangHoa: row.loaiHangHoa || null,
           loaiHang: row.loaiHang || "Nhap",
           isHangChiDinh: Boolean(row.isHangChiDinh),
