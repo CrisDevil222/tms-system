@@ -86,11 +86,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Dữ liệu Excel không hợp lệ" }, { status: 400 });
     }
 
+    const normHeader = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
     const actualHeaders = headers.map((h) => normalizeCell(h));
     const expected = config.headers;
     const headerMatches =
       actualHeaders.length === expected.length &&
-      expected.every((col, idx) => actualHeaders[idx] === col);
+      expected.every((col, idx) => normHeader(actualHeaders[idx] || "") === normHeader(col));
 
     if (!headerMatches) {
       return NextResponse.json(

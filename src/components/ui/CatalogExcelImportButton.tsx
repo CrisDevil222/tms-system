@@ -58,10 +58,11 @@ export default function CatalogExcelImportButton({
         actualHeaders.pop();
       }
 
+      const normHeader = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
       const expected = config.headers;
       const isMatch =
         actualHeaders.length === expected.length &&
-        expected.every((col, idx) => actualHeaders[idx] === col);
+        expected.every((col, idx) => normHeader(actualHeaders[idx] || "") === normHeader(col));
 
       if (!isMatch) {
         setErrorMsg(
