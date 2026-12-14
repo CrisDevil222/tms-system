@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Nạp 40 mã hãng tàu vào danh mục Hãng tàu (`DaiLy`)**: Nạp đủ 40 mã (`AEL`, `APL`, `ASL`, `CKL`, `CMA`, `CNC`, `COSCO`, `CUL`, `DJS`, `EMC`, `ESL`, `FESCO`, `HẢI`, `HED`, `HLB`, `HMM`, `INTERASIA`, `ISC`, `KMTC`, `MATSON`, `MSC`, `MSK`, `NSL`, `ONE`, `OOCL`, `PANCON`, `PANOCEAN`, `PIL`, `RCL`, `SINOTRAN`, `SITC`, `SJJ`, `SML`, `SNK`, `TSL`, `VIMC`, `WHL`, `YCK`, `YML`, `ZIM`) vào cột `Mã hãng tàu` (`maDaiLy`) và `Tên hãng tàu` (`tenDaiLy`), giữ nguyên giá trị `-` (tổng 41 bản ghi).
 - **Loại bỏ giá trị `Nội địa` khỏi Phân loại lô hàng**: Gỡ bỏ `Nội địa` khỏi form Thêm/Sửa (`LoHangFormModal`), bộ lọc & thanh chỉ số đáy (`Lô hàng`, `Điều xe`), badge bảng (`LoHangTable`) và API `/api/lo-hang`.
 - **Phân biệt màu `Xuất FCL` / `Xuất LCL` & Bỏ `Nhập AIR` / `Xuất AIR`**:
   - Đổi màu badge và chỉ số `Xuất LCL` sang tông đỏ hồng (`rose`) để tách biệt hoàn toàn với `Xuất FCL` (`emerald` xanh lá) trên `LoHangTable` và thanh đáy `Lô hàng`.
