@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Save, Loader2, Info } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
 import Combobox from "@/components/ui/Combobox";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 
 function formatBienSoXe(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -353,23 +354,28 @@ export default function DieuXeFormModal({
               </>
             ) : (
               <>
-                <div>
+                <div className="relative z-[65]">
                   <label className="block text-sm font-medium mb-1">Tên nhà xe ngoài</label>
-                  <select
+                  <SearchableSelect
+                    options={[
+                      ...nhaThaus.map((nt) => ({
+                        value: nt.tenNhaThau,
+                        label:
+                          nt.maNhaThau && nt.maNhaThau !== nt.tenNhaThau
+                            ? `${nt.tenNhaThau} (${nt.maNhaThau})`
+                            : nt.tenNhaThau,
+                      })),
+                      ...(tenNhaXeNgoai && !nhaThaus.some((nt) => nt.tenNhaThau === tenNhaXeNgoai)
+                        ? [{ value: tenNhaXeNgoai, label: tenNhaXeNgoai }]
+                        : []),
+                    ]}
                     value={tenNhaXeNgoai}
-                    onChange={(e) => setTenNhaXeNgoai(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                  >
-                    <option value="">-- Chọn nhà xe ngoài --</option>
-                    {nhaThaus.map((nt) => (
-                      <option key={nt.id} value={nt.tenNhaThau}>
-                        {nt.tenNhaThau}
-                      </option>
-                    ))}
-                    {tenNhaXeNgoai && !nhaThaus.some((nt) => nt.tenNhaThau === tenNhaXeNgoai) && (
-                      <option value={tenNhaXeNgoai}>{tenNhaXeNgoai}</option>
-                    )}
-                  </select>
+                    onChange={(val) => setTenNhaXeNgoai(val)}
+                    placeholder="-- Chọn nhà xe ngoài --"
+                    emptyOptionLabel="-- Chọn nhà xe ngoài --"
+                    searchPlaceholder="Gõ tên hoặc mã nhà xe để tìm..."
+                    className="px-3 py-2 h-10 text-sm"
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Biển số xe (BKS)</label>
