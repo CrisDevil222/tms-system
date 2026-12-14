@@ -36,6 +36,7 @@ const schema = z.object({
   soChi: z.string().optional(),
   soSeal: z.string().optional(),
   hangTauId: z.any().optional(),
+  hangTauInput: z.string().optional(),
   cangNangInput: z.string().optional(),
   cangHaInput: z.string().optional(),
   daiLy: z.string().optional(),
