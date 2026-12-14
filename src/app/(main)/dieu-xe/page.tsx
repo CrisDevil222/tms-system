@@ -7,6 +7,7 @@ import LoHangTable from "../lo-hang/components/LoHangTable";
 import DieuXeFormModal from "./components/DieuXeFormModal";
 import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
 import SearchableSelect from "@/components/ui/SearchableSelect";
+import { exportLoHangToExcel } from "@/lib/exportLoHangExcel";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -199,35 +200,7 @@ export default function DieuXePage() {
   }, [search, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen, maKhachHang, nhaXe, bks, laiXe, loaiHangFilter, page]);
 
   const handleExportExcel = () => {
-    if (!data || data.length === 0) {
-      alert("Không có dữ liệu để xuất");
-      return;
-    }
-    const headers = ["STT", "Ngày kế hoạch", "Giờ", "Khách hàng", "Hàng hóa", "Mã lô", "Loại xe", "Trạng thái"];
-    const rows = data.map((item, index) => [
-      index + 1,
-      item.ngayKeoVe ? new Date(item.ngayKeoVe).toLocaleDateString("vi-VN") : "",
-      item.gioHenLay || "",
-      item.tenKhachHang || "",
-      item.tenHangHoa || "",
-      item.maLo || "",
-      item.loaiCont || "",
-      item.trangThai || "",
-    ]);
-    const csvContent =
-      "data:text/csv;charset=utf-8,\uFEFF" +
-      [
-        headers.join(","),
-        ...rows.map((e) => e.map((cell) => '"' + (cell || "").toString().replace(/"/g, '""') + '"').join(",")),
-      ].join("\n");
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "Danh_sach_dieu_xe_" + new Date().getTime() + ".csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportLoHangToExcel(data, "dieu-xe");
   };
 
   const stats = useMemo(() => {

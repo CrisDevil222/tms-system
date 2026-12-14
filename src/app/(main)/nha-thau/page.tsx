@@ -51,23 +51,35 @@ export default function NhaThauPage() {
   const columns = [
     columnHelper.accessor("maNhaThau", {
       header: "Tên nhà thầu",
-      cell: (info) => <span className="font-semibold text-blue-700">{info.getValue() || "-"}</span>,
+      cell: (info) => (
+        <div className="max-w-[320px] truncate font-medium text-slate-900" title={info.getValue() || ""}>
+          {info.getValue() || "-"}
+        </div>
+      ),
     }),
     columnHelper.accessor("tenNhaThau", {
       header: "Mã nhà thầu",
-      cell: (info) => <span className="font-medium text-slate-900">{info.getValue()}</span>,
+      cell: (info) => <span className="font-semibold text-blue-700 whitespace-nowrap">{info.getValue()}</span>,
     }),
     columnHelper.accessor("soDienThoai", {
       header: "SĐT",
-      cell: (info) => info.getValue() || "-",
+      cell: (info) => <span className="whitespace-nowrap">{info.getValue() || "-"}</span>,
     }),
     columnHelper.accessor("diaChi", {
       header: "Địa chỉ",
-      cell: (info) => info.getValue() || "-",
+      cell: (info) => (
+        <div className="max-w-[260px] truncate text-slate-600" title={info.getValue() || ""}>
+          {info.getValue() || "-"}
+        </div>
+      ),
     }),
     columnHelper.accessor("ghiChu", {
       header: "Ghi chú",
-      cell: (info) => info.getValue() || "-",
+      cell: (info) => (
+        <div className="max-w-[160px] truncate text-slate-500" title={info.getValue() || ""}>
+          {info.getValue() || "-"}
+        </div>
+      ),
     }),
     columnHelper.display({
       id: "actions",
@@ -109,15 +121,20 @@ export default function NhaThauPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Tìm theo mã, tên nhà thầu..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm"
-              />
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              <div className="relative w-full sm:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Tìm theo tên, mã nhà thầu..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm"
+                />
+              </div>
+              <span className="text-xs font-medium text-slate-500 whitespace-nowrap bg-slate-100 px-2.5 py-1 rounded-full">
+                Tổng: {data.length}
+              </span>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">

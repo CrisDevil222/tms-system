@@ -9,7 +9,7 @@ import * as z from "zod";
 
 const schema = z.object({
   maNhaThau: z.string().optional(),
-  tenNhaThau: z.string().min(1, "Vui lòng nhập tên nhà thầu"),
+  tenNhaThau: z.string().min(1, "Vui lòng nhập mã nhà thầu"),
   soDienThoai: z.string().optional(),
   diaChi: z.string().optional(),
   ghiChu: z.string().optional(),
@@ -86,22 +86,22 @@ export default function NhaThauFormModal({
     <FormModal isOpen={isOpen} onClose={onClose} title={initialData ? "Cập nhật Nhà thầu" : "Thêm mới Nhà thầu"} width="md">
       <div className="p-6">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Tên nhà thầu</label>
+          <input {...register("maNhaThau")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" placeholder="VD: CÔNG TY TNHH VẬN TẢI ..." />
+        </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Mã nhà thầu</label>
-            <input {...register("maNhaThau")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm uppercase" placeholder="NT01" />
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Mã nhà thầu <span className="text-red-500">*</span>
+            </label>
+            <input {...register("tenNhaThau")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm uppercase" placeholder="VD: VT 3T" />
+            {errors.tenNhaThau && <p className="text-red-500 text-xs mt-1">{errors.tenNhaThau.message}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại</label>
             <input {...register("soDienThoai")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" placeholder="09xxxx" />
           </div>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Tên nhà thầu <span className="text-red-500">*</span>
-          </label>
-          <input {...register("tenNhaThau")} className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" placeholder="Tên nhà thầu / nhà xe ngoài..." />
-          {errors.tenNhaThau && <p className="text-red-500 text-xs mt-1">{errors.tenNhaThau.message}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">Địa chỉ</label>
