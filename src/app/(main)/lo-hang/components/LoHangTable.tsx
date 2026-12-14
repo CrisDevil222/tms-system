@@ -1081,9 +1081,7 @@ export default function LoHangTable({
             cellPy
           )}
         >
-          {(row.loaiCont || "").trim() === "-" ? (
-            <span className="text-slate-500">-</span>
-          ) : (() => {
+          {(() => {
             const lh = (row.loaiHang || "").trim().toLowerCase();
 
             if (lh === "nhapfcl") {

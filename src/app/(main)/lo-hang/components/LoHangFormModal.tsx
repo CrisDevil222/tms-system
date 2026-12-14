@@ -212,7 +212,7 @@ export default function LoHangFormModal({
       const sanitizedGhiChu = /^Đã (cập nhật )?(gán|ghép) xe qua Điều xe$/i.test(rawGhiChu) ? "" : rawGhiChu;
       const existingLoaiCont = (initialData.loaiCont || "").trim();
 
-      if (existingLoaiCont && !PRESET_LOAI_XE_CONT.includes(existingLoaiCont)) {
+      if (existingLoaiCont && existingLoaiCont !== "-" && !PRESET_LOAI_XE_CONT.includes(existingLoaiCont)) {
         setEditLoaiContSelect("__custom__");
         setEditCustomLoaiCont(existingLoaiCont);
       } else {
