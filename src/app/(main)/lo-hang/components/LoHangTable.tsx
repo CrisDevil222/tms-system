@@ -1126,13 +1126,6 @@ export default function LoHangTable({
                 </span>
               );
             }
-            if (lh === "noidia") {
-              return (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  Nội địa
-                </span>
-              );
-            }
             if (lh === "chuyenkho") {
               return (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded font-semibold bg-purple-50 text-purple-700 border border-purple-200">

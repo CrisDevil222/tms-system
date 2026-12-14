@@ -372,7 +372,6 @@ export default function LoHangPage() {
       xuatFcl = 0,
       xuatLcl = 0,
       chuyenKho = 0,
-      noiDia = 0,
       chiDinh = 0,
       cont20 = 0,
       cont40 = 0,
@@ -384,7 +383,6 @@ export default function LoHangPage() {
       else if (lh === "xuatfcl" || lh === "xuat") xuatFcl++;
       else if (lh === "xuatlcl" || lh === "xuat l") xuatLcl++;
       else if (lh === "chuyenkho") chuyenKho++;
-      else if (lh === "noidia") noiDia++;
       else if (lh === "chidinh" || item.isHangChiDinh) chiDinh++;
 
       const lc = (item.loaiCont || "").trim().toUpperCase();
@@ -399,7 +397,6 @@ export default function LoHangPage() {
       xuatFcl,
       xuatLcl,
       chuyenKho,
-      noiDia,
       chiDinh,
       cont20,
       cont40,
@@ -585,7 +582,6 @@ export default function LoHangPage() {
                     <option value="NhapLCL">Nhập LCL</option>
                     <option value="XuatFCL">Xuất FCL</option>
                     <option value="XuatLCL">Xuất LCL</option>
-                    <option value="NoiDia">Nội địa</option>
                     <option value="ChuyenKho">Chuyển kho</option>
                     <option value="ChiDinh">Chỉ định</option>
                   </select>
@@ -755,7 +751,6 @@ export default function LoHangPage() {
             <div className="px-2.5 text-emerald-300 whitespace-nowrap">Xuất FCL: <span className="text-white font-bold ml-1">{stats.xuatFcl}</span></div>
             <div className="px-2.5 text-rose-300 whitespace-nowrap">Xuất LCL: <span className="text-white font-bold ml-1">{stats.xuatLcl}</span></div>
             <div className="px-2.5 text-purple-300 whitespace-nowrap">Chuyển Kho: <span className="text-white font-bold ml-1">{stats.chuyenKho}</span></div>
-            <div className="px-2.5 text-slate-300 whitespace-nowrap">Nội địa: <span className="text-white font-bold ml-1">{stats.noiDia}</span></div>
             <div className="px-2.5 text-yellow-300 whitespace-nowrap">Chỉ định: <span className="text-white font-bold ml-1">{stats.chiDinh}</span></div>
             <div className="px-2.5 text-amber-300 whitespace-nowrap">CON&apos;T 20: <span className="text-white font-bold ml-1">{stats.cont20}</span></div>
             <div className="px-2.5 text-indigo-300 whitespace-nowrap">CON&apos;T 40: <span className="text-white font-bold ml-1">{stats.cont40}</span></div>

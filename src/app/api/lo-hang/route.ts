@@ -176,8 +176,6 @@ export async function GET(req: NextRequest) {
             { loaiHang: { equals: "Xuat L", mode: "insensitive" } },
           ],
         });
-      } else if (lhLower === "noidia") {
-        andFilters.push({ loaiHang: { equals: "NoiDia", mode: "insensitive" } });
       } else if (lhLower === "chuyenkho") {
         andFilters.push({ loaiHang: { equals: "ChuyenKho", mode: "insensitive" } });
       } else if (lhLower === "chidinh") {
@@ -227,7 +225,7 @@ export async function GET(req: NextRequest) {
 
     // Ordering rule:
     // 1. Ngày kế hoạch (ngayKeoVe desc, null last)
-    // 2. Phân loại: Nhập FCL -> Xuất FCL -> Nhập LCL -> Xuất LCL -> Nội địa -> Chuyển kho -> Chỉ định -> Khác
+    // 2. Phân loại: Nhập FCL -> Xuất FCL -> Nhập LCL -> Xuất LCL -> Chuyển kho -> Chỉ định -> Khác
     // 3. Tên khách hàng (cluster identical/similar tenKhachHang together)
     // 4. Số Bill/Booking (cluster identical soBookBill together, newest on top)
     const getOrderTier = (loaiHang: string | null, isHangChiDinh?: boolean): number => {
@@ -237,10 +235,9 @@ export async function GET(req: NextRequest) {
       if (lh === "xuatfcl" || lh === "xuat") return 1;
       if (lh === "nhaplcl" || lh === "nhap l") return 2;
       if (lh === "xuatlcl" || lh === "xuat l") return 3;
-      if (lh === "noidia") return 4;
-      if (lh === "chuyenkho") return 5;
-      if (lh === "chidinh" || isHangChiDinh) return 6;
-      return 7;
+      if (lh === "chuyenkho") return 4;
+      if (lh === "chidinh" || isHangChiDinh) return 5;
+      return 6;
     };
 
     const getDateKey = (d: Date | null): string => {
