@@ -522,7 +522,7 @@ export default function LoHangFormModal({
         }
       }
 
-      const hangTauTrimmed = (payload.hangTauInput || "").trim();
+      const hangTauTrimmed = (payload.hangTauInput || "").replace(/\s+/g, "");
       if (!hangTauTrimmed) {
         payload.hangTauId = null;
         payload.hangTauText = null;
@@ -692,16 +692,18 @@ export default function LoHangFormModal({
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">GW</label>
         <input
-          list="gw-datalist"
-          {...register("hangTauInput")}
+          type="text"
+          {...register("hangTauInput", {
+            onChange: (e) => {
+              e.target.value = e.target.value.replace(/\s+/g, "");
+            },
+          })}
+          onKeyDown={(e) => {
+            if (e.key === " ") e.preventDefault();
+          }}
           className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-          placeholder="Chọn hoặc nhập GW..."
+          placeholder="Nhập GW (không dấu cách)..."
         />
-        <datalist id="gw-datalist">
-          {hangTaus.map((h) => (
-            <option key={h.value} value={h.label} />
-          ))}
-        </datalist>
       </div>
 
       {/* Hàng 3: Cảng nâng | Cảng hạ / CFS | Ngày kế hoạch | Giờ giao */}
