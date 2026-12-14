@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Nạp dữ liệu khách hàng mới & Bổ sung Nhập Excel cho toàn bộ Danh mục**:
+  - Xóa toàn bộ dữ liệu khách hàng cũ trong CSDL và `prisma/seed-data.json` (giữ lại duy nhất `UNNAMED`), đồng thời nạp mới 394 khách hàng từ 3 nhóm `NHÀ MÁY` (95), `FWD` (57), `VT` (242) (tổng 395 bản ghi gồm `UNNAMED`).
+  - Thêm nút **Nhập Excel** (`CatalogExcelImportButton` + `/api/danh-muc/import` + `catalogImportConfig.ts`) tại 9 màn hình Danh mục (`Khách hàng`, `Danh sách phương tiện`, `Rơ-mooc`, `Tài xế`, `Cảng/Depot`, `Tuyến đường`, `GW`, `Hãng tàu`, `Danh sách nhà thầu`), kiểm tra nghiêm ngặt tên cột và thứ tự cột phải khớp 100% với bảng trên web kèm nút **Tải file mẫu (.xlsx)**.
 - **Đồng bộ hiển thị loại xe `(-)` khi Sửa / Copy lô hàng (`LoHangFormModal`, `lo-hang/page.tsx`)**: Sửa fallback khi `loaiCont` rỗng/`null` từ `"20DC"` sang `"-"` để các lô hàng đang hiển thị `(-)` trên bảng khi mở menu Sửa hoặc Copy không bị tự động đổi thành `20DC`.
 - **Sửa lỗi mất hiển thị Phân loại khi chọn loại xe `(-)` (`LoHangTable`, `LoHangFormModal`)**: Bỏ điều kiện ép cột Phân loại thành `-` khi `loaiCont === "-"` trong `LoHangTable.tsx` để bảng Lô hàng và Điều xe luôn hiển thị đúng nhãn Phân loại (`Nhập FCL`, `Xuất FCL`, v.v.), đồng thời sửa lại logic chọn mặc định `"-"` khi mở Sửa lô hàng trong `LoHangFormModal.tsx`.
 - **Chuẩn hóa văn phong tài liệu triển khai (`README.md`, `DEPLOY_DOMAIN.md`)**: Lược bỏ các ghi chú nội bộ ("dùng trao đổi / đàm phán với Ban Giám Đốc", "khi đàm phán") để tài liệu mang tính chuyên nghiệp, trang trọng khi bàn giao.

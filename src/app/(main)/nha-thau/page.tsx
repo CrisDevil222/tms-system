@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Search, Edit2, Trash2, Loader2 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import CatalogExcelImportButton from "@/components/ui/CatalogExcelImportButton";
 import DataTable from "@/components/ui/DataTable";
 import { createColumnHelper } from "@tanstack/react-table";
 import NhaThauFormModal from "./components/NhaThauFormModal";
@@ -119,16 +120,19 @@ export default function NhaThauPage() {
               />
             </div>
 
-            <button
-              onClick={() => {
-                setEditingItem(null);
-                setIsModalOpen(true);
-              }}
-              className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center font-medium shadow-sm transition"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Thêm mới
-            </button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <CatalogExcelImportButton entity="nha-thau" onSuccess={fetchData} />
+              <button
+                onClick={() => {
+                  setEditingItem(null);
+                  setIsModalOpen(true);
+                }}
+                className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center font-medium shadow-sm transition"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Thêm mới
+              </button>
+            </div>
           </div>
 
           <div className="p-0">

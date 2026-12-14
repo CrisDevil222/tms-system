@@ -6,6 +6,7 @@ import { Plus, Search } from "lucide-react";
 import TaiXeTable from "./components/TaiXeTable";
 import TaiXeFormModal from "./components/TaiXeFormModal";
 import PageHeader from "@/components/ui/PageHeader";
+import CatalogExcelImportButton from "@/components/ui/CatalogExcelImportButton";
 
 export default function TaiXePage() { 
   const { can } = usePermissions();
@@ -86,6 +87,8 @@ export default function TaiXePage() {
           { label: "Danh sách Tài xế" }
         ]}
       >
+        <div className="flex items-center gap-2">
+          <CatalogExcelImportButton entity="tai-xe" onSuccess={fetchData} />
         <button 
           onClick={handleOpenAdd}
           className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center font-medium shadow-sm transition"
@@ -93,6 +96,7 @@ export default function TaiXePage() {
           <Plus className="w-5 h-5 mr-1" />
           Thêm mới
         </button>
+        </div>
       </PageHeader>
 
       <div className="p-6">

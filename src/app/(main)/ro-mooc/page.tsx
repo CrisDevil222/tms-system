@@ -6,6 +6,7 @@ import { Plus, Search } from "lucide-react";
 import RoMoocTable from "./components/RoMoocTable";
 import RoMoocFormModal from "./components/RoMoocFormModal";
 import PageHeader from "@/components/ui/PageHeader";
+import CatalogExcelImportButton from "@/components/ui/CatalogExcelImportButton";
 
 export default function RoMoocPage() { 
   const { can } = usePermissions();
@@ -87,13 +88,16 @@ export default function RoMoocPage() {
         ]}
       >
         {can("romooc", "them") && (
-          <button 
-            onClick={handleOpenAdd}
-            className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center font-medium shadow-sm transition"
-          >
-            <Plus className="w-5 h-5 mr-1" />
-            Thêm mới
-          </button>
+          <div className="flex items-center gap-2">
+            <CatalogExcelImportButton entity="ro-mooc" onSuccess={fetchData} />
+            <button 
+              onClick={handleOpenAdd}
+              className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center font-medium shadow-sm transition"
+            >
+              <Plus className="w-5 h-5 mr-1" />
+              Thêm mới
+            </button>
+          </div>
         )}
       </PageHeader>
 

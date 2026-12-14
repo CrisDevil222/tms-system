@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import PageHeader from "@/components/ui/PageHeader";
+import CatalogExcelImportButton from "@/components/ui/CatalogExcelImportButton";
 import DataTable from "@/components/ui/DataTable";
 import KhachHangFormModal from "./components/KhachHangFormModal";
 import { createColumnHelper } from "@tanstack/react-table";
@@ -160,15 +161,18 @@ export default function KhachHangPage() {
             />
           </div>
           {can("khach_hang", "them") && (
-            <button
-              onClick={() => {
-                setEditingData(null);
-                setIsModalOpen(true);
-              }}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
-            >
-              <Plus className="w-4 h-4" /> Thêm mới
-            </button>
+            <>
+              <CatalogExcelImportButton entity="khach-hang" onSuccess={loadData} />
+              <button
+                onClick={() => {
+                  setEditingData(null);
+                  setIsModalOpen(true);
+                }}
+                className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
+              >
+                <Plus className="w-4 h-4" /> Thêm mới
+              </button>
+            </>
           )}
         </div>
       </PageHeader>

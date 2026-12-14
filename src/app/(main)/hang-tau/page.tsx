@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
+import CatalogExcelImportButton from "@/components/ui/CatalogExcelImportButton";
 import DataTable from "@/components/ui/DataTable";
 import HangTauFormModal from "./components/HangTauFormModal";
 import { createColumnHelper } from "@tanstack/react-table";
@@ -131,13 +132,16 @@ export default function HangTauPage() {
             </div>
             
             {can("hang_tau", "them") && (
-              <button 
-                onClick={() => { setEditingData(null); setIsModalOpen(true); }}
-                className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center font-medium shadow-sm transition"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Thêm mới
-              </button>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <CatalogExcelImportButton entity="hang-tau" onSuccess={loadData} />
+                <button 
+                  onClick={() => { setEditingData(null); setIsModalOpen(true); }}
+                  className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center font-medium shadow-sm transition"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Thêm mới
+                </button>
+              </div>
             )}
           </div>
 
