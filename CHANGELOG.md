@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Đổi tên 2 cột `Mã nhà thầu` và `Tên nhà thầu` trên Danh sách nhà thầu (`nha-thau/page.tsx`, `catalogImportConfig.ts`)**: Đổi tiêu đề cột 1 (`maNhaThau`) thành `Tên nhà thầu` và cột 2 (`tenNhaThau`) thành `Mã nhà thầu`, đồng thời cập nhật đồng bộ thứ tự tiêu đề Nhập Excel tương ứng.
 - **Sửa lỗi Nhập Excel không nhận tiêu đề viết hoa (`CatalogExcelImportButton`, `/api/danh-muc/import`)**: Chuẩn hóa so sánh tên cột tiêu đề không phân biệt chữ hoa/thường và khoảng trắng thừa (`MÃ NHÀ THẦU` khớp với `Mã nhà thầu`), vẫn giữ nguyên điều kiện bắt buộc đúng tên và đúng thứ tự cột.
 - **Nạp 40 mã hãng tàu vào danh mục Hãng tàu (`DaiLy`)**: Nạp đủ 40 mã (`AEL`, `APL`, `ASL`, `CKL`, `CMA`, `CNC`, `COSCO`, `CUL`, `DJS`, `EMC`, `ESL`, `FESCO`, `HẢI`, `HED`, `HLB`, `HMM`, `INTERASIA`, `ISC`, `KMTC`, `MATSON`, `MSC`, `MSK`, `NSL`, `ONE`, `OOCL`, `PANCON`, `PANOCEAN`, `PIL`, `RCL`, `SINOTRAN`, `SITC`, `SJJ`, `SML`, `SNK`, `TSL`, `VIMC`, `WHL`, `YCK`, `YML`, `ZIM`) vào cột `Mã hãng tàu` (`maDaiLy`) và `Tên hãng tàu` (`tenDaiLy`), giữ nguyên giá trị `-` (tổng 41 bản ghi).
 - **Loại bỏ giá trị `Nội địa` khỏi Phân loại lô hàng**: Gỡ bỏ `Nội địa` khỏi form Thêm/Sửa (`LoHangFormModal`), bộ lọc & thanh chỉ số đáy (`Lô hàng`, `Điều xe`), badge bảng (`LoHangTable`) và API `/api/lo-hang`.

@@ -50,11 +50,11 @@ export default function NhaThauPage() {
 
   const columns = [
     columnHelper.accessor("maNhaThau", {
-      header: "Mã nhà thầu",
+      header: "Tên nhà thầu",
       cell: (info) => <span className="font-semibold text-blue-700">{info.getValue() || "-"}</span>,
     }),
     columnHelper.accessor("tenNhaThau", {
-      header: "Tên nhà thầu",
+      header: "Mã nhà thầu",
       cell: (info) => <span className="font-medium text-slate-900">{info.getValue()}</span>,
     }),
     columnHelper.accessor("soDienThoai", {

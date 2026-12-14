@@ -150,7 +150,7 @@ export const CATALOG_IMPORT_CONFIG: Record<CatalogEntityKey, CatalogImportDefini
   "nha-thau": {
     key: "nha-thau",
     title: "Danh sách nhà thầu",
-    headers: ["Mã nhà thầu", "Tên nhà thầu", "SĐT", "Địa chỉ", "Ghi chú"],
-    sampleRow: ["NT01", "CÔNG TY VẬN TẢI ABC", "0912345678", "Hải Phòng", ""],
+    headers: ["Tên nhà thầu", "Mã nhà thầu", "SĐT", "Địa chỉ", "Ghi chú"],
+    sampleRow: ["CÔNG TY VẬN TẢI ABC", "NT01", "0912345678", "Hải Phòng", ""],
   },
 };
