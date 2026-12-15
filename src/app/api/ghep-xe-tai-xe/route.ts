@@ -1,8 +1,6 @@
 import { checkPermission } from "@/lib/checkPermission";
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 export async function GET(req: Request) {
   try {
@@ -39,25 +37,31 @@ export async function POST(req: Request) {
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền thực hiện thao tác này" }), { status: 403, headers: { "Content-Type": "application/json" } });
 
     const body = await req.json();
-    
+    const parsedXeId = parseInt(String(body.xeId), 10);
+    if (!body.xeId || Number.isNaN(parsedXeId)) {
+      return NextResponse.json({ error: "Vui lòng chọn xe hợp lệ" }, { status: 400 });
+    }
+    const parsedRomoocId = body.romoocId ? parseInt(String(body.romoocId), 10) : null;
+    const parsedTaiXeId = body.taiXeId ? parseInt(String(body.taiXeId), 10) : null;
+
     // upsert by xeId
     const data = await prisma.ghepXeTaiXe.upsert({
-      where: { xeId: parseInt(body.xeId) },
+      where: { xeId: parsedXeId },
       update: {
-        romoocId: body.romoocId ? parseInt(body.romoocId) : null,
-        taiXeId: body.taiXeId ? parseInt(body.taiXeId) : null,
+        romoocId: parsedRomoocId && !Number.isNaN(parsedRomoocId) ? parsedRomoocId : null,
+        taiXeId: parsedTaiXeId && !Number.isNaN(parsedTaiXeId) ? parsedTaiXeId : null,
         ghiChu: body.ghiChu || null,
       },
       create: {
-        xeId: parseInt(body.xeId),
-        romoocId: body.romoocId ? parseInt(body.romoocId) : null,
-        taiXeId: body.taiXeId ? parseInt(body.taiXeId) : null,
+        xeId: parsedXeId,
+        romoocId: parsedRomoocId && !Number.isNaN(parsedRomoocId) ? parsedRomoocId : null,
+        taiXeId: parsedTaiXeId && !Number.isNaN(parsedTaiXeId) ? parsedTaiXeId : null,
         ghiChu: body.ghiChu || null,
-      }
+      },
     });
     return NextResponse.json({ data });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({ error: "Lỗi tạo bản ghi" }, { status: 500 });
+  } catch (error: any) {
+    console.error("POST /api/ghep-xe-tai-xe error:", error);
+    return NextResponse.json({ error: error?.message || "Lỗi tạo bản ghi" }, { status: 500 });
   }
 }
