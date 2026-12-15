@@ -91,6 +91,7 @@ export default function GiaCuocVoContFormModal({
         <option value="2.5T">2.5T</option>
         <option value="3.5T">3.5T</option>
         <option value="5T">5T</option>
+        <option value="7T">7T</option>
         <option value="8T">8T</option>
         <option value="khac">khac</option>
       </select>

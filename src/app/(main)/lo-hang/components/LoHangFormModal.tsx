@@ -60,6 +60,7 @@ const PRESET_LOAI_XE_CONT = [
   "2.5T",
   "3.5T",
   "5T",
+  "7T",
   "8T",
   "10T",
   "12T",
