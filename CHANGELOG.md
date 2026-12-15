@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Xóa toàn bộ danh sách Xe hiện tại (`Xe`, `seed-data.json`)**: Xóa toàn bộ 168 bản ghi xe trong cơ sở dữ liệu (đồng thời dọn 2 bản ghi `GhepXeTaiXe` phụ thuộc và gỡ `xeId` trên 52 lô hàng liên quan) và làm rỗng mảng `xe` trong `prisma/seed-data.json`.
 - **Xóa danh sách Tài xế cũ & Mặc định toàn bộ Xe là Nội bộ (`XeFormModal`, `/api/xe`, `seed-data.json`)**:
   - Xóa toàn bộ 153 bản ghi tài xế cũ trong CSDL và `prisma/seed-data.json` (gỡ liên kết `taiXeId` ở `GhepXeTaiXe` trước khi xóa).
   - Cập nhật toàn bộ danh sách phương tiện hiện có về `loaiNhaXe = "noi_bo"`, mặc định `noi_bo` khi tạo mới tại `/api/xe` và loại bỏ bảng chọn `Nội bộ / Ngoài` trong `XeFormModal.tsx`.
