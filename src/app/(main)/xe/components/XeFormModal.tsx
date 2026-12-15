@@ -51,7 +51,7 @@ export default function XeFormModal({
     setIsReadOnly(readOnly);
     if (initialData) {
       reset({
-        loaiNhaXe: initialData.loaiNhaXe || "noi_bo",
+        loaiNhaXe: "noi_bo",
         loaiPhuongTien: initialData.loaiPhuongTien || "",
         bienSoXe: initialData.bienSoXe, 
         loaiXe: initialData.loaiXe || "", 
@@ -82,7 +82,7 @@ export default function XeFormModal({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
+        body: JSON.stringify({ ...data, loaiNhaXe: "noi_bo" })
       });
       
       if (res.ok) {
@@ -110,22 +110,13 @@ export default function XeFormModal({
         <form id="xe-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <fieldset disabled={isReadOnly} className="space-y-4">
           
-    <div className="grid grid-cols-2 gap-4">
-      <div>
-        <label className="block text-sm font-medium mb-1">Loại nhà xe</label>
-        <select {...register("loaiNhaXe")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
-          <option value="noi_bo">Nội bộ</option>
-          <option value="ngoai">Ngoài</option>
-        </select>
-      </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">Loại phương tiện</label>
-        <select {...register("loaiPhuongTien")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
-          <option value="">Chọn loại</option>
-          <option value="xe_dau_keo">Xe đầu kéo</option>
-          <option value="xe_tai">Xe tải</option>
-        </select>
-      </div>
+    <div>
+      <label className="block text-sm font-medium mb-1">Loại phương tiện</label>
+      <select {...register("loaiPhuongTien")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
+        <option value="">Chọn loại</option>
+        <option value="xe_dau_keo">Xe đầu kéo</option>
+        <option value="xe_tai">Xe tải</option>
+      </select>
     </div>
 
     <div>

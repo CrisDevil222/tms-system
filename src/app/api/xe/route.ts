@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     }
     
     const data = await prisma.xe.create({
-      data: body
+      data: { ...body, loaiNhaXe: "noi_bo" }
     });
     return NextResponse.json({ data });
   } catch (error) {

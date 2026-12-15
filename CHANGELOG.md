@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Xóa danh sách Tài xế cũ & Mặc định toàn bộ Xe là Nội bộ (`XeFormModal`, `/api/xe`, `seed-data.json`)**:
+  - Xóa toàn bộ 153 bản ghi tài xế cũ trong CSDL và `prisma/seed-data.json` (gỡ liên kết `taiXeId` ở `GhepXeTaiXe` trước khi xóa).
+  - Cập nhật toàn bộ danh sách phương tiện hiện có về `loaiNhaXe = "noi_bo"`, mặc định `noi_bo` khi tạo mới tại `/api/xe` và loại bỏ bảng chọn `Nội bộ / Ngoài` trong `XeFormModal.tsx`.
 - **Khắc phục lỗi lưu/sửa Ghép Xe - Tài Xế (`GhepXeFormModal`, `/api/ghep-xe-tai-xe`)**: Chuyển API `/api/ghep-xe-tai-xe` và `[id]` sang dùng chung Neon `prisma` singleton (`@/lib/prisma`) kèm validate ID an toàn, đồng thời nâng cấp `GhepXeFormModal` sang `SearchableSelect` điều khiển qua `Controller` để không bị mất giá trị `xeId`/`romoocId`/`taiXeId` khi tải danh sách bất đồng bộ lúc mở Sửa.
 - **Đổi màu trạng thái `Chưa gán xe` sang màu đỏ (`LoHangTable`, `dieu-xe/page.tsx`)**: Cập nhật badge `Chưa gán xe` trên bảng Điều xe sang tông đỏ (`bg-red-50 text-red-700 border-red-200`) và chỉ số `Tổng xe chưa gán` ở thanh đáy sang `text-red-400`.
 - **Tìm kiếm gợi ý Nhà xe ngoài trong modal Gán xe (`DieuXeFormModal`)**: Thay `<select>` thuần ở ô `Tên nhà xe ngoài` bằng `SearchableSelect`, cho phép gõ ký tự bất kỳ (theo cả mã lẫn tên công ty nhà thầu, không phân biệt hoa/thường hay dấu) để lọc chọn nhanh.
