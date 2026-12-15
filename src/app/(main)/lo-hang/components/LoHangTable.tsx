@@ -1164,7 +1164,7 @@ export default function LoHangTable({
             )}
           >
             {row.trangThai === "chua_gan_xe" ? (
-              <span className="inline-flex items-center px-1 py-0.5 rounded font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <span className="inline-flex items-center px-1 py-0.5 rounded font-semibold bg-red-50 text-red-700 border border-red-200">
                 Chưa gán xe
               </span>
             ) : (

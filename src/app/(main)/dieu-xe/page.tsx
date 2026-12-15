@@ -539,7 +539,7 @@ export default function DieuXePage() {
             <div className="px-3 text-purple-300 whitespace-nowrap">CON&apos;T 40: <span className="text-white font-bold ml-1">{stats.cont40}</span></div>
             <div className="px-3 text-rose-300 whitespace-nowrap">CON&apos;T 45: <span className="text-white font-bold ml-1">{stats.cont45}</span></div>
             <div className="px-3 text-emerald-300 whitespace-nowrap">Tổng xe đã gán: <span className="text-white font-bold ml-1">{stats.daGan}</span></div>
-            <div className="px-3 text-orange-300 whitespace-nowrap">Tổng xe chưa gán: <span className="text-white font-bold ml-1">{stats.chuaGan}</span></div>
+            <div className="px-3 text-red-400 whitespace-nowrap">Tổng xe chưa gán: <span className="text-white font-bold ml-1">{stats.chuaGan}</span></div>
             <div className="px-3 text-sky-300 whitespace-nowrap">Xe VTHL đã gán: <span className="text-white font-bold ml-1">{stats.vthlDaGan}</span></div>
             <div className="pl-3 text-teal-300 whitespace-nowrap">Xe ngoài đã gán: <span className="text-white font-bold ml-1">{stats.ngoaiDaGan}</span></div>
           </div>
