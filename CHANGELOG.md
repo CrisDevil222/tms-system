@@ -5,6 +5,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+- **Bổ sung các loại container `40OT`, `20OT`, `40FR`, `20FR`, `40RF`, `20RF`, `40Tank`, `20Tank` (`LoHangFormModal`, `GiaCuocVoContFormModal`)**: Thêm đầy đủ 8 loại cont mới vào danh sách chọn loại xe/cont khi thêm mới, sửa lô hàng và giá cước vỏ cont.
 - **Bổ sung loại xe `7T` (`LoHangFormModal`, `GiaCuocVoContFormModal`)**: Thêm lựa chọn `7T` (nằm giữa `5T` và `8T`) vào danh sách loại xe/cont khi tạo mới, sửa lô hàng và bảng giá cước vỏ cont.
 - **Xóa toàn bộ danh sách Xe hiện tại (`Xe`, `seed-data.json`)**: Xóa toàn bộ 168 bản ghi xe trong cơ sở dữ liệu (đồng thời dọn 2 bản ghi `GhepXeTaiXe` phụ thuộc và gỡ `xeId` trên 52 lô hàng liên quan) và làm rỗng mảng `xe` trong `prisma/seed-data.json`.
 - **Xóa danh sách Tài xế cũ & Mặc định toàn bộ Xe là Nội bộ (`XeFormModal`, `/api/xe`, `seed-data.json`)**:

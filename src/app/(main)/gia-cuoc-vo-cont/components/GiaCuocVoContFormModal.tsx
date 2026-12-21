@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -87,6 +87,14 @@ export default function GiaCuocVoContFormModal({
         <option value="40DC">40DC</option>
         <option value="40HC">40HC</option>
         <option value="45HC">45HC</option>
+        <option value="40OT">40OT</option>
+        <option value="20OT">20OT</option>
+        <option value="40FR">40FR</option>
+        <option value="20FR">20FR</option>
+        <option value="40RF">40RF</option>
+        <option value="20RF">20RF</option>
+        <option value="40Tank">40Tank</option>
+        <option value="20Tank">20Tank</option>
         <option value="1.25T">1.25T</option>
         <option value="2.5T">2.5T</option>
         <option value="3.5T">3.5T</option>
