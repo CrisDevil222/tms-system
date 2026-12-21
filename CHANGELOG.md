@@ -1,11 +1,16 @@
 # CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**12/12/2026**).
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**21/12/2026**).
 
 ---
 
-## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Phân loại AIR
+## [21/12/2026] — Mở rộng danh mục Container & Chuẩn hóa Changelog theo ngày
 - **Bổ sung các loại container `40OT`, `20OT`, `40FR`, `20FR`, `40RF`, `20RF`, `40Tank`, `20Tank` (`LoHangFormModal`, `GiaCuocVoContFormModal`)**: Thêm đầy đủ 8 loại cont mới vào danh sách chọn loại xe/cont khi thêm mới, sửa lô hàng và giá cước vỏ cont.
+- **Phân tách `CHANGELOG.md` theo từng ngày**: Tách các cập nhật ngày `12/12`, `14/12`, `15/12`, `21/12/2026` thành từng mục ngày riêng biệt.
+
+---
+
+## [15/12/2026] — Dọn dữ liệu Xe/Tài xế cũ, Mặc định Xe Nội bộ, Sửa Ghép Xe & Màu trạng thái
 - **Bổ sung loại xe `7T` (`LoHangFormModal`, `GiaCuocVoContFormModal`)**: Thêm lựa chọn `7T` (nằm giữa `5T` và `8T`) vào danh sách loại xe/cont khi tạo mới, sửa lô hàng và bảng giá cước vỏ cont.
 - **Xóa toàn bộ danh sách Xe hiện tại (`Xe`, `seed-data.json`)**: Xóa toàn bộ 168 bản ghi xe trong cơ sở dữ liệu (đồng thời dọn 2 bản ghi `GhepXeTaiXe` phụ thuộc và gỡ `xeId` trên 52 lô hàng liên quan) và làm rỗng mảng `xe` trong `prisma/seed-data.json`.
 - **Xóa danh sách Tài xế cũ & Mặc định toàn bộ Xe là Nội bộ (`XeFormModal`, `/api/xe`, `seed-data.json`)**:
@@ -13,6 +18,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Cập nhật toàn bộ danh sách phương tiện hiện có về `loaiNhaXe = "noi_bo"`, mặc định `noi_bo` khi tạo mới tại `/api/xe` và loại bỏ bảng chọn `Nội bộ / Ngoài` trong `XeFormModal.tsx`.
 - **Khắc phục lỗi lưu/sửa Ghép Xe - Tài Xế (`GhepXeFormModal`, `/api/ghep-xe-tai-xe`)**: Chuyển API `/api/ghep-xe-tai-xe` và `[id]` sang dùng chung Neon `prisma` singleton (`@/lib/prisma`) kèm validate ID an toàn, đồng thời nâng cấp `GhepXeFormModal` sang `SearchableSelect` điều khiển qua `Controller` để không bị mất giá trị `xeId`/`romoocId`/`taiXeId` khi tải danh sách bất đồng bộ lúc mở Sửa.
 - **Đổi màu trạng thái `Chưa gán xe` sang màu đỏ (`LoHangTable`, `dieu-xe/page.tsx`)**: Cập nhật badge `Chưa gán xe` trên bảng Điều xe sang tông đỏ (`bg-red-50 text-red-700 border-red-200`) và chỉ số `Tổng xe chưa gán` ở thanh đáy sang `text-red-400`.
+
+---
+
+## [14/12/2026] — Nạp dữ liệu Khách hàng/Hãng tàu mới, Nhập/Xuất Excel & Tìm kiếm gợi ý
 - **Tìm kiếm gợi ý Nhà xe ngoài trong modal Gán xe (`DieuXeFormModal`)**: Thay `<select>` thuần ở ô `Tên nhà xe ngoài` bằng `SearchableSelect`, cho phép gõ ký tự bất kỳ (theo cả mã lẫn tên công ty nhà thầu, không phân biệt hoa/thường hay dấu) để lọc chọn nhanh.
 - **Cải thiện giao diện Danh sách nhà thầu & Đồng bộ Xuất Excel Lô hàng/Điều xe giống hệt màn hình**:
   - Cập nhật `nha-thau/page.tsx` và `NhaThauFormModal.tsx`: đồng bộ nhãn `Tên nhà thầu` (`maNhaThau`) và `Mã nhà thầu *` (`tenNhaThau`), rút gọn thông minh cột dài kèm tooltip đầy đủ, hiển thị tổng số lượng bản ghi.
@@ -36,6 +45,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Thêm nút **Nhập Excel** (`CatalogExcelImportButton` + `/api/danh-muc/import` + `catalogImportConfig.ts`) tại 9 màn hình Danh mục (`Khách hàng`, `Danh sách phương tiện`, `Rơ-mooc`, `Tài xế`, `Cảng/Depot`, `Tuyến đường`, `GW`, `Hãng tàu`, `Danh sách nhà thầu`), kiểm tra nghiêm ngặt tên cột và thứ tự cột phải khớp 100% với bảng trên web kèm nút **Tải file mẫu (.xlsx)**.
 - **Đồng bộ hiển thị loại xe `(-)` khi Sửa / Copy lô hàng (`LoHangFormModal`, `lo-hang/page.tsx`)**: Sửa fallback khi `loaiCont` rỗng/`null` từ `"20DC"` sang `"-"` để các lô hàng đang hiển thị `(-)` trên bảng khi mở menu Sửa hoặc Copy không bị tự động đổi thành `20DC`.
 - **Sửa lỗi mất hiển thị Phân loại khi chọn loại xe `(-)` (`LoHangTable`, `LoHangFormModal`)**: Bỏ điều kiện ép cột Phân loại thành `-` khi `loaiCont === "-"` trong `LoHangTable.tsx` để bảng Lô hàng và Điều xe luôn hiển thị đúng nhãn Phân loại (`Nhập FCL`, `Xuất FCL`, v.v.), đồng thời sửa lại logic chọn mặc định `"-"` khi mở Sửa lô hàng trong `LoHangFormModal.tsx`.
+
+---
+
+## [12/12/2026] — Hoàn thiện bố cục bảng, Nhập liệu trực tiếp, Chỉ số & Tài liệu triển khai
 - **Chuẩn hóa văn phong tài liệu triển khai (`README.md`, `DEPLOY_DOMAIN.md`)**: Lược bỏ các ghi chú nội bộ ("dùng trao đổi / đàm phán với Ban Giám Đốc", "khi đàm phán") để tài liệu mang tính chuyên nghiệp, trang trọng khi bàn giao.
 - **Bổ sung giải trình chi tiết về Vercel phục vụ trao đổi/đàm phán với doanh nghiệp (`README.md`, `DEPLOY_DOMAIN.md`)**: Giải thích rõ cơ chế vận hành của Vercel (Edge CDN, Serverless Functions, Zero-downtime & Rollback, SSL tự động), tính độc lập dữ liệu trên Neon PostgreSQL (không bị khóa chặt nhà cung cấp), so sánh gói Hobby vs Pro cho doanh nghiệp, và so sánh vận hành với VPS truyền thống.
 - **Rà soát & làm rõ tài liệu triển khai (`README.md`, `DEPLOY_DOMAIN.md`)**: Bổ sung phần tóm tắt dễ hiểu cho người vận hành, hướng dẫn khởi tạo project trên Vercel, lệnh tạo `AUTH_SECRET`, cảnh báo tách riêng `DATABASE_URL` Dev/Production, thời điểm thêm `AUTH_URL=https://hunglien.com.vn` để tránh lỗi redirect khi test trên `*.vercel.app`, và lưu ý xóa bản ghi DNS cũ khi trỏ `hunglien.com.vn`.
