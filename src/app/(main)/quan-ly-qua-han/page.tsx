@@ -1,5 +1,4 @@
 "use client";
-import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
@@ -7,7 +6,6 @@ import { AlertCircle, FileWarning, Briefcase, FileCheck } from "lucide-react";
 import { format } from "date-fns";
 
 export default function QuanLyQuaHanPage() {
-  const { can } = usePermissions();
   const [data, setData] = useState<any>({ vatTuHetHang: [], taiXeQuaHan: [], hopDongQuaHan: [], dangKiemQuaHan: [], hopDongKinhTeKhachHangQuaHan: [] });
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);

@@ -1,9 +1,8 @@
 ﻿"use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import TipTapEditor from "./TipTapEditor";
 import { Save, Eye, ArrowLeft, Loader2, History } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/ui/PageHeader";
 

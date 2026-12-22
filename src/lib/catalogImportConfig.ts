@@ -9,7 +9,7 @@ export type CatalogEntityKey =
   | "dai-ly"
   | "nha-thau";
 
-export interface CatalogImportDefinition {
+interface CatalogImportDefinition {
   key: CatalogEntityKey;
   title: string;
   maChucNang?: string;

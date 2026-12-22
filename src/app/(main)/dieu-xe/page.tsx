@@ -50,7 +50,7 @@ export default function DieuXePage() {
     try {
       const saved = localStorage.getItem("tms_dieu_xe_filter_expanded");
       if (saved === "true") setIsFilterExpanded(true);
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   const toggleFilterExpanded = () => {
@@ -58,7 +58,7 @@ export default function DieuXePage() {
       const next = !prev;
       try {
         localStorage.setItem("tms_dieu_xe_filter_expanded", String(next));
-      } catch (e) {}
+      } catch (e) { }
       return next;
     });
   };
@@ -68,14 +68,14 @@ export default function DieuXePage() {
     const defaultTo = getLocalYMD(1);
     return Boolean(
       (search && search.trim() !== "") ||
-        (maKhachHang && maKhachHang !== "") ||
-        (nhaXe && nhaXe.trim() !== "") ||
-        (bks && bks.trim() !== "") ||
-        (laiXe && laiXe.trim() !== "") ||
-        (loaiHangFilter && loaiHangFilter !== "") ||
-        ganXeFilter !== "tat_ca" ||
-        (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
-        (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
+      (maKhachHang && maKhachHang !== "") ||
+      (nhaXe && nhaXe.trim() !== "") ||
+      (bks && bks.trim() !== "") ||
+      (laiXe && laiXe.trim() !== "") ||
+      (loaiHangFilter && loaiHangFilter !== "") ||
+      ganXeFilter !== "tat_ca" ||
+      (ngayKeoVeTu && ngayKeoVeTu !== defaultFrom) ||
+      (ngayKeoVeDen && ngayKeoVeDen !== defaultTo)
     );
   }, [search, maKhachHang, nhaXe, bks, laiXe, loaiHangFilter, ganXeFilter, ngayKeoVeTu, ngayKeoVeDen]);
 
@@ -98,7 +98,7 @@ export default function DieuXePage() {
     try {
       const saved = localStorage.getItem("tms_lo_hang_compact");
       if (saved !== null) setIsCompact(saved === "true");
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   const toggleCompact = () => {
@@ -106,7 +106,7 @@ export default function DieuXePage() {
       const next = !prev;
       try {
         localStorage.setItem("tms_lo_hang_compact", String(next));
-      } catch (e) {}
+      } catch (e) { }
       return next;
     });
   };
@@ -135,7 +135,7 @@ export default function DieuXePage() {
       .then((res) => {
         if (res.data) setKhachHangs(res.data);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const loadData = async () => {
@@ -494,7 +494,6 @@ export default function DieuXePage() {
             data={data}
             loading={loading}
             mode="dieu-xe"
-            onRefresh={loadData}
             onRowClick={handleRowClick}
             onRowDoubleClick={canDispatch ? handleOpenGanXe : undefined}
             selectedRowId={selectedRowId || undefined}

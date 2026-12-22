@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Wrench, Shield, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Ship, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search } from "lucide-react";
+import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search } from "lucide-react";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -136,7 +136,7 @@ export default function Sidebar() {
 
       <div className="flex-1 overflow-y-auto py-2">
         <nav className="px-3 space-y-1">
-          {MENU_DATA.map((group, gIdx) => {
+          {MENU_DATA.map((group) => {
             const filteredItems = group.items.filter((item: any) => {
               if (item.maChucNang && !isLoading && !can(item.maChucNang, "xem")) return false;
               if (isSearching && !item.name.toLowerCase().includes(lowerSearch)) return false;

@@ -25,7 +25,7 @@ export default function XuatKhoFormModal({
   const [xeOptions, setXeOptions] = useState<any[]>([]);
   const [vatTuOptions, setVatTuOptions] = useState<any[]>([]);
 
-  const { register, handleSubmit, formState: { errors }, reset, control, watch, setValue } = useForm<any>({
+  const { register, handleSubmit, formState: { errors }, reset, control } = useForm<any>({
     resolver: zodResolver(schema),
   });
 

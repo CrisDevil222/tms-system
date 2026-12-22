@@ -131,7 +131,7 @@ export default function LoHangDetailsModal({
                   {data.lichSuTrangThai?.length === 0 ? (
                     <div className="pl-6 text-sm text-gray-500 italic">Chưa có thay đổi trạng thái nào.</div>
                   ) : (
-                    data.lichSuTrangThai.map((history: any, index: number) => (
+                    data.lichSuTrangThai.map((history: any) => (
                       <div key={history.id} className="relative pl-6">
                         <div className={clsx(
                           "absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 bg-white",

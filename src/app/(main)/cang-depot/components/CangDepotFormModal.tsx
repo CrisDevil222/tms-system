@@ -11,8 +11,6 @@ const schema = z.object({
   tenCang: z.string().min(1, "Không được trống"), loai: z.string().optional(), diaChi: z.string().optional(), ghiChu: z.string().optional(),
 });
 
-type FormData = z.infer<typeof schema>;
-
 export default function CangDepotFormModal({ 
   isOpen, onClose, initialData, onSuccess 
 }: { 

@@ -282,11 +282,6 @@ export default function LoHangPage() {
     }
   };
 
-  const handleView = (id: number) => {
-    setViewId(id);
-    setIsDetailsOpen(true);
-  };
-
   const handleDelete = async (id: number) => {
     if (confirm("Bạn có chắc chắn muốn xóa lô hàng này?")) {
       const res = await fetch(`/api/lo-hang/${id}`, { method: "DELETE" });
@@ -678,15 +673,10 @@ export default function LoHangPage() {
           <LoHangTable 
             data={data}
             loading={loading} 
-            onEdit={canEdit ? handleEdit : undefined}
-            onView={handleView}
-            onRefresh={handleRefresh}
             onRowClick={handleRowClick}
             onRowDoubleClick={canEdit ? handleEdit : undefined}
             selectedRowId={selectedRowId || undefined}
             isCompact={isCompact}
-            onDelete={canDelete ? handleDelete : undefined}
-            onPrint={canPrint ? handlePrint : undefined}
             canEditPhone={canEditPhone}
           />
         )}

@@ -91,7 +91,6 @@ function getTodayLocalYMD(): string {
 interface TransportRow {
   id: number;
   selectedType: string;
-  customType: string;
   soLuong: string;
 }
 
@@ -132,7 +131,7 @@ export default function LoHangFormModal({
   // Màn 2: 2-column transport table states (Create mode)
   const nextRowIdRef = useRef(2);
   const [transportRows, setTransportRows] = useState<TransportRow[]>([
-    { id: 1, selectedType: "", customType: "", soLuong: "" },
+    { id: 1, selectedType: "", soLuong: "" },
   ]);
   const [transportError, setTransportError] = useState<string>("");
 
@@ -256,7 +255,7 @@ export default function LoHangFormModal({
       });
     } else {
       nextRowIdRef.current = 2;
-      setTransportRows([{ id: 1, selectedType: "", customType: "", soLuong: "" }]);
+      setTransportRows([{ id: 1, selectedType: "", soLuong: "" }]);
       setDetailValues({});
       setEditLoaiContSelect("20DC");
       setEditCustomLoaiCont("");
@@ -290,10 +289,7 @@ export default function LoHangFormModal({
   const transportGroups = useMemo<TransportGroup[]>(() => {
     const groups: TransportGroup[] = [];
     for (const row of transportRows) {
-      const name =
-        row.selectedType === "__custom__"
-          ? row.customType.trim()
-          : row.selectedType.trim();
+      const name = row.selectedType.trim();
       const qty = parseInt(row.soLuong || "", 10);
       if (name && !Number.isNaN(qty) && qty > 0) {
         groups.push({ key: `row:${row.id}`, loaiCont: name, qty });
@@ -312,7 +308,7 @@ export default function LoHangFormModal({
 
   const handleTransportRowChange = (
     id: number,
-    field: "selectedType" | "customType" | "soLuong",
+    field: "selectedType" | "soLuong",
     rawVal: string
   ) => {
     setTransportError("");
@@ -327,14 +323,14 @@ export default function LoHangFormModal({
     setTransportError("");
     setTransportRows(prev => [
       ...prev,
-      { id: nextRowIdRef.current++, selectedType: "", customType: "", soLuong: "" },
+      { id: nextRowIdRef.current++, selectedType: "", soLuong: "" },
     ]);
   };
 
   const handleRemoveTransportRow = (id: number) => {
     setTransportRows(prev => {
       if (prev.length <= 1) {
-        return [{ id: nextRowIdRef.current++, selectedType: "", customType: "", soLuong: "" }];
+        return [{ id: nextRowIdRef.current++, selectedType: "", soLuong: "" }];
       }
       return prev.filter(r => r.id !== id);
     });
@@ -387,10 +383,7 @@ export default function LoHangFormModal({
     setTransportError("");
     setFormErrorSummary("");
     for (const row of transportRows) {
-      const name =
-        row.selectedType === "__custom__"
-          ? row.customType.trim()
-          : row.selectedType.trim();
+      const name = row.selectedType.trim();
       const qty = parseInt(row.soLuong || "", 10);
       if (!name && !Number.isNaN(qty) && qty > 0) {
         const msg = "Vui lòng chọn hoặc nhập loại xe/cont cho dòng đã điền số lượng.";
@@ -1168,9 +1161,6 @@ export default function LoHangFormModal({
             </>
           )}
 
-          <datalist id="cang-depots-list">
-            {cangDepots.map(c => <option key={c.value} value={c.label} />)}
-          </datalist>
         </form>
       </div>
 

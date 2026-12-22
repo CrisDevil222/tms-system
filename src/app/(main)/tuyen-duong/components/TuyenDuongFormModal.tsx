@@ -11,8 +11,6 @@ const schema = z.object({
   tenTuyen: z.string().min(1, "Không được trống"), diemDi: z.string().optional(), diemDen: z.string().optional(), khoangCachKm: z.coerce.number().optional(), ghiChu: z.string().optional(),
 });
 
-type FormData = z.infer<typeof schema>;
-
 export default function TuyenDuongFormModal({ 
   isOpen, onClose, initialData, onSuccess 
 }: { 

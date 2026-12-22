@@ -1,14 +1,8 @@
 ﻿"use client";
-import { usePermissions } from "@/hooks/usePermissions";
 
-import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Edit, Eye, Trash2 } from "lucide-react";
+import { Edit, Eye } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useState } from "react";

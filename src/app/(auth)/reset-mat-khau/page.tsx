@@ -2,7 +2,7 @@
 import { useState, Suspense } from "react";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 function ResetPasswordForm() {
   const [password, setPassword] = useState("");

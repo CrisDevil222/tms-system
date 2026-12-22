@@ -1,6 +1,18 @@
 # CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**21/12/2026**).
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**22/12/2026**).
+
+---
+
+## [22/12/2026] — Dọn dẹp mã nguồn dư thừa toàn hệ thống
+- **Xóa trang, component, API route & file cũ không còn sử dụng**:
+  - Giao diện: xóa `/demo` (`src/app/(main)/demo`), `/hang-tau` (`src/app/(main)/hang-tau` — giữ nguyên `/api/hang-tau` cho cột `GW`), và `src/components/ui/ClientSidebarWrapper.tsx`.
+  - API: xóa `src/app/api/lo-hang/[id]/print-lenh-van-chuyen/route.ts` và `src/app/api/vai-tro/[id]/route.ts`.
+  - File cũ: xóa `prisma/seed.js`, `dev.db`, `prisma/dev.db`, `CLAUDE.md`.
+- **Dọn code chết & thư viện npm thừa (giữ nguyên `prisma/schema.prisma` và dữ liệu)**:
+  - Gỡ 3 package không dùng (`csv-parse`, `html-react-parser`, `tailwind-merge`), giữ nguyên `@tiptap/pm`.
+  - Dọn import, prop, state và hàm chết trong `LoHangTable.tsx` (kèm bỏ prop thừa ở `lo-hang/page.tsx`, `dieu-xe/page.tsx`), `LoHangFormModal.tsx` (`cang-depots-list`, `TransportRow.customType` — giữ `hangTaus` & `editCustomLoaiCont`), `/api/lo-hang/route.ts` (`tiers`, nhánh `soLuongCont20/40/45` cũ), `mau-don-phieu/[id]/route.ts`, `catalogImportConfig.ts`, `Sidebar.tsx`, `useMouseDragScroll.ts`, `TemplateEditor.tsx`, `TemplatesTable.tsx` và các form modal liên quan.
+  - Kiểm chứng `npm run build` thành công (`84/84` trang) và `0` lỗi TypeScript mới phát sinh.
 
 ---
 

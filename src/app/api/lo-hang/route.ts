@@ -334,8 +334,8 @@ export async function GET(req: NextRequest) {
     for (const dateKey of sortedDateKeys) {
       const dateRows = dateBuckets.get(dateKey)!;
 
-      // 2. Group by Phân loại tier (0..9)
-      const tiers: (typeof allMeta)[] = [[], [], [], [], [], [], [], [], [], []];
+      // 2. Group by Phân loại tier (0..6)
+      const tiers: (typeof allMeta)[] = [[], [], [], [], [], [], []];
       for (const row of dateRows) {
         tiers[getOrderTier(row.loaiHang, row.isHangChiDinh)].push(row);
       }
@@ -524,22 +524,11 @@ export async function POST(req: NextRequest) {
         );
       }
     } else {
-      const q20 = Math.max(0, parseInt(String(body.soLuongCont20 || 0), 10) || 0);
-      const q40 = Math.max(0, parseInt(String(body.soLuongCont40 || 0), 10) || 0);
-      const q45 = Math.max(0, parseInt(String(body.soLuongCont45 || 0), 10) || 0);
-      const totalCont = q20 + q40 + q45;
-
-      if (totalCont > 1) {
-        for (let i = 0; i < q20; i++) rowsToCreate.push({ loaiCont: "20DC", soChi: body.soChi || null, soSeal: body.soSeal || null });
-        for (let i = 0; i < q40; i++) rowsToCreate.push({ loaiCont: "40DC", soChi: body.soChi || null, soSeal: body.soSeal || null });
-        for (let i = 0; i < q45; i++) rowsToCreate.push({ loaiCont: "45HC", soChi: body.soChi || null, soSeal: body.soSeal || null });
-      } else {
-        rowsToCreate.push({
-          loaiCont: body.loaiCont ? String(body.loaiCont).trim() : "",
-          soChi: body.soChi || null,
-          soSeal: body.soSeal || null,
-        });
-      }
+      rowsToCreate.push({
+        loaiCont: body.loaiCont ? String(body.loaiCont).trim() : "",
+        soChi: body.soChi || null,
+        soSeal: body.soSeal || null,
+      });
     }
 
     let parsedHangTauId = body.hangTauId ? parseInt(String(body.hangTauId), 10) : null;

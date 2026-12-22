@@ -1,18 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { format } from "date-fns";
-import {
-  MoreHorizontal,
-  Edit,
-  Trash2,
-  Printer,
-  Eye,
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
 import clsx from "clsx";
-import StatusBadge, { StatusType } from "@/components/ui/StatusBadge";
 import { attachMouseDragScroll } from "@/hooks/useMouseDragScroll";
 
 export type LoHangType = {
@@ -54,24 +43,6 @@ export type LoHangType = {
   tenNhaXeNgoai?: string | null;
   ghiChu?: string | null;
   [key: string]: any;
-};
-
-const TRANG_THAI_STATUS: Record<string, StatusType> = {
-  "chua_gan_xe": "warning",
-  "da_gan_xe": "info",
-  "dang_van_chuyen": "info",
-  "cat_mooc_ha_cont": "info",
-  "hoan_tat": "success",
-  "huy": "danger",
-};
-
-const TRANG_THAI_LABELS: Record<string, string> = {
-  "chua_gan_xe": "Chưa gán xe",
-  "da_gan_xe": "Đã gán xe",
-  "dang_van_chuyen": "Đang vận chuyển",
-  "cat_mooc_ha_cont": "Cắt mooc hạ cont",
-  "hoan_tat": "Hoàn tất",
-  "huy": "Hủy",
 };
 
 // ĐỘ RỘNG MẶC ĐỊNH CO DÃN VỪA KHÍT MÀN HÌNH 1920x1080 KHÔNG CẦN THANH CUỘN NGANG
@@ -221,43 +192,24 @@ function InlineEditableCell({
 
 interface LoHangTableProps {
   data?: LoHangType[];
-  groupedData?: Record<string, LoHangType[]>;
   loading: boolean;
   mode?: "lo-hang" | "dieu-xe";
-  onEdit?: (row: any) => void;
-  onView?: (id: number) => void;
-  onRefresh?: () => void;
   onRowClick?: (row: any) => void;
   onRowDoubleClick?: (row: any) => void;
   selectedRowId?: number;
   isCompact?: boolean;
-  onDelete?: (id: number) => void;
-  onPrint?: (id: number) => void;
   canEditPhone?: boolean;
 }
 export default function LoHangTable({
   data = [],
-  groupedData,
   loading, 
   mode = "lo-hang",
-  onEdit, 
-  onView, 
-  onRefresh, 
   onRowClick, 
   onRowDoubleClick,
   selectedRowId,
   isCompact = true,
-  onDelete,
-  onPrint,
   canEditPhone = true,
 }: LoHangTableProps) {
-  const [activeDropdown, setActiveDropdown] = useState<{
-    row: LoHangType;
-    top: number;
-    left: number;
-    openUpward: boolean;
-  } | null>(null);
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [resizingCol, setResizingCol] = useState<string | null>(null);
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
@@ -370,22 +322,6 @@ export default function LoHangTable({
     });
   };
 
-  // Close dropdown on window scroll, table scroll, or resize
-  useEffect(() => {
-    const handleClose = () => {
-      setActiveDropdown(null);
-    };
-
-    if (activeDropdown) {
-      window.addEventListener("scroll", handleClose, true);
-      window.addEventListener("resize", handleClose);
-      return () => {
-        window.removeEventListener("scroll", handleClose, true);
-        window.removeEventListener("resize", handleClose);
-      };
-    }
-  }, [activeDropdown]);
-
   // Enable Shift + Wheel horizontal scroll
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -451,78 +387,6 @@ export default function LoHangTable({
 
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
-  };
-
-  const toggleGroup = (groupName: string) => {
-    setCollapsedGroups(prev => ({
-      ...prev,
-      [groupName]: !prev[groupName]
-    }));
-  };
-
-  const handleOpenDropdown = (e: React.MouseEvent<HTMLButtonElement>, row: LoHangType) => {
-    e.stopPropagation();
-    if (activeDropdown?.row.id === row.id) {
-      setActiveDropdown(null);
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const dropdownHeight = 175;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const openUpward = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
-
-    setActiveDropdown({
-      row,
-      top: openUpward ? rect.top - 6 : rect.bottom + 6,
-      left: Math.max(10, rect.right - 176),
-      openUpward,
-    });
-  };
-
-  const handleDelete = async (id: number) => {
-    if (confirm("Bạn có chắc chắn muốn xóa lô hàng này?")) {
-      const res = await fetch(`/api/lo-hang/${id}`, { method: "DELETE" });
-      if (res.status === 403) {
-        const json = await res.json();
-        alert(json.error || "Bạn không có quyền thực hiện thao tác này");
-        return;
-      }
-      if (res.ok && onRefresh) onRefresh();
-    }
-  };
-
-  const handlePrint = async (id: number) => {
-    try {
-      const tplRes = await fetch("/api/mau-don-phieu");
-      const tplData = await tplRes.json();
-      const firstTemplate = tplData.data?.find((t: any) => t.loaiMau === "lenh_van_chuyen");
-
-      if (!firstTemplate) {
-        alert("Chưa có mẫu in lệnh vận chuyển nào trong hệ thống.");
-        return;
-      }
-
-      const res = await fetch("/api/render-document", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          templateId: firstTemplate.id,
-          entityType: "LoHang",
-          entityId: id,
-        })
-      });
-
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        window.open(url, '_blank');
-      } else {
-        alert("Lỗi khi render PDF");
-      }
-    } catch (e) {
-      alert("Lỗi khi render PDF");
-    }
   };
 
   // Dynamic sticky offsets (khóa cột từ STT đến hết Chi tiết hàng)

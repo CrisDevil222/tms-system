@@ -19,8 +19,6 @@ const schema = z.object({
   ghiChu: z.string().optional(),
 });
 
-type FormData = z.infer<typeof schema>;
-
 export default function RoMoocFormModal({ 
   isOpen, 
   onClose, 
