@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [22/12/2026] — Dọn dẹp mã nguồn dư thừa toàn hệ thống
+- **Vá lỗ hổng bảo mật & Bổ sung xác thực API**:
+  - Bổ sung kiểm tra đăng nhập `auth()` (trả về `401` nếu chưa đăng nhập) cho 6 API route nội bộ còn thiếu: `chuc-nang`, `vai-tro`, `dashboard/summary`, `dai-ly`, `dai-ly/[id]`, `mau-don-phieu/[id]`.
+  - Chạy `npm audit fix` (an toàn, không `--force`) giảm từ **10 lỗ hổng** xuống còn **2** (vá xong `ws`, `sharp`, `source-map-js`, `semver`, `zod`, `chromium-bidi`, `puppeteer`, `puppeteer-core`). Kiểm chứng `npm run build` pass (`84/84` trang).
 - **Xóa trang, component, API route & file cũ không còn sử dụng**:
   - Giao diện: xóa `/demo` (`src/app/(main)/demo`), `/hang-tau` (`src/app/(main)/hang-tau` — giữ nguyên `/api/hang-tau` cho cột `GW`), và `src/components/ui/ClientSidebarWrapper.tsx`.
   - API: xóa `src/app/api/lo-hang/[id]/print-lenh-van-chuyen/route.ts` và `src/app/api/vai-tro/[id]/route.ts`.

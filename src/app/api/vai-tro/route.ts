@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { auth } from "@/auth";
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
     const vaiTros = await prisma.vaiTro.findMany({
       orderBy: { createdAt: 'asc' },
       include: {
@@ -23,6 +28,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
     const { tenVaiTro, moTa } = await req.json();
     if (!tenVaiTro) return NextResponse.json({ error: "Tên vai trò không được để trống" }, { status: 400 });
 
