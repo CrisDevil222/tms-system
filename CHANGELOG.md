@@ -1,6 +1,14 @@
 # CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**22/12/2026**).
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**25/12/2026**).
+
+---
+
+## [25/12/2026] — Định dạng file Xuất Excel giống hệt bảng trên web
+- **Nâng cấp xuất Excel có định dạng đầy đủ (`exportLoHangExcel.ts`, `exceljs`)**: Chuyển xuất Excel Lô hàng & Điều xe sang `exceljs` để giữ nguyên định dạng trực quan giống bảng trên web:
+  - Dòng tiêu đề in đậm, nền xám nhạt (`#F1F5F9`), viền rõ nét, tự động xuống dòng, bật sẵn `AutoFilter` và cố định dòng tiêu đề + các cột đầu giống web (`Freeze Panes`).
+  - Màu nền & chữ badge chuẩn cho từng **Phân loại** (`Nhập FCL`, `Nhập LCL`, `Xuất FCL`, `Xuất LCL`, `Chuyển kho`, `Chỉ định`) và **Trạng thái** (`Chưa gán xe` đỏ, `Đã gán xe` xanh lá).
+  - Tô màu vàng dòng **Hàng chỉ định**, tô đỏ ô/dòng trùng **SEAL #**, sọc xen kẽ các dòng thường, căn lề chuẩn, ép định dạng text (`@`) cho `Số tờ khai`, `Bill/Booking`, `SEAL #`, `SĐT` để không mất số 0 đầu.
 
 ---
 
