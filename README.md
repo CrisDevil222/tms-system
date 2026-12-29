@@ -289,3 +289,9 @@ Vào nhóm **Danh mục** ở thanh menu bên trái để quản lý ngân hàng
 - **Kế toán**: Theo dõi *Công nợ*, *Tạm ứng*, *Thu chi lái xe*, *Lương lái xe*.
 - **Báo cáo**: Tổng hợp báo cáo *Doanh thu - Lợi nhuận*, *Công nợ*, *Lương lái xe*, *Sửa chữa*.
 - **Cấu hình (`/cau-hinh`)** *(dành cho Admin)*: Tạo tài khoản người dùng, thiết lập **Vai trò** (như *CSKH*, *Điều hành*, *Kế toán*, *Quản lý*) và tick chọn chi tiết 6 quyền (*Xem, Thêm, Sửa, Xóa, In ấn, Xuất dữ liệu*) cho từng màn hình.
+
+---
+
+## 👥 Contributors
+- **Son Pham Hoang** (`@CrisDevil222`)
+- **Viet Anh Nguyen** (`@TreeAmI`)
