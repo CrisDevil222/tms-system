@@ -10,6 +10,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Bổ sung logo **Hung Lien Logistics** tách nền trong suốt (`/images/hung-lien-logo.png`) căn giữa phía trên khung đăng nhập, kèm lớp nền sáng nhẹ giúp chữ thương hiệu sắc nét.
   - Bố cục form đăng nhập kính mờ trung tâm giữ nguyên toàn bộ chức năng xác thực (`Email`, `Mật khẩu`, hiện/ẩn mật khẩu, `Nhớ mật khẩu`, `Quên mật khẩu?`, nút `Đăng nhập` tông đỏ thương hiệu Hùng Liên).
   - Bổ sung chân trang bản quyền căn giữa dưới cùng: `2026. Bản quyền thuộc về DNVT Hùng Liên.`.
+- **Sửa lỗi middleware chặn file tĩnh trên trang Đăng nhập (`src/middleware.ts`)**: Loại trừ `/images/` và các file ảnh tĩnh (`.png`, `.jpg`, `.webp`, `.svg`, `.ico`) khỏi auth matcher để ảnh nền và logo hiển thị bình thường trước khi đăng nhập.
 
 ---
 
