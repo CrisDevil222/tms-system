@@ -1,6 +1,15 @@
 # CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**25/12/2026**).
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**29/12/2026**).
+
+---
+
+## [29/12/2026] — Thiết kế lại giao diện trang Đăng nhập thương hiệu Hùng Liên
+- **Thiết kế lại trang Đăng nhập (`src/app/(auth)/login/page.tsx`)**:
+  - Sử dụng ảnh nền ghép chéo 16:9 độ phân giải 4K (`/images/login-bg.webp`, kết hợp cảnh đô thị đêm & cảng container với hiệu ứng chuyển tiếp mờ chéo từ góc trên phải xuống góc dưới trái) ở mức **transparent 60%** (`opacity-40` trên nền trắng).
+  - Bổ sung logo **Hung Lien Logistics** tách nền trong suốt (`/images/hung-lien-logo.png`) căn giữa phía trên khung đăng nhập, kèm lớp nền sáng nhẹ giúp chữ thương hiệu sắc nét.
+  - Bố cục form đăng nhập kính mờ trung tâm giữ nguyên toàn bộ chức năng xác thực (`Email`, `Mật khẩu`, hiện/ẩn mật khẩu, `Nhớ mật khẩu`, `Quên mật khẩu?`, nút `Đăng nhập` tông đỏ thương hiệu Hùng Liên).
+  - Bổ sung chân trang bản quyền căn giữa dưới cùng: `2026. Bản quyền thuộc về DNVT Hùng Liên.`.
 
 ---
 

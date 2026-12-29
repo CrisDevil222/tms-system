@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
-import { Loader2, Truck, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -46,7 +46,7 @@ export default function LoginPage() {
         router.push("/");
         router.refresh();
       }
-    } catch (err) {
+    } catch {
       setError("Có lỗi xảy ra, vui lòng thử lại.");
     } finally {
       setLoading(false);
@@ -54,105 +54,126 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left side (Gradient) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-900 via-blue-800 to-primary flex-col justify-between p-12 text-white">
-        <div>
-          <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6 mb-8">
-            <Truck className="w-10 h-10 text-white transform rotate-6" />
-          </div>
-          <h1 className="text-4xl font-extrabold tracking-tight mb-4 leading-tight">
-            PHẦN MỀM <br /> QUẢN TRỊ VẬN TẢI
-          </h1>
-          <p className="text-blue-100 text-lg max-w-md">
-            Hệ thống quản lý toàn diện dành cho doanh nghiệp vận tải Việt Nam. Quản lý lô hàng, xe, tài xế và mẫu in chuyên nghiệp.
-          </p>
-        </div>
-        
-        {/* Simple SVG Illustration */}
-        <div className="opacity-80">
-          <svg viewBox="0 0 800 400" className="w-full max-w-lg" xmlns="http://www.w3.org/2000/svg">
-            <path d="M100,300 L700,300" stroke="rgba(255,255,255,0.2)" strokeWidth="4" />
-            <rect x="250" y="150" width="300" height="120" rx="10" fill="rgba(255,255,255,0.15)" />
-            <rect x="560" y="200" width="90" height="70" rx="10" fill="rgba(255,255,255,0.25)" />
-            <circle cx="320" cy="280" r="25" fill="rgba(255,255,255,0.3)" />
-            <circle cx="480" cy="280" r="25" fill="rgba(255,255,255,0.3)" />
-            <circle cx="610" cy="280" r="25" fill="rgba(255,255,255,0.3)" />
-            <path d="M560,200 L610,160 L650,200" fill="rgba(255,255,255,0.15)" />
-          </svg>
-        </div>
-      </div>
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-between bg-white px-5 pt-7 pb-6 overflow-x-hidden">
+      {/* Background image (60% transparent over white) */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-40 pointer-events-none"
+        style={{ backgroundImage: "url('/images/login-bg.webp')" }}
+      />
 
-      {/* Right side (Form) */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-white p-8 sm:p-12">
-        <div className="w-full max-w-md">
-          <div className="lg:hidden flex justify-center mb-8">
-            <div className="w-16 h-16 bg-primary-600 rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
-              <Truck className="w-10 h-10 text-white transform rotate-6" />
-            </div>
+      {/* Soft radial lift behind top-center logo so dark typography stays crisp */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-[1] pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 42% 30% at 50% 17%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.14) 62%, rgba(255, 255, 255, 0) 100%)",
+        }}
+      />
+
+      {/* Main Centered Stack: Transparent Logo + Login Card */}
+      <main className="relative z-[2] w-full max-w-[460px] mt-3 sm:mt-4 mb-auto flex flex-col items-center gap-7 sm:gap-8">
+        <div className="w-full flex justify-center items-center px-3 py-1">
+          <img
+            src="/images/hung-lien-logo.png"
+            alt="Hung Lien Logistics"
+            className="h-40 sm:h-52 w-auto object-contain select-none drop-shadow-[0_2px_12px_rgba(255,255,255,0.92)]"
+          />
+        </div>
+
+        <section
+          aria-label="Đăng nhập hệ thống"
+          className="w-full bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-[20px] shadow-[0_20px_45px_-12px_rgba(15,23,42,0.22),0_4px_16px_-4px_rgba(15,23,42,0.08)] px-6 sm:px-8 py-7 sm:py-8"
+        >
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-1.5">
+              Đăng nhập tài khoản
+            </h1>
+            <p className="text-[13.5px] text-slate-500">
+              Hệ thống Quản trị Vận tải — Hùng Liên Logistics
+            </p>
           </div>
-          
-          <h2 className="text-3xl font-bold text-slate-900 mb-2">Đăng nhập tài khoản</h2>
-          <p className="text-slate-500 mb-8">Vui lòng nhập thông tin để truy cập hệ thống</p>
-          
-          <form className="space-y-6" onSubmit={handleSubmit}>
+
+          <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+              <label
+                htmlFor="login-email"
+                className="block text-[13.5px] font-semibold text-slate-700 mb-1.5"
+              >
+                Tên đăng nhập / Email
+              </label>
               <input
+                id="login-email"
                 type="email"
                 required
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition"
-                placeholder="admin@demo.com"
+                className="w-full px-3.5 py-2.5 text-[14.5px] text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-xl shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-[3px] focus:ring-[#c8102e]/15 focus:border-[#c8102e] transition"
+                placeholder="admin@hunglien.com.vn"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu</label>
+              <label
+                htmlFor="login-password"
+                className="block text-[13.5px] font-semibold text-slate-700 mb-1.5"
+              >
+                Mật khẩu
+              </label>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 border border-slate-300 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition pr-10"
+                  className="w-full px-3.5 py-2.5 pr-11 text-[14.5px] text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-xl shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-[3px] focus:ring-[#c8102e]/15 focus:border-[#c8102e] transition"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  className="absolute inset-y-0 right-1.5 my-auto h-8 w-8 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
                 >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5" />
+                  ) : (
+                    <Eye className="h-5 w-5" />
+                  )}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
+            <div className="flex items-center justify-between text-[13.5px]">
+              <label
+                htmlFor="remember-me"
+                className="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none mb-0 font-normal"
+              >
                 <input
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 text-primary focus:ring-primary border-slate-300 rounded cursor-pointer"
+                  className="h-4 w-4 accent-[#c8102e] border-slate-300 rounded cursor-pointer focus:ring-[#c8102e]"
                 />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-slate-700 cursor-pointer">
-                  Nhớ mật khẩu
-                </label>
-              </div>
+                <span>Nhớ mật khẩu</span>
+              </label>
 
-              <div className="text-sm">
-                <Link href="/quen-mat-khau" className="font-medium text-primary hover:text-primary-600">
-                  Quên mật khẩu?
-                </Link>
-              </div>
+              <Link
+                href="/quen-mat-khau"
+                className="font-semibold text-[#c8102e] hover:underline"
+              >
+                Quên mật khẩu?
+              </Link>
             </div>
 
             {error && (
-              <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">
+              <div className="text-red-600 text-sm font-medium text-center bg-red-50 p-3 rounded-xl border border-red-200">
                 {error}
               </div>
             )}
@@ -160,13 +181,18 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:bg-primary-600/70 transition"
+              className="w-full flex justify-center items-center py-3 px-4 rounded-xl text-[15px] font-semibold text-white bg-gradient-to-br from-[#d1122f] to-[#a50b22] hover:brightness-105 shadow-[0_8px_20px_-6px_rgba(185,28,28,0.55)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#c8102e] disabled:opacity-70 transition cursor-pointer"
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Đăng nhập"}
             </button>
           </form>
-        </div>
-      </div>
+        </section>
+      </main>
+
+      {/* Bottom Footer */}
+      <footer className="relative z-[2] mt-5 px-5 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-slate-200/80 shadow-sm text-[13px] font-medium text-slate-700 text-center">
+        2026. Bản quyền thuộc về DNVT Hùng Liên.
+      </footer>
     </div>
   );
 }
