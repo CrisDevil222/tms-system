@@ -11,6 +11,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Bố cục form đăng nhập kính mờ trung tâm giữ nguyên toàn bộ chức năng xác thực (`Email`, `Mật khẩu`, hiện/ẩn mật khẩu, `Nhớ mật khẩu`, `Quên mật khẩu?`, nút `Đăng nhập` tông đỏ thương hiệu Hùng Liên).
   - Bổ sung chân trang bản quyền căn giữa dưới cùng: `2026. Bản quyền thuộc về DNVT Hùng Liên.`.
 - **Sửa lỗi middleware chặn file tĩnh trên trang Đăng nhập (`src/middleware.ts`)**: Loại trừ `/images/` và các file ảnh tĩnh (`.png`, `.jpg`, `.webp`, `.svg`, `.ico`) khỏi auth matcher để ảnh nền và logo hiển thị bình thường trước khi đăng nhập.
+- **Xóa sạch dữ liệu Lô hàng & Điều xe, giữ nguyên ngân hàng Danh mục (`LoHang`, `LichSuTrangThai`, `prisma/seed-data.json`)**:
+  - Xóa toàn bộ **2.120 bản ghi** `LoHang` (dữ liệu chung cho màn Lô hàng & Điều xe) và **121 bản ghi** `LichSuTrangThai` trên database (đã sao lưu cục bộ trước khi xóa).
+  - Làm rỗng mảng `loHang` (`5.550 → 0`) trong `prisma/seed-data.json` để tránh nạp lại dữ liệu mẫu cũ khi chạy seed.
+  - Giữ nguyên toàn bộ ngân hàng dữ liệu Danh mục (`KhachHang`, `HangTau`, `DaiLy`, `NhaThau`, `CangDepot`, `Xe`, `TaiXe`, `RoMooc`, `TuyenDuong`).
 
 ---
 
