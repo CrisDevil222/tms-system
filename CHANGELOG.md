@@ -5,6 +5,8 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Chặn dán & gợi ý clipboard ở các trường nhập tay khi Thêm lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
+  - Chặn `onPaste`, `onDrop`, `onBeforeInput` (`insertFromPaste` / `insertFromDrop`) và tắt `autoComplete="off"` ở chế độ **Thêm lô hàng mới** trên các ô nhập tay ở cả 3 bước (`Số tờ khai`, `Booking / Bill`, `Hãng tàu`, `GW`, `Điểm đóng/trả hàng`, `Ghi chú`, `Số lượng`, `Chi tiết hàng / CONT #`, `SEAL #`).
 - **Cập nhật trang Đăng nhập (`src/app/(auth)/login/page.tsx`)**:
   - Xóa ô tích **Nhớ mật khẩu** và logic lưu `rememberedEmail` ở `localStorage`.
   - Thay nội dung chân trang bằng 3 dòng căn giữa cho thông tin pháp lý công ty: `Công Ty TNHH Vận Tải & Xuất Nhập Khẩu Hùng Liên.` / `Số 13/59 Lê Lợi, Phường Gia Viên, TP Hải Phòng, Việt Nam.` / `Mã số thuế 0201561573`.
