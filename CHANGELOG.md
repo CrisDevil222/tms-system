@@ -51,6 +51,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Chuyển 10 cột khóa cứng (`STT` → `Chi tiết hàng/CON'T #`) ở bảng Lô hàng & Điều xe sang `lg:sticky` kèm `max-lg:static / max-lg:!left-auto` (chỉ khóa trên máy tính `>= 1024px`). Trên điện thoại (dọc & ngang) toàn bộ cột trượt ngang mượt để xem đủ thông tin từ đầu đến cuối.
   - Chuyển `stickyFirstColumns` và cột `Thao tác` của `DataTable.tsx` sang `md:sticky` (chỉ khóa trên màn `>= 768px`).
   - Giữ nguyên `thead` cố định phía trên (`sticky top-0`) khi cuộn dọc và giữ nguyên 100% hành vi khóa cột trên máy tính.
+- **Thiết kế lại giao diện Danh mục Khách hàng (`src/app/(main)/khach-hang/page.tsx`)**:
+  - Thay `DataTable` tràn ngang bằng bảng **`table-fixed w-full`** phân bổ tỷ lệ chuẩn 7 cột (`16% | 11% | 19% | 19% | 11% | 17% | 7%`), xuống dòng gọn tối đa 2 dòng (`line-clamp-2`) kèm tooltip xem toàn bộ khi rê chuột → **hiển thị đầy đủ mọi cột trên màn hình máy tính mà không cần kéo thanh trượt ngang**.
+  - Bổ sung giao diện **dạng thẻ dọc trên điện thoại** (`< 768px`), huy hiệu đếm tổng số khách hàng và hỗ trợ nhấp đúp dòng để sửa nhanh.
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).
