@@ -9,9 +9,6 @@
     "lint": "eslint",
     "import:lo-hang": "tsx scripts/import-lo-hang.ts",
     "export:seed": "tsx scripts/export-seed-data.ts",
-    "cleanup:users": "tsx scripts/cleanup-non-admin-users.ts",
-    "update:admin-email": "tsx scripts/update-admin-email.ts",
-    "migrate:email-domain": "tsx scripts/migrate-email-domain.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -31,7 +28,6 @@
     "lucide-react": "^1.42.0",
     "next": "16.3.4",
     "next-auth": "^5.0.0-beta.32",
-    "puppeteer": "^25.10.0",
     "puppeteer-core": "^25.13.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -51,6 +47,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "prisma": "^5.22.0",
+    "puppeteer": "^25.10.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"

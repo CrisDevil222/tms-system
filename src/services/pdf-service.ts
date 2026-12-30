@@ -1,4 +1,3 @@
-import puppeteer from 'puppeteer';
 import puppeteerCore from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
 
@@ -16,6 +15,7 @@ export async function renderHtmlToPdf(htmlContent: string): Promise<Buffer> {
         defaultViewport: (chromium as any).defaultViewport,
       });
     } else {
+      const { default: puppeteer } = await import('puppeteer');
       browser = await puppeteer.launch({
         headless: true,
         args: ['--no-sandbox', '--disable-setuid-sandbox'],

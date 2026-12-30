@@ -54,6 +54,11 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 - **Thiết kế lại giao diện Danh mục Khách hàng (`src/app/(main)/khach-hang/page.tsx`)**:
   - Thay `DataTable` tràn ngang bằng bảng **`table-fixed w-full`** phân bổ tỷ lệ chuẩn 7 cột (`16% | 11% | 19% | 19% | 11% | 17% | 7%`), xuống dòng gọn tối đa 2 dòng (`line-clamp-2`) kèm tooltip xem toàn bộ khi rê chuột → **hiển thị đầy đủ mọi cột trên màn hình máy tính mà không cần kéo thanh trượt ngang**.
   - Bổ sung giao diện **dạng thẻ dọc trên điện thoại** (`< 768px`), huy hiệu đếm tổng số khách hàng và hỗ trợ nhấp đúp dòng để sửa nhanh.
+- **Dọn dẹp code, file rác & tối ưu bundle (`package.json`, `Sidebar.tsx`, `pdf-service.ts`, `public/`, `scripts/`)**:
+  - Xóa 5 file SVG mẫu mặc định không dùng trong `public/` (`file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`).
+  - Xóa 3 script migration 1 lần đã thực thi xong (`cleanup-non-admin-users.ts`, `update-admin-email.ts`, `migrate-email-domain.ts`) và gỡ lệnh tương ứng trong `package.json`.
+  - Dọn import/biến thừa sau khi gỡ widget đổi chế độ hiển thị trong `Sidebar.tsx` (`Smartphone`, `Monitor`, `ViewModePreference`, `viewportWidth`, `viewportHeight`, `viewMode`, `setViewMode`, `viewModeOptions`).
+  - Chuyển `puppeteer` từ `dependencies` sang `devDependencies` và đổi sang dynamic import trong `pdf-service.ts` (trên Vercel chỉ dùng `puppeteer-core` + `@sparticuz/chromium`) để giảm dung lượng bundle deploy trên Vercel.
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).

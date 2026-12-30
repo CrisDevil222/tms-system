@@ -3,11 +3,11 @@ import { useState, useEffect, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Activity, X, Smartphone, Monitor } from "lucide-react";
+import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Activity, X } from "lucide-react";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 import { isAccessMonitorAllowedClient } from "@/lib/accessMonitorShared";
-import { useDevice, type ViewModePreference } from "@/hooks/useDevice";
+import { useDevice } from "@/hooks/useDevice";
 
 const MENU_DATA = [
   { items: [{ name: "Tổng quan", href: "/", icon: LayoutDashboard }] },
@@ -91,10 +91,6 @@ export default function Sidebar() {
     isSamsungS10Plus,
     isMobileSidebarOpen,
     closeMobileSidebar,
-    viewportWidth,
-    viewportHeight,
-    viewMode,
-    setViewMode,
   } = useDevice();
 
   const [search, setSearch] = useState("");
@@ -199,12 +195,6 @@ export default function Sidebar() {
     effectiveCollapsed && flyoutGroup
       ? visibleGroups.find((g) => g.groupName === flyoutGroup.name)
       : null;
-
-  const viewModeOptions: Array<{ value: ViewModePreference; label: string }> = [
-    { value: "auto", label: "Tự động" },
-    { value: "mobile", label: "Di động" },
-    { value: "desktop", label: "Máy tính" },
-  ];
 
   // On mobile, don't mount the drawer DOM when closed to avoid blocking scroll/taps or wasting memory
   const showDrawer = isMobile && isMobileSidebarOpen;
