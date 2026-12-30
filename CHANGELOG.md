@@ -7,7 +7,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
 - **Cập nhật trang Đăng nhập (`src/app/(auth)/login/page.tsx`)**:
   - Xóa ô tích **Nhớ mật khẩu** và logic lưu `rememberedEmail` ở `localStorage`.
-  - Bổ sung thông tin pháp lý công ty ở chân trang: `Công Ty TNHH Vận Tải & Xuất Nhập Khẩu Hùng Liên. Số 13/59 Lê Lợi, Phường Gia Viên, TP Hải Phòng, Việt Nam. Mã số thuế 0201561573`.
+  - Thay nội dung chân trang bằng 3 dòng căn giữa cho thông tin pháp lý công ty: `Công Ty TNHH Vận Tải & Xuất Nhập Khẩu Hùng Liên.` / `Số 13/59 Lê Lợi, Phường Gia Viên, TP Hải Phòng, Việt Nam.` / `Mã số thuế 0201561573`.
 - **Bổ sung xuất Excel danh sách tài khoản (`src/lib/exportUsersExcel.ts`, `TabUserManagement.tsx`)**:
   - Thêm nút **Xuất Excel** trong tab **Quản lý tài khoản** xuất file `.xlsx` (`exceljs`) gồm 4 cột: `Email`, `Họ tên`, `Vai trò`, `Mật khẩu`.
   - Không lưu mật khẩu dạng rõ vào database: các tài khoản vừa được tạo mới hoặc đặt lại/đổi mật khẩu trong phiên làm việc hiện tại sẽ hiển thị đúng mật khẩu trên cột `Mật khẩu`, các tài khoản cũ hiển thị `(Đã mã hóa bảo mật)`.

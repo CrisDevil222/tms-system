@@ -161,11 +161,10 @@ export default function LoginPage() {
       </main>
 
       {/* Bottom Footer */}
-      <footer className="relative z-[2] mt-5 px-5 py-2.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-slate-200/80 shadow-sm text-[12.5px] sm:text-[13px] font-medium text-slate-700 text-center max-w-3xl leading-relaxed">
-        <p>2026. Bản quyền thuộc về DNVT Hùng Liên.</p>
-        <p className="text-slate-600 mt-0.5">
-          Công Ty TNHH Vận Tải &amp; Xuất Nhập Khẩu Hùng Liên. Số 13/59 Lê Lợi, Phường Gia Viên, TP Hải Phòng, Việt Nam. Mã số thuế 0201561573
-        </p>
+      <footer className="relative z-[2] mt-5 px-6 py-2.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-slate-200/80 shadow-sm text-[12.5px] sm:text-[13px] font-medium text-slate-700 text-center max-w-2xl leading-relaxed space-y-0.5">
+        <p>Công Ty TNHH Vận Tải &amp; Xuất Nhập Khẩu Hùng Liên.</p>
+        <p className="text-slate-600">Số 13/59 Lê Lợi, Phường Gia Viên, TP Hải Phòng, Việt Nam.</p>
+        <p className="text-slate-600">Mã số thuế 0201561573</p>
       </footer>
     </div>
   );
