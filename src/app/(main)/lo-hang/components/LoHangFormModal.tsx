@@ -620,6 +620,14 @@ export default function LoHangFormModal({
     }
   };
 
+  // Tắt gợi ý lịch sử nhập liệu của trình duyệt nhưng vẫn cho phép sao chép/dán từ clipboard
+  const noHistoryProps = {
+    autoComplete: "off",
+    "aria-autocomplete": "none" as const,
+    "data-lpignore": "true",
+    "data-form-type": "other",
+  };
+
   const renderInput = (name: string, label: string, type = "text", placeholder = "") => (
     <div>
       <label className="block text-xs font-medium text-gray-700 mb-0.5">
@@ -628,6 +636,7 @@ export default function LoHangFormModal({
       <input
         type={type}
         {...register(name)}
+        {...noHistoryProps}
         className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
         placeholder={placeholder || `Nhập ${label.replace(" (*)", "").toLowerCase()}...`}
         step={type === 'number' ? 'any' : undefined}
@@ -714,6 +723,7 @@ export default function LoHangFormModal({
               e.target.value = e.target.value.replace(/\s+/g, "");
             },
           })}
+          {...noHistoryProps}
           onKeyDown={(e) => {
             if (e.key === " ") e.preventDefault();
           }}
@@ -728,6 +738,7 @@ export default function LoHangFormModal({
         <input
           list="hang-tau-datalist"
           {...register("daiLy")}
+          {...noHistoryProps}
           className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
           placeholder="Chọn hoặc nhập hãng tàu..."
         />
@@ -747,6 +758,7 @@ export default function LoHangFormModal({
               e.target.value = e.target.value.replace(/\s+/g, "");
             },
           })}
+          {...noHistoryProps}
           onKeyDown={(e) => {
             if (e.key === " ") e.preventDefault();
           }}
@@ -928,6 +940,7 @@ export default function LoHangFormModal({
                       inputMode="numeric"
                       value={row.soLuong}
                       onChange={(e) => handleTransportRowChange(row.id, "soLuong", e.target.value)}
+                      {...noHistoryProps}
                       placeholder="0"
                       className="w-full h-8 px-2 text-center border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
                     />
@@ -1020,6 +1033,7 @@ export default function LoHangFormModal({
                         type="text"
                         value={cell.soChi}
                         onChange={(e) => handleDetailChange(rowKey, "soChi", e.target.value)}
+                        {...noHistoryProps}
                         placeholder={`Nhập chi tiết hàng / cont# (${group.loaiCont} #${itemIdx + 1})...`}
                         className="w-full h-7 px-2 text-sm border border-transparent hover:border-slate-200 focus:border-blue-500 rounded focus:outline-none bg-transparent focus:bg-white"
                       />
@@ -1029,6 +1043,7 @@ export default function LoHangFormModal({
                         type="text"
                         value={cell.soSeal}
                         onChange={(e) => handleDetailChange(rowKey, "soSeal", e.target.value)}
+                        {...noHistoryProps}
                         placeholder={`Nhập seal# (${group.loaiCont} #${itemIdx + 1})...`}
                         className="w-full h-7 px-2 text-sm border border-transparent hover:border-slate-200 focus:border-blue-500 rounded focus:outline-none bg-transparent focus:bg-white"
                       />
@@ -1096,6 +1111,7 @@ export default function LoHangFormModal({
                 <input
                   type="text"
                   {...register("soChi")}
+                  {...noHistoryProps}
                   placeholder="Nhập chi tiết hàng/CON'T #..."
                   className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                 />
@@ -1104,6 +1120,7 @@ export default function LoHangFormModal({
                 <input
                   type="text"
                   {...register("soSeal")}
+                  {...noHistoryProps}
                   placeholder="Nhập SEAL #..."
                   className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
                 />
@@ -1184,6 +1201,7 @@ export default function LoHangFormModal({
 
         <form
           id="lohang-form"
+          autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
             if (!isEditMode && step < 3) return;

@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Tắt gợi ý nội dung đã nhập trước đây nhưng vẫn giữ sao chép/dán clipboard tại Thêm/Sửa Lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
+  - Thêm `noHistoryProps` (`autoComplete="off"`, `aria-autocomplete="none"`, `data-lpignore="true"`, `data-form-type="other"`) và `autoComplete="off"` trên `<form id="lohang-form">` cho toàn bộ trường nhập tự do ở cả chế độ **Thêm** và **Sửa** (`Số tờ khai`, `Booking / Bill`, `Hãng tàu`, `GW`, `Điểm đóng/trả hàng`, `Ghi chú`, `Số lượng`, `Chi tiết hàng / CONT #`, `SEAL #`).
+  - Không chặn `onPaste`/`onDrop`/`onBeforeInput` để người dùng vẫn sao chép/dán từ clipboard bình thường.
 - **Mở lại sao chép/dán clipboard trên các trường nhập tự do tại Thêm Lô hàng / Sửa Lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
   - Gỡ bỏ `noClipboardProps` (các handler chặn `onPaste`, `onDrop`, `onBeforeInput` và `autoComplete="off"`) ở toàn bộ trường nhập tự do của cả 3 bước (`Số tờ khai`, `Booking / Bill`, `Hãng tàu`, `GW`, `Điểm đóng/trả hàng`, `Ghi chú`, `Số lượng`, `Chi tiết hàng / CONT #`, `SEAL #`) và gỡ `autoComplete="off"` trên form `<form id="lohang-form">`.
 - **Cập nhật quyền thêm, sửa, xóa lô hàng trong phạm vi ±1 tháng cho tài khoản thường (`src/lib/loHangDateLimit.ts`, `src/app/api/lo-hang/route.ts`, `src/app/api/lo-hang/[id]/route.ts`, `LoHangFormModal.tsx`, `lo-hang/page.tsx`, `SystemClockBadge.tsx`)**:
