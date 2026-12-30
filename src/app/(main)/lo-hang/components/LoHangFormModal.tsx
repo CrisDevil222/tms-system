@@ -735,18 +735,34 @@ export default function LoHangFormModal({
       {renderInput("soBookBill", isEditMode ? "Booking / Bill" : "Booking / Bill (*)", "text", "Nhập booking / bill...")}
       <div>
         <label className="block text-xs font-medium text-gray-700 mb-0.5">Hãng tàu</label>
-        <input
-          list="hang-tau-datalist"
-          {...register("daiLy")}
-          {...noHistoryProps}
-          className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-          placeholder="Chọn hoặc nhập hãng tàu..."
+        <Controller
+          control={control}
+          name="daiLy"
+          render={({ field }) => {
+            const val = field.value ?? "";
+            const seen = new Set<string>();
+            const options: { value: string; label: string }[] = [];
+            for (const d of daiLys) {
+              const label = (d.label || "").trim();
+              if (!label || seen.has(label)) continue;
+              seen.add(label);
+              options.push({ value: label, label });
+            }
+            if (val && !options.some((opt) => opt.value === val)) {
+              options.unshift({ value: val, label: val });
+            }
+            return (
+              <SearchableSelect
+                options={options}
+                value={val}
+                onChange={field.onChange}
+                placeholder="Chọn hãng tàu..."
+                searchPlaceholder="Nhập tên hãng tàu để tìm..."
+                emptyOptionLabel="-- Không chọn --"
+              />
+            );
+          }}
         />
-        <datalist id="hang-tau-datalist">
-          {daiLys.map((d) => (
-            <option key={d.label} value={d.label} />
-          ))}
-        </datalist>
       </div>
 
       <div>

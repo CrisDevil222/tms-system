@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Đồng bộ menu bảng chọn Hãng tàu trong Thêm/Sửa Lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
+  - Chuyển trường **Hãng tàu** (`daiLy`) từ ô `<input>` + `<datalist>` mặc định của trình duyệt sang `SearchableSelect`, đồng bộ giao diện và thao tác với **Khách hàng**, **Cảng nâng** và **Cảng hạ / CFS** (tìm theo từ khóa có dấu/không dấu, nhấn `Enter` chọn nhanh, nút xóa chọn `X`, tùy chọn `-- Không chọn --`).
+  - Loại trùng danh sách hãng tàu và giữ nguyên giá trị cũ nếu lô hàng đang sửa có tên hãng tàu nằm ngoài danh mục.
 - **Cho phép Admin đánh dấu cảnh báo đăng nhập lạ: Bất hợp pháp (chặn IP 30 phút) hoặc Đăng nhập nhầm (cho phép bình thường) (`prisma/schema.prisma`, `src/lib/ipBlock.ts`, `src/auth.ts`, `src/app/(auth)/login/page.tsx`, `src/app/api/access-logs/review/route.ts`, `src/app/api/access-logs/route.ts`, `src/app/(main)/giam-sat-truy-cap/page.tsx`)**:
   - Mở rộng bảng `AccessLog` với các trường đánh giá cảnh báo (`reviewStatus`, `reviewedBy`, `reviewedAt`, `reviewNote`) và thêm bảng `BlockedIp` để quản lý lệnh tạm khóa IP trong **30 phút** (có thể gỡ chặn sớm bất kỳ lúc nào).
   - Thêm API chỉ dành cho Admin (`POST /api/access-logs/review`) hỗ trợ 3 thao tác: **Đánh dấu bất hợp pháp & chặn IP 30 phút** (`illegal_block`), **Đánh dấu đăng nhập nhầm & cho phép truy cập bình thường / tự gỡ chặn** (`accidental_allow`), và **Gỡ chặn IP** (`unblock`).
