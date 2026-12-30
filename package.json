@@ -9,6 +9,7 @@
     "lint": "eslint",
     "import:lo-hang": "tsx scripts/import-lo-hang.ts",
     "export:seed": "tsx scripts/export-seed-data.ts",
+    "cleanup:users": "tsx scripts/cleanup-non-admin-users.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

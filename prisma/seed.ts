@@ -1,4 +1,4 @@
-﻿import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -32,19 +32,7 @@ async function main() {
     },
   });
 
-  const ketoanPassword = await bcrypt.hash("Ketoan@123", 10);
-  await prisma.user.upsert({
-    where: { email: "ketoan@demo.com" },
-    update: { matKhauHash: ketoanPassword, vaiTroId: ketoanRole.id, hoTen: "Ke Toan User", vaiTro: "nhan_vien" },
-    create: { 
-      hoTen: "Ke Toan User",
-      email: "ketoan@demo.com", 
-      matKhauHash: ketoanPassword, 
-      vaiTroId: ketoanRole.id,
-      vaiTro: "nhan_vien"
-    },
-  });
-  console.log("Đã tạo Users: admin@demo.com, ketoan@demo.com");
+  console.log("Đã tạo User hệ thống: admin@demo.com");
 
   const chucNangs = [
     "lo_hang", "dieu_xe", "quan_ly_cont", "mau_don_phieu", 
