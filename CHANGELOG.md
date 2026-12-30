@@ -5,6 +5,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Thay thế toàn bộ dữ liệu Cảng/Depot từ file Excel chuẩn (`prisma/seed-data.json`, bảng `CangDepot` trên Neon PostgreSQL)**:
+  - Xóa sạch toàn bộ dữ liệu cũ (`327` bản ghi trong `prisma/seed-data.json`, `326` bản ghi trong DB) và nạp lại **116** bản ghi mới từ file `danh_sách_cảng_nâng_hạ.xlsx` (đã loại trùng trong cùng cột: `SAO Á`, `GLC` ở `Bãi nâng` và `Bãi hạ`): `Cảng nâng` (12), `Cảng hạ` (12), `Bãi nâng` (37), `Bãi hạ` (34), `CFS` (21).
+  - Ánh xạ lại lô hàng hiện có (`HL_261230001`) sang bản ghi mới (`ĐÌNH VŨ` — `Cảng nâng`, `NAM HẢI ICD` — `Bãi hạ`).
+  - Xác nhận phân luồng menu tại **Thêm Lô Hàng** (`LoHangFormModal.tsx`): menu **Cảng nâng** gồm `49` mục (`Cảng nâng` + `Bãi nâng`), menu **Cảng hạ / CFS** gồm `67` mục (`Cảng hạ` + `Bãi hạ` + `CFS`).
 - **Nâng cấp Giám sát truy cập & IP (theo dõi cả người ngoài + dễ hiểu + chuẩn di động) & gỡ nút đổi chế độ hiển thị trên Sidebar (`src/app/layout.tsx`, `src/app/(main)/layout.tsx`, `src/auth.ts`, `src/app/api/access-logs/route.ts`, `src/app/(main)/giam-sat-truy-cap/page.tsx`, `src/components/ui/Sidebar.tsx`)**:
   - Chuyển `AccessTracker` lên root layout (`src/app/layout.tsx`) để tự động ghi nhận cả lượt truy cập của **người ngoài chưa đăng nhập** (mở `/login`, `/quen-mat-khau`, `/reset-mat-khau`).
   - Ghi nhận nền sự kiện **`login_failed`** (không lưu mật khẩu) khi có người nhập sai email/mật khẩu hoặc tài khoản bị khóa trong `src/auth.ts`.
