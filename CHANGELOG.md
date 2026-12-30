@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Đối chiếu, bổ sung dữ liệu Cảng/Depot/CFS từ `danh_sách_cảng_nâng_hạ_1.xlsx` & dùng chung danh sách cho 2 menu Cảng nâng / Cảng hạ-CFS (`prisma/seed-data.json`, DB Neon `CangDepot`, `src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
+  - Đối chiếu file Excel với dữ liệu hiện tại (`116` bản ghi) và **bổ sung 22 bản ghi chưa tồn tại** (không xóa dữ liệu cũ), nâng tổng số lên **`138`** bản ghi: `Cảng nâng` (`13`, thêm `TIL - HTIT`), `Cảng hạ` (`13`, thêm `TIL - HTIT`), `Bãi nâng` (`37`), `Bãi hạ` (`34`), `CFS` (`41`, thêm `20` mục gồm `JINGDONG`, `SLP`, `CFS TÂN CẢNG LẠCH HUYỆN`, `VIETFRACHT`, `CFS LIÊN VIỆT`, `TASA DUYÊN HẢI`, `CFS VIỆT THÁI`, `CFS TC128`, `CFS MIPEC`, `SITC ĐÌNH VŨ`, `GLC`, `PAN HẢI AN`, `CFS GEMADEPT`, `NAM PHÁT`, `PEGATRON`, `HONOR`, `ALSC`, `NCTS`, `DHL`, `UPS`).
+  - Gộp hai menu chọn **Cảng nâng** và **Cảng hạ / CFS** trong **Thêm/Sửa Lô hàng** dùng chung 1 danh sách đã loại trùng tên (**`86`** tên duy nhất, sắp xếp theo bảng chữ cái tiếng Việt) thay vì tách riêng theo loại như trước; khi lưu vẫn ưu tiên ánh xạ ID đúng nhóm (`Cảng nâng/Bãi nâng` hoặc `Cảng hạ/Bãi hạ/CFS`) nếu trùng tên.
 - **Đồng bộ menu bảng chọn Hãng tàu trong Thêm/Sửa Lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
   - Chuyển trường **Hãng tàu** (`daiLy`) từ ô `<input>` + `<datalist>` mặc định của trình duyệt sang `SearchableSelect`, đồng bộ giao diện và thao tác với **Khách hàng**, **Cảng nâng** và **Cảng hạ / CFS** (tìm theo từ khóa có dấu/không dấu, nhấn `Enter` chọn nhanh, nút xóa chọn `X`, tùy chọn `-- Không chọn --`).
   - Loại trùng danh sách hãng tàu và giữ nguyên giá trị cũ nếu lô hàng đang sửa có tên hãng tàu nằm ngoài danh mục.

@@ -127,26 +127,31 @@ export default function LoHangFormModal({
   const [daiLys, setDaiLys] = useState<any[]>([]);
   const [cangDepots, setCangDepots] = useState<any[]>([]);
 
-  const { cangNangOptions, cangHaOptions } = useMemo(() => {
+  const { sharedCangOptions, cangNangPreferred, cangHaPreferred } = useMemo(() => {
     const nangTypes = new Set(["cảng nâng", "bãi nâng"]);
     const haTypes = new Set(["cảng hạ", "bãi hạ", "cfs"]);
-    const dedup = (items: any[]) => {
+    const dedupByName = (items: any[]) => {
       const seen = new Set<string>();
       const out: any[] = [];
       for (const item of items) {
         const key = (item.label || "").trim().toLocaleLowerCase("vi");
         if (!key || seen.has(key)) continue;
         seen.add(key);
-        out.push(item);
+        out.push({ ...item, label: (item.label || "").trim() });
       }
-      return out;
+      return out.sort((a, b) => {
+        if (a.label === "-") return -1;
+        if (b.label === "-") return 1;
+        return a.label.localeCompare(b.label, "vi", { sensitivity: "base" });
+      });
     };
     return {
-      cangNangOptions: dedup(
-        cangDepots.filter((c) => nangTypes.has((c.loai || "").trim().toLocaleLowerCase("vi")))
+      sharedCangOptions: dedupByName(cangDepots),
+      cangNangPreferred: cangDepots.filter((c) =>
+        nangTypes.has((c.loai || "").trim().toLocaleLowerCase("vi"))
       ),
-      cangHaOptions: dedup(
-        cangDepots.filter((c) => haTypes.has((c.loai || "").trim().toLocaleLowerCase("vi")))
+      cangHaPreferred: cangDepots.filter((c) =>
+        haTypes.has((c.loai || "").trim().toLocaleLowerCase("vi"))
       ),
     };
   }, [cangDepots]);
@@ -547,7 +552,7 @@ export default function LoHangFormModal({
         payload.cangNangText = null;
       } else {
         const matchedCangNang =
-          cangNangOptions.find(c => c.label.toLowerCase() === cangNangTrimmed.toLowerCase()) ||
+          cangNangPreferred.find(c => c.label.toLowerCase() === cangNangTrimmed.toLowerCase()) ||
           cangDepots.find(c => c.label.toLowerCase() === cangNangTrimmed.toLowerCase());
         if (matchedCangNang) {
           payload.cangNangId = matchedCangNang.value;
@@ -564,7 +569,7 @@ export default function LoHangFormModal({
         payload.cangHaText = null;
       } else {
         const matchedCangHa =
-          cangHaOptions.find(c => c.label.toLowerCase() === cangHaTrimmed.toLowerCase()) ||
+          cangHaPreferred.find(c => c.label.toLowerCase() === cangHaTrimmed.toLowerCase()) ||
           cangDepots.find(c => c.label.toLowerCase() === cangHaTrimmed.toLowerCase());
         if (matchedCangHa) {
           payload.cangHaId = matchedCangHa.value;
@@ -791,7 +796,7 @@ export default function LoHangFormModal({
           name="cangNangInput"
           render={({ field }) => {
             const val = field.value ?? "";
-            const options = cangNangOptions.map((c) => ({
+            const options = sharedCangOptions.map((c) => ({
               value: c.label,
               label: c.label,
             }));
@@ -804,7 +809,7 @@ export default function LoHangFormModal({
                 value={val}
                 onChange={field.onChange}
                 placeholder="Chọn cảng nâng..."
-                searchPlaceholder="Nhập tên cảng nâng / bãi nâng..."
+                searchPlaceholder="Nhập tên cảng / bãi / CFS..."
                 emptyOptionLabel="-- Không chọn --"
               />
             );
@@ -819,7 +824,7 @@ export default function LoHangFormModal({
           name="cangHaInput"
           render={({ field }) => {
             const val = field.value ?? "";
-            const options = cangHaOptions.map((c) => ({
+            const options = sharedCangOptions.map((c) => ({
               value: c.label,
               label: c.label,
             }));
@@ -832,7 +837,7 @@ export default function LoHangFormModal({
                 value={val}
                 onChange={field.onChange}
                 placeholder="Chọn cảng hạ / CFS..."
-                searchPlaceholder="Nhập tên cảng hạ / bãi hạ / CFS..."
+                searchPlaceholder="Nhập tên cảng / bãi / CFS..."
                 emptyOptionLabel="-- Không chọn --"
               />
             );
