@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 interface BreadcrumbItem {
@@ -14,15 +14,15 @@ interface PageHeaderProps {
 
 export default function PageHeader({ title, breadcrumbs, children }: PageHeaderProps) {
   return (
-    <div className="bg-white border-b px-6 py-4 flex items-center justify-between shadow-sm sticky top-0 z-20">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800 tracking-tight uppercase">{title}</h1>
+    <div className="bg-white border-b px-3 py-2.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 shadow-sm sticky top-0 z-20">
+      <div className="min-w-0">
+        <h1 className="text-base sm:text-2xl font-bold text-gray-800 tracking-tight uppercase truncate">{title}</h1>
         
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav className="flex items-center text-sm text-gray-500 mt-1 uppercase">
+          <nav className="flex items-center text-[11px] sm:text-sm text-gray-500 mt-0.5 sm:mt-1 uppercase overflow-x-auto hide-x-scrollbar whitespace-nowrap">
             {breadcrumbs.map((item, index) => (
-              <div key={index} className="flex items-center">
-                {index > 0 && <ChevronRight className="w-4 h-4 mx-1 text-gray-400" />}
+              <div key={index} className="flex items-center shrink-0">
+                {index > 0 && <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 mx-1 text-gray-400" />}
                 {item.href ? (
                   <Link href={item.href} className="hover:text-primary-600 hover:underline">
                     {item.label}
@@ -37,7 +37,7 @@ export default function PageHeader({ title, breadcrumbs, children }: PageHeaderP
       </div>
       
       {children && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center flex-wrap gap-2 sm:gap-3 shrink-0">
           {children}
         </div>
       )}

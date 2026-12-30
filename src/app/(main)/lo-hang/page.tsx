@@ -410,10 +410,10 @@ export default function LoHangPage() {
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
       {/* 1. Header gọn gàng (tiêu đề + breadcrumb 1 hàng) */}
-      <div className="bg-white border-b px-3 py-1 flex items-center justify-between gap-2 shadow-sm flex-shrink-0 z-20">
-        <div className="flex items-center gap-3">
-          <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none">Danh sách lô hàng</h1>
-          <nav className="flex items-center text-[11px] text-gray-400 uppercase">
+      <div className="bg-white border-b px-3 py-1.5 sm:py-1 flex flex-wrap items-center justify-between gap-2 shadow-sm flex-shrink-0 z-20">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none truncate">Danh sách lô hàng</h1>
+          <nav className="hidden sm:flex items-center text-[11px] text-gray-400 uppercase">
             <Link href="/" className="hover:text-blue-600 hover:underline">Trang chủ</Link>
             <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
             <Link href="/lo-hang" className="hover:text-blue-600 hover:underline">Điều hành</Link>

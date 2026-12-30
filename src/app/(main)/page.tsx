@@ -123,18 +123,18 @@ export default function Home() {
   const years = Array.from({ length: 5 }).map((_, i) => currentYear - i);
 
   const StatCard = ({ title, value, icon: Icon, href, colorClass }: any) => (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col h-full hover:shadow-md transition">
-      <div className="flex justify-between items-start mb-4">
-        <div className={`p-3 rounded-xl ${colorClass}`}>
-          <Icon className="w-6 h-6" />
+    <div className="bg-white p-3.5 sm:p-6 rounded-xl sm:rounded-2xl shadow-sm border border-slate-100 flex flex-col h-full hover:shadow-md transition">
+      <div className="flex justify-between items-start gap-2 mb-2.5 sm:mb-4">
+        <div className={`p-2 sm:p-3 rounded-lg sm:rounded-xl shrink-0 ${colorClass}`}>
+          <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
         </div>
-        <div className="text-3xl font-bold text-slate-800">
-          {loading ? <div className="h-9 w-16 bg-slate-200 animate-pulse rounded"></div> : value}
+        <div className="text-2xl sm:text-3xl font-bold text-slate-800 tabular-nums leading-none">
+          {loading ? <div className="h-7 sm:h-9 w-12 sm:w-16 bg-slate-200 animate-pulse rounded"></div> : value}
         </div>
       </div>
-      <h3 className="text-slate-500 font-medium mb-4 flex-1">{title}</h3>
-      <Link href={href} className="text-sm font-semibold text-primary-600 hover:text-primary-700 flex items-center group">
-        Xem chi tiết <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition" />
+      <h3 className="text-xs sm:text-base text-slate-500 font-medium mb-2 sm:mb-4 flex-1 leading-snug">{title}</h3>
+      <Link href={href} className="text-xs sm:text-sm font-semibold text-primary-600 hover:text-primary-700 flex items-center group">
+        Xem chi tiết <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 ml-1 group-hover:translate-x-1 transition" />
       </Link>
     </div>
   );
@@ -145,20 +145,20 @@ export default function Home() {
   })) || [];
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6 sm:p-10 space-y-8">
+    <div className="min-h-screen bg-slate-50/50 p-3 sm:p-6 lg:p-10 space-y-4 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Tổng quan</h1>
-          <p className="text-slate-500 mt-1">Số liệu tổng hợp vận hành TMS</p>
+      <div className="flex flex-row justify-between items-center gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-3xl font-bold text-slate-900 tracking-tight truncate">Tổng quan</h1>
+          <p className="text-xs sm:text-base text-slate-500 mt-0.5 sm:mt-1 truncate">Số liệu tổng hợp vận hành TMS</p>
         </div>
         
-        <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-200">
-          <label className="text-sm font-medium text-slate-600">Năm:</label>
+        <div className="flex items-center gap-1.5 sm:gap-2 bg-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl shadow-sm border border-slate-200 shrink-0">
+          <label className="text-xs sm:text-sm font-medium text-slate-600 mb-0">Năm:</label>
           <select 
             value={year}
             onChange={(e) => setYear(parseInt(e.target.value))}
-            className="border-none bg-transparent outline-none font-bold text-slate-800 cursor-pointer"
+            className="border-none bg-transparent outline-none font-bold text-sm sm:text-base text-slate-800 cursor-pointer"
           >
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
@@ -166,7 +166,7 @@ export default function Home() {
       </div>
 
       {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-6">
         <StatCard title="Tổng số lô hàng" value={data?.tongSoLoHang} icon={Package} href="/lo-hang" colorClass="bg-blue-50 text-blue-600" />
         <StatCard title="Chưa gán xe" value={data?.soLoHangChuaGanXe} icon={AlertCircle} href="/dieu-xe" colorClass="bg-orange-50 text-orange-600" />
         <StatCard title="Đang vận chuyển" value={data?.soLoHangDangVanChuyen} icon={Route} href="/quan-ly-cont" colorClass="bg-purple-50 text-purple-600" />
@@ -175,11 +175,11 @@ export default function Home() {
         <StatCard title="Tài xế làm việc" value={data?.soTaiXeDangLamViec} icon={UserCircle} href="/tai-xe" colorClass="bg-cyan-50 text-cyan-600" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
         {/* Chart */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
-          <h2 className="text-lg font-bold text-slate-800 mb-6">Số lô hàng theo tháng ({year})</h2>
-          <div className="h-80 w-full">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+          <h2 className="text-base sm:text-lg font-bold text-slate-800 mb-4 sm:mb-6">Số lô hàng theo tháng ({year})</h2>
+          <div className="h-60 sm:h-80 w-full">
             {loading ? (
               <div className="w-full h-full flex items-center justify-center">
                 <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />

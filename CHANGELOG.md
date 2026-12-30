@@ -5,6 +5,11 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Nhận diện trình duyệt di động & tối ưu theo chuẩn Samsung Galaxy S10+ (`src/hooks/useDevice.tsx`, `src/components/ui/MainShell.tsx`, `Sidebar.tsx`, `layout.tsx`, `globals.css`, `PageHeader.tsx`, `FormModal.tsx`, `DataTable.tsx`, `page.tsx`, `lo-hang/page.tsx`, `dieu-xe/page.tsx`)**:
+  - Thêm `DeviceProvider` / `useDevice` nhận diện tự động thiết bị di động (dọc & ngang, UA Android/iOS/SamsungBrowser/`SM-G975`, cảm ứng, chuẩn tham chiếu **Samsung Galaxy S10+ `412×869` / `869×412`**) và đồng bộ thuộc tính `data-device`, `data-mobile`, `data-orientation`, `data-touch`, `data-s10-profile` lên `<html>`.
+  - Bổ sung `viewport` (`viewportFit: "cover"`, `themeColor: "#0f172a"`), safe-area CSS (`pt-safe`, `pb-safe`, `px-safe`) tránh cụm camera đục lỗ trên S10+ và tối ưu thao tác cảm ứng (`touch-action: manipulation`, `100dvh`).
+  - Tự động chuyển thanh điều hướng bên trái sang **thanh trên gọn (Mobile Top Bar) + menu ngăn kéo (Drawer)** trên di động để dành trọn chiều ngang cho nội dung, tăng kích thước vùng chạm (`40–44px`), kèm bộ chuyển đổi nhanh chế độ `Tự động / Di động / Máy tính`.
+  - Tối ưu hiển thị cho màn hình hẹp trên `Tổng quan` (lưới thẻ thống kê 2 cột gọn gàng), `PageHeader`, `FormModal` (mở dạng sheet toàn chiều ngang/chiều cao trên di động), `DataTable` (ẩn thanh cuộn ngang dày phía trên, ưu tiên vuốt cảm ứng) và tiêu đề trang `Lô hàng` / `Điều xe`.
 - **Bổ sung khả năng thu gọn thanh điều hướng bên trái (`src/components/ui/Sidebar.tsx`)**:
   - Thêm nút thu gọn/mở rộng (`PanelLeftClose` / `PanelLeftOpen`) chuyển đổi chiều rộng sidebar giữa `256px` (`w-64`) và `64px` (`w-16`), giải phóng thêm `192px` chiều ngang cho vùng thao tác chính và tự động lưu trạng thái vào `localStorage` (`sidebar-collapsed`).
   - Khi thu gọn, hiển thị biểu tượng gọn gàng kèm menu nổi (flyout) khi rê chuột hoặc bấm vào nhóm mục lớn để truy cập nhanh các mục con mà không cần mở rộng lại sidebar, cùng nút tìm kiếm mở rộng nhanh.

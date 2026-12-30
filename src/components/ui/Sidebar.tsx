@@ -3,10 +3,11 @@ import { useState, useEffect, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Activity } from "lucide-react";
+import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Activity, X, Smartphone, Monitor } from "lucide-react";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 import { isAccessMonitorAllowedClient } from "@/lib/accessMonitorShared";
+import { useDevice, type ViewModePreference } from "@/hooks/useDevice";
 
 const MENU_DATA = [
   { items: [{ name: "Tổng quan", href: "/", icon: LayoutDashboard }] },
@@ -85,6 +86,16 @@ export default function Sidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const { can, isLoading } = usePermissions();
+  const {
+    isMobile,
+    isSamsungS10Plus,
+    isMobileSidebarOpen,
+    closeMobileSidebar,
+    viewportWidth,
+    viewportHeight,
+    viewMode,
+    setViewMode,
+  } = useDevice();
 
   const [search, setSearch] = useState("");
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -92,6 +103,8 @@ export default function Sidebar() {
   const [flyoutGroup, setFlyoutGroup] = useState<{ name: string; top: number } | null>(null);
   const flyoutTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const effectiveCollapsed = !isMobile && isCollapsed;
 
   useEffect(() => {
     const savedCollapsed = localStorage.getItem("sidebar-collapsed");
@@ -183,46 +196,90 @@ export default function Sidebar() {
   }).filter((group) => group.filteredItems.length > 0);
 
   const activeFlyoutData =
-    isCollapsed && flyoutGroup
+    effectiveCollapsed && flyoutGroup
       ? visibleGroups.find((g) => g.groupName === flyoutGroup.name)
       : null;
 
+  const viewModeOptions: Array<{ value: ViewModePreference; label: string }> = [
+    { value: "auto", label: "Tự động" },
+    { value: "mobile", label: "Di động" },
+    { value: "desktop", label: "Máy tính" },
+  ];
+
+  // On mobile, don't mount the drawer DOM when closed to avoid blocking scroll/taps or wasting memory
+  const showDrawer = isMobile && isMobileSidebarOpen;
+
+  if (isMobile && !showDrawer) {
+    return null;
+  }
+
   return (
     <>
+      {showDrawer && (
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] z-40 transition-opacity"
+          onClick={closeMobileSidebar}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
         className={clsx(
-          "bg-sidebar-bg text-sidebar-text flex-shrink-0 flex flex-col transition-[width] duration-200 ease-in-out border-r border-slate-800/80 relative z-30",
-          isCollapsed ? "w-16" : "w-64"
+          "bg-sidebar-bg text-sidebar-text flex-shrink-0 flex flex-col border-r border-slate-800/80",
+          isMobile
+            ? "fixed inset-y-0 left-0 z-50 w-[min(85vw,320px)] h-dvh shadow-2xl pt-safe pb-safe pl-safe"
+            : clsx(
+                "transition-[width] duration-200 ease-in-out relative z-30",
+                effectiveCollapsed ? "w-16" : "w-64"
+              )
         )}
       >
         <div
           className={clsx(
-            "h-16 flex items-center border-b border-sidebar-hover shrink-0",
-            isCollapsed ? "justify-center px-2" : "justify-between px-4"
+            "flex items-center border-b border-sidebar-hover shrink-0",
+            isMobile ? "h-14 justify-between px-4" : effectiveCollapsed ? "h-16 justify-center px-2" : "h-16 justify-between px-4"
           )}
         >
-          {!isCollapsed && (
-            <span className="text-xl font-bold tracking-wider text-white truncate pl-1">
-              TMS System
-            </span>
+          {!effectiveCollapsed && (
+            <div className="flex items-center gap-2 min-w-0 pl-1">
+              <span className="text-xl font-bold tracking-wider text-white truncate">
+                TMS System
+              </span>
+              {isMobile && isSamsungS10Plus && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-sky-300 shrink-0">
+                  S10+
+                </span>
+              )}
+            </div>
           )}
-          <button
-            type="button"
-            onClick={toggleCollapse}
-            title={isCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng để tăng không gian thao tác"}
-            aria-label={isCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
-            className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-          >
-            {isCollapsed ? (
-              <PanelLeftOpen className="w-5 h-5" />
-            ) : (
-              <PanelLeftClose className="w-5 h-5" />
-            )}
-          </button>
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={closeMobileSidebar}
+              aria-label="Đóng menu điều hướng"
+              className="w-10 h-10 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              title={effectiveCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng để tăng không gian thao tác"}
+              aria-label={effectiveCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            >
+              {effectiveCollapsed ? (
+                <PanelLeftOpen className="w-5 h-5" />
+              ) : (
+                <PanelLeftClose className="w-5 h-5" />
+              )}
+            </button>
+          )}
         </div>
 
-        <div className={clsx("border-b border-sidebar-hover shrink-0", isCollapsed ? "p-2 flex justify-center" : "p-3")}>
-          {isCollapsed ? (
+        <div className={clsx("border-b border-sidebar-hover shrink-0", effectiveCollapsed ? "p-2 flex justify-center" : "p-3")}>
+          {effectiveCollapsed ? (
             <button
               type="button"
               onClick={handleExpandAndSearch}
@@ -236,19 +293,23 @@ export default function Sidebar() {
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
+                id="sidebar-search-input"
                 ref={searchInputRef}
                 type="text"
                 placeholder="Tìm kiếm menu..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-sidebar-hover/40 border border-slate-700 rounded-md text-[13px] text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className={clsx(
+                  "w-full pl-9 pr-3 bg-sidebar-hover/40 border border-slate-700 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-primary-500",
+                  isMobile ? "py-2.5 text-sm" : "py-2 text-[13px]"
+                )}
               />
             </div>
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto py-3">
-          <nav className={clsx("space-y-1", isCollapsed ? "px-2" : "px-3")}>
+          <nav className={clsx("space-y-1", effectiveCollapsed ? "px-2" : "px-3")}>
             {visibleGroups.map((group) => {
               const { filteredItems } = group;
 
@@ -261,16 +322,23 @@ export default function Sidebar() {
                       key={item.name}
                       href={item.href}
                       title={item.name}
+                      onClick={() => {
+                        if (isMobile) closeMobileSidebar();
+                      }}
                       className={clsx(
                         "flex items-center rounded-lg text-[13.5px] font-bold uppercase tracking-wider transition-colors",
-                        isCollapsed ? "justify-center h-10 w-full px-0" : "gap-3 px-3 py-2.5",
+                        effectiveCollapsed
+                          ? "justify-center h-10 w-full px-0"
+                          : isMobile
+                            ? "gap-3 px-3 py-3 min-h-[44px]"
+                            : "gap-3 px-3 py-2.5",
                         isActive 
                           ? "bg-primary-600 text-white shadow-sm" 
                           : "text-slate-100 hover:bg-slate-800/70 hover:text-white"
                       )}
                     >
                       <Icon className={clsx("w-[18px] h-[18px] shrink-0", isActive ? "text-white" : "text-slate-300")} />
-                      {!isCollapsed && <span className="truncate">{item.name}</span>}
+                      {!effectiveCollapsed && <span className="truncate">{item.name}</span>}
                     </Link>
                   );
                 });
@@ -282,7 +350,7 @@ export default function Sidebar() {
                 (item) => pathname === item.href || pathname.startsWith(item.href + "/")
               );
 
-              if (isCollapsed) {
+              if (effectiveCollapsed) {
                 const isFlyoutOpen = flyoutGroup?.name === group.groupName;
                 return (
                   <div key={group.groupName} className="pt-0.5 flex justify-center">
@@ -319,7 +387,8 @@ export default function Sidebar() {
                   <button
                     onClick={() => toggleGroup(group.groupName!)}
                     className={clsx(
-                      "flex items-center justify-between w-full px-3 py-2.5 rounded-lg transition-colors group",
+                      "flex items-center justify-between w-full px-3 rounded-lg transition-colors group",
+                      isMobile ? "py-3 min-h-[44px]" : "py-2.5",
                       hasActiveChild
                         ? "bg-slate-800/80 text-white"
                         : isExpanded
@@ -354,14 +423,18 @@ export default function Sidebar() {
                           <Link
                             key={item.name}
                             href={item.href}
+                            onClick={() => {
+                              if (isMobile) closeMobileSidebar();
+                            }}
                             className={clsx(
-                              "flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[12.5px] leading-snug normal-case tracking-normal transition-colors",
+                              "flex items-center gap-2.5 px-2.5 rounded-md leading-snug normal-case tracking-normal transition-colors",
+                              isMobile ? "py-2.5 min-h-[40px] text-[13.5px]" : "py-1.5 text-[12.5px]",
                               isActive 
                                 ? "bg-primary-600/20 text-primary-300 font-medium" 
                                 : "text-slate-300/90 font-normal hover:text-white hover:bg-slate-800/50"
                             )}
                           >
-                            <Icon className={clsx("w-3.5 h-3.5 shrink-0", isActive ? "text-primary-400" : "text-slate-400")} />
+                            <Icon className={clsx("shrink-0", isMobile ? "w-4 h-4" : "w-3.5 h-3.5", isActive ? "text-primary-400" : "text-slate-400")} />
                             <span className="truncate">{item.name}</span>
                           </Link>
                         );
@@ -374,9 +447,18 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        <div className={clsx("border-t border-sidebar-hover shrink-0", isCollapsed ? "p-2 flex flex-col items-center gap-2" : "p-4")}>
-          {isCollapsed ? (
+        <div className={clsx("border-t border-sidebar-hover shrink-0", effectiveCollapsed ? "p-2 flex flex-col items-center gap-2" : "p-3.5 space-y-2.5")}>
+          {effectiveCollapsed ? (
             <>
+              <button
+                type="button"
+                onClick={() => setViewMode("mobile")}
+                title="Chuyển sang giao diện Di động (chuẩn Samsung Galaxy S10+)"
+                aria-label="Chuyển sang giao diện Di động"
+                className="flex items-center justify-center w-10 h-10 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <Smartphone className="w-4 h-4" />
+              </button>
               <div
                 title={`${session?.user?.name || ""} (${session?.user?.email || ""})`}
                 className="w-9 h-9 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold shrink-0 cursor-default"
@@ -395,7 +477,41 @@ export default function Sidebar() {
             </>
           ) : (
             <>
-              <div className="flex items-center gap-3 px-3 py-2 mb-2 rounded-lg bg-sidebar-hover/50">
+              {/* Bộ chuyển đổi chế độ hiển thị thiết bị */}
+              <div className="rounded-lg bg-slate-800/50 border border-slate-700/70 p-1.5">
+                <div className="flex items-center justify-between text-[10.5px] text-slate-400 px-1 mb-1">
+                  <span className="inline-flex items-center gap-1">
+                    {isMobile ? (
+                      <Smartphone className="w-3 h-3 text-sky-400" />
+                    ) : (
+                      <Monitor className="w-3 h-3 text-slate-400" />
+                    )}
+                    <span>
+                      {isMobile ? (isSamsungS10Plus ? "Di động • S10+" : "Di động") : "Máy tính"}
+                    </span>
+                  </span>
+                  <span className="tabular-nums">{viewportWidth}×{viewportHeight}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {viewModeOptions.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setViewMode(opt.value)}
+                      className={clsx(
+                        "py-1 rounded text-[11px] font-medium transition-colors cursor-pointer",
+                        viewMode === opt.value
+                          ? "bg-primary-600 text-white"
+                          : "text-slate-300 hover:bg-slate-700/70 hover:text-white"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-sidebar-hover/50">
                 <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}
                 </div>
@@ -410,7 +526,10 @@ export default function Sidebar() {
               </div>
               <button
                 onClick={() => signOut()}
-                className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-400 transition-colors cursor-pointer"
+                className={clsx(
+                  "flex items-center gap-3 px-3 w-full rounded-lg text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-400 transition-colors cursor-pointer",
+                  isMobile ? "py-3 min-h-[44px]" : "py-2.5"
+                )}
               >
                 <LogOut className="w-5 h-5" />
                 Đăng xuất
@@ -420,7 +539,7 @@ export default function Sidebar() {
         </div>
       </aside>
 
-      {isCollapsed && flyoutGroup && activeFlyoutData && (
+      {effectiveCollapsed && flyoutGroup && activeFlyoutData && (
         <div
           style={{ top: `${flyoutGroup.top}px` }}
           onMouseEnter={cancelCloseFlyout}

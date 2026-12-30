@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useRef, useEffect, useState, useCallback } from "react";
 import {
@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-table";
 import clsx from "clsx";
 import { useMouseDragScroll } from "@/hooks/useMouseDragScroll";
+import { useDevice } from "@/hooks/useDevice";
 
 interface DataTableProps<TData> {
   columns: any[];
@@ -34,6 +35,7 @@ export default function DataTable<TData>({
   stickyFirstColumns = 0,
   minTableWidth = "min-w-full",
 }: DataTableProps<TData>) {
+  const { isMobile } = useDevice();
   const { containerRef, isDraggingRef } = useMouseDragScroll<HTMLDivElement>({ dragSpeed: 1 });
   const topScrollRef = useRef<HTMLDivElement>(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -116,8 +118,8 @@ export default function DataTable<TData>({
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-      {/* THANH KÉO NGANG PHÍA TRÊN (TOP SCROLLBAR) */}
-      {showTopScroll && (
+      {/* THANH KÉO NGANG PHÍA TRÊN (TOP SCROLLBAR - chỉ hiện trên máy tính) */}
+      {showTopScroll && !isMobile && (
         <div 
           ref={topScrollRef}
           onScroll={handleTopScroll}
@@ -127,11 +129,14 @@ export default function DataTable<TData>({
         </div>
       )}
 
-      {/* VÙNG BẢNG DỮ LIỆU - HỖ TRỢ KÉO NGANG BẰNG CHUỘT TRỰC TIẾP */}
+      {/* VÙNG BẢNG DỮ LIỆU - HỖ TRỢ KÉO NGANG BẰNG CHUỘT / VUỐT CẢM ỨNG */}
       <div 
         ref={containerRef}
         onScroll={handleContainerScroll}
-        className="w-full overflow-x-auto hide-x-scrollbar cursor-grab active:cursor-grabbing select-none"
+        className={clsx(
+          "w-full overflow-x-auto",
+          isMobile ? "touch-pan-x" : "hide-x-scrollbar cursor-grab active:cursor-grabbing select-none"
+        )}
       >
         <table className={clsx("w-full text-left text-gray-700 table-auto border-collapse", minTableWidth, isCompact ? "text-xs" : "text-sm")}>
           <thead className="text-xs text-slate-700 bg-slate-50 uppercase font-semibold border-b border-gray-200 sticky top-0 z-20">

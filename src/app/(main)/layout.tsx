@@ -1,6 +1,7 @@
 import AuthProvider from "@/components/providers/AuthProvider";
 import AccessTracker from "@/components/providers/AccessTracker";
-import Sidebar from "@/components/ui/Sidebar";
+import MainShell from "@/components/ui/MainShell";
+import { DeviceProvider } from "@/hooks/useDevice";
 import { PermissionProvider } from "@/hooks/usePermissions";
 
 export default function MainLayout({
@@ -9,17 +10,14 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="h-screen flex overflow-hidden">
-      <AuthProvider>
-        <PermissionProvider>
-          <AccessTracker />
-          <Sidebar />
-          <main className="flex-1 flex flex-col min-w-0 overflow-y-auto bg-slate-50">
-            {children}
-          </main>
-        </PermissionProvider>
-      </AuthProvider>
-    </div>
+    <AuthProvider>
+      <PermissionProvider>
+        <AccessTracker />
+        <DeviceProvider>
+          <MainShell>{children}</MainShell>
+        </DeviceProvider>
+      </PermissionProvider>
+    </AuthProvider>
   );
 }
 
