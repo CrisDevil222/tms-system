@@ -2,6 +2,11 @@
 import { useState, useEffect } from "react";
 import { Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
 import FormModal from "@/components/ui/FormModal";
+import {
+  COMPANY_EMAIL_DOMAIN,
+  normalizeCompanyEmail,
+  sanitizeEmailLocalPart,
+} from "@/lib/emailDomain";
 
 type UserFormModalProps = {
   isOpen: boolean;
@@ -30,6 +35,7 @@ export default function UserFormModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [vaiTros, setVaiTros] = useState<any[]>([]);
   const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState("");
   const [pwdError, setPwdError] = useState("");
 
   useEffect(() => {
@@ -55,6 +61,7 @@ export default function UserFormModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setEmailError("");
     setPwdError("");
     setShowPassword(false);
 
@@ -92,7 +99,18 @@ export default function UserFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setEmailError("");
     setPwdError("");
+
+    let resolvedEmail = formData.email.trim();
+    if (!initialData) {
+      const normalized = normalizeCompanyEmail(formData.email);
+      if (normalized.error || !normalized.email) {
+        setEmailError(normalized.error || "Email không hợp lệ");
+        return;
+      }
+      resolvedEmail = normalized.email;
+    }
 
     if (formData.matKhau && formData.matKhau.length < 6) {
       setPwdError("Mật khẩu phải có ít nhất 6 ký tự.");
@@ -102,7 +120,7 @@ export default function UserFormModal({
     setIsSubmitting(true);
     try {
       const payload: any = {
-        email: formData.email.trim(),
+        email: resolvedEmail,
         hoTen: formData.hoTen.trim(),
         vaiTroId: formData.vaiTroId ? parseInt(formData.vaiTroId, 10) : null,
         trangThai: formData.trangThai,
@@ -146,16 +164,45 @@ export default function UserFormModal({
           <label className="block text-sm font-medium text-slate-700 mb-1">
             Email (để đăng nhập) *
           </label>
-          <input
-            type="email"
-            required
-            autoComplete="off"
-            disabled={!!initialData}
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            placeholder="user@company.com"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
-          />
+          {initialData ? (
+            <input
+              type="email"
+              required
+              autoComplete="off"
+              disabled
+              value={formData.email}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+            />
+          ) : (
+            <>
+              <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 overflow-hidden bg-white">
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={formData.email}
+                  onChange={(e) => {
+                    const sanitized = sanitizeEmailLocalPart(e.target.value);
+                    setFormData({ ...formData, email: sanitized });
+                    if (emailError) setEmailError("");
+                  }}
+                  placeholder="vd: ketoan1"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-800 outline-none bg-transparent"
+                />
+                <span className="inline-flex items-center px-3 py-2 text-sm font-medium text-slate-600 bg-slate-100 border-l border-slate-300 select-none shrink-0">
+                  {COMPANY_EMAIL_DOMAIN}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Email đầy đủ:{" "}
+                <span className="font-medium text-slate-700">
+                  {formData.email || "..."}
+                  {COMPANY_EMAIL_DOMAIN}
+                </span>
+              </p>
+              {emailError && <p className="text-xs text-red-600 mt-1">{emailError}</p>}
+            </>
+          )}
         </div>
 
         <div className={initialData ? "grid grid-cols-1 sm:grid-cols-2 gap-3" : ""}>

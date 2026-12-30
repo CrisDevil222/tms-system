@@ -20,15 +20,19 @@ async function main() {
     return;
   }
 
-  // Xác định duy nhất tài khoản Admin gốc hệ thống (laHeThong = true hoặc admin@vthl.com)
+  // Xác định duy nhất tài khoản Admin gốc hệ thống (laHeThong = true hoặc admin@hunglien.com.vn)
   const systemAdmins = users.filter((u) => u.vaiTroRef?.laHeThong === true);
   let rootAdmin: (typeof users)[number] | undefined =
+    systemAdmins.find((u) => u.email.toLowerCase() === 'admin@hunglien.com.vn') ??
     systemAdmins.find((u) => u.email.toLowerCase() === 'admin@vthl.com') ??
     systemAdmins.find((u) => u.email.toLowerCase() === 'admin@demo.com') ??
     systemAdmins[0];
 
   if (!rootAdmin) {
     rootAdmin =
+      users.find(
+        (u) => u.email.toLowerCase() === 'admin@hunglien.com.vn' && u.vaiTro === 'admin'
+      ) ??
       users.find(
         (u) => u.email.toLowerCase() === 'admin@vthl.com' && u.vaiTro === 'admin'
       ) ??
@@ -39,7 +43,7 @@ async function main() {
 
   if (!rootAdmin) {
     throw new Error(
-      'Không tìm thấy tài khoản Admin gốc hệ thống (laHeThong = true hoặc admin@vthl.com). Hủy thao tác để tránh mất quyền truy cập.'
+      'Không tìm thấy tài khoản Admin gốc hệ thống (laHeThong = true hoặc admin@hunglien.com.vn). Hủy thao tác để tránh mất quyền truy cập.'
     );
   }
 

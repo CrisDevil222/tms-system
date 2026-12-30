@@ -55,7 +55,7 @@ export default function QuenMatKhauPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              placeholder="admin@vthl.com"
+              placeholder="admin@hunglien.com.vn"
             />
           </div>
 

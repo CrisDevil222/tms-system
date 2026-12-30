@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
+import { normalizeCompanyEmail } from "@/lib/emailDomain";
 
 function generatePassword(length = 10) {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -59,7 +60,13 @@ export async function POST(req: NextRequest) {
     if ((session?.user as any)?.vaiTro !== 'admin') return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const body = await req.json();
-    const existing = await prisma.user.findUnique({ where: { email: body.email } });
+    const normalized = normalizeCompanyEmail(String(body.email || ""));
+    if (normalized.error || !normalized.email) {
+      return NextResponse.json({ error: normalized.error || "Email không hợp lệ" }, { status: 400 });
+    }
+    const finalEmail = normalized.email;
+
+    const existing = await prisma.user.findUnique({ where: { email: finalEmail } });
     if (existing) return NextResponse.json({ error: "Email đã tồn tại" }, { status: 400 });
 
     if (body.matKhau && String(body.matKhau).length < 6) {
@@ -84,8 +91,8 @@ export async function POST(req: NextRequest) {
 
     const newUser = await prisma.user.create({
       data: {
-        email: body.email,
-        hoTen: body.hoTen,
+        email: finalEmail,
+        hoTen: String(body.hoTen || "").trim(),
         vaiTro: resolvedVaiTro,
         vaiTroId: resolvedVaiTroId,
         trangThai: body.trangThai || "hoat_dong",

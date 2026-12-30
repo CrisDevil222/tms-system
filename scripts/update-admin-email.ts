@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
-const TARGET_ADMIN_EMAIL = 'admin@vthl.com';
+const TARGET_ADMIN_EMAIL = 'admin@hunglien.com.vn';
 
 async function main() {
   if (!process.env.DATABASE_URL) {

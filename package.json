@@ -11,6 +11,7 @@
     "export:seed": "tsx scripts/export-seed-data.ts",
     "cleanup:users": "tsx scripts/cleanup-non-admin-users.ts",
     "update:admin-email": "tsx scripts/update-admin-email.ts",
+    "migrate:email-domain": "tsx scripts/migrate-email-domain.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
