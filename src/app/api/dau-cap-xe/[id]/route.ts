@@ -4,12 +4,12 @@ import { checkPermission } from "@/lib/checkPermission";
 
 const prisma = new PrismaClient();
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const isAllowed = await checkPermission("dau_cap_xe", "sua");
     if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const id = parseInt(params.id);
+    const id = parseInt((await params).id, 10);
     const body = await req.json();
 
     const data = await prisma.dauCapXe.update({
@@ -23,12 +23,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const isAllowed = await checkPermission("dau_cap_xe", "xoa");
     if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const id = parseInt(params.id);
+    const id = parseInt((await params).id, 10);
 
     await prisma.dauCapXe.update({ where: { id }, data: { deletedAt: new Date() } });
 

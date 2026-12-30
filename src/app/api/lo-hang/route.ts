@@ -216,10 +216,7 @@ export async function GET(req: NextRequest) {
     }
     if (laiXe) {
       andFilters.push({
-        OR: [
-          { laiXeName: { contains: laiXe, mode: "insensitive" } },
-          { laiXeNameNgoai: { contains: laiXe, mode: "insensitive" } },
-        ],
+        laiXeName: { contains: laiXe, mode: "insensitive" },
       });
     }
     if (andFilters.length > 0) {

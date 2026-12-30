@@ -4,12 +4,12 @@ import { checkPermission } from "@/lib/checkPermission";
 
 const prisma = new PrismaClient();
 
-export async function PATCH(req: Request, { params }: any) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const isAllowed = await checkPermission("xuat_kho", "sua");
     if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const id = parseInt(params.id);
+    const id = parseInt((await params).id, 10);
     const body = await req.json();
 
     // Sửa xuất kho phức tạp vì liên quan tồn kho -> tạm thời cho phép sửa thông tin text, không cho sửa vatTuId và soLuong để đảm bảo tính toàn vẹn (hoặc hoàn lại rồi xuất mới, ở đây đơn giản hóa chỉ update các trường text)
@@ -26,12 +26,12 @@ export async function PATCH(req: Request, { params }: any) {
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const isAllowed = await checkPermission("xuat_kho", "xoa");
     if (!isAllowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const id = parseInt(params.id);
+    const id = parseInt((await params).id, 10);
 
     await prisma.$transaction(async (tx) => {
       const phieu = await tx.xuatKho.findUnique({ where: { id } });

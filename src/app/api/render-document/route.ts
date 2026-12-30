@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { mapDataToTemplate, renderHtmlToPdf } from "@/services/pdf-service";
 
@@ -6,6 +7,10 @@ export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const body = await req.json();
     const { templateId, entityType, entityId, isPreview, previewData } = body;
@@ -82,7 +87,7 @@ export async function POST(req: NextRequest) {
         data: {
           entityType,
           entityId: parseInt(entityId),
-          nguoiXuat: "Admin" // Can be fetched from auth session later
+          nguoiXuat: session.user.name || session.user.email || "User"
         }
       });
     }

@@ -59,6 +59,11 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Xóa 3 script migration 1 lần đã thực thi xong (`cleanup-non-admin-users.ts`, `update-admin-email.ts`, `migrate-email-domain.ts`) và gỡ lệnh tương ứng trong `package.json`.
   - Dọn import/biến thừa sau khi gỡ widget đổi chế độ hiển thị trong `Sidebar.tsx` (`Smartphone`, `Monitor`, `ViewModePreference`, `viewportWidth`, `viewportHeight`, `viewMode`, `setViewMode`, `viewModeOptions`).
   - Chuyển `puppeteer` từ `dependencies` sang `devDependencies` và đổi sang dynamic import trong `pdf-service.ts` (trên Vercel chỉ dùng `puppeteer-core` + `@sparticuz/chromium`) để giảm dung lượng bundle deploy trên Vercel.
+- **Vá bảo mật nghiêm trọng & sửa bug API theo kết quả kiểm thử (`forgot-password`, `nha-thau`, `render-document`, `lo-hang`, 9 API `[id]`)**:
+  - **Bảo mật `/api/auth/forgot-password`**: Ngừng trả `token` đặt lại mật khẩu trực tiếp trong HTTP response để chặn chiếm quyền tài khoản/Admin khi chưa cấu hình SMTP.
+  - **Bảo mật `/api/nha-thau`, `/api/nha-thau/[id]` & `/api/render-document`**: Bổ sung kiểm tra đăng nhập `auth()` (trả `401` nếu chưa đăng nhập) và lưu đúng tên người xuất thay vì gán cứng `"Admin"`.
+  - **Sửa lỗi 500 lọc tên lái xe tại Điều xe (`/api/lo-hang`)**: Gỡ bỏ trường `laiXeNameNgoai` không tồn tại trong schema `LoHang`.
+  - **Sửa lỗi Next.js 16 async `params` tại 9 API `[id]`**: Chuyển sang `params: Promise<{ id: string }>` và `await params` cho `dau-cap-xe`, `dinh-muc-dau`, `gia-cuoc-vo-cont`, `gia-dau`, `hang-hoa`, `thay-sua-chua`, `ty-gia-tien-te`, `vat-tu-phu-tung`, `xuat-kho` (cả `PATCH` & `DELETE`).
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).
