@@ -1,6 +1,16 @@
 # CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**29/12/2026**).
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**30/12/2026**).
+
+---
+
+## [30/12/2026] — Loại bỏ tài khoản demo & Bổ sung script dọn dẹp tài khoản giữ lại duy nhất Admin gốc
+- **Gỡ tài khoản demo khỏi dữ liệu khởi tạo (`prisma/seed.ts`)**:
+  - Xóa thao tác tạo/cập nhật tài khoản nhân viên mẫu `ketoan@demo.com`, chỉ giữ lại tài khoản quản trị hệ thống `admin@demo.com` cùng cấu hình danh mục `VaiTro` và `PhanQuyen`.
+- **Bổ sung script dọn dẹp tài khoản (`scripts/cleanup-non-admin-users.ts`, `package.json`)**:
+  - Thêm lệnh `npm run cleanup:users` hỗ trợ chế độ xem trước mặc định (`--dry-run`) và thực thi xóa khi truyền cờ `--confirm`.
+  - Xác định duy nhất 1 tài khoản Admin gốc hệ thống (`vaiTroRef.laHeThong = true` / `admin@demo.com`) để giữ lại, tự động hủy nếu không tìm thấy Admin gốc để tránh mất quyền truy cập, và xóa toàn bộ các tài khoản `User` còn lại (bao gồm cả tài khoản admin phụ nếu có) khi chạy với `DATABASE_URL` của Neon PostgreSQL.
+- **Kiểm chứng**: Pass ESLint (`0` lỗi trên các file thay đổi) và `npm run build` (`84/84` trang).
 
 ---
 
