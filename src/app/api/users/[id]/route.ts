@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { auth } from "@/auth";
+import { normalizeCompanyEmail } from "@/lib/emailDomain";
 
 function generatePassword(length = 10) {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -43,6 +45,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         return NextResponse.json({ error: "Họ và tên không được để trống" }, { status: 400 });
       }
       updateData.hoTen = trimmedName;
+    }
+
+    if (body.email !== undefined) {
+      const normalized = normalizeCompanyEmail(String(body.email));
+      if (normalized.error || !normalized.email) {
+        return NextResponse.json({ error: normalized.error || "Email không hợp lệ" }, { status: 400 });
+      }
+      if (normalized.email !== targetUser.email.toLowerCase()) {
+        const existingEmail = await prisma.user.findUnique({
+          where: { email: normalized.email },
+        });
+        if (existingEmail && existingEmail.id !== id) {
+          return NextResponse.json({ error: "Email đã được sử dụng bởi tài khoản khác" }, { status: 400 });
+        }
+        updateData.email = normalized.email;
+        if (!isSelf) {
+          updateData.activeSessionToken = crypto.randomUUID();
+        }
+      }
     }
 
     if (body.vaiTroId !== undefined) {

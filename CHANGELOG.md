@@ -6,7 +6,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 
 ## [30/12/2026] — Chuẩn hóa đuôi email `@hunglien.com.vn`, Phân quyền riêng theo tài khoản & Dọn dẹp tài khoản
 - **Chuẩn hóa đuôi email mặc định `@hunglien.com.vn` cho toàn hệ thống**:
-  - **Helper & Giao diện tạo tài khoản (`src/lib/emailDomain.ts`, `UserFormModal.tsx`, `POST /api/users`)**: Khi tạo tài khoản mới chỉ cần nhập phần tên đăng nhập phía trước, phần đuôi `@hunglien.com.vn` được hiển thị cố định không thể sửa; backend tự động chuẩn hóa và bắt buộc tên miền `@hunglien.com.vn`.
+  - **Helper, Giao diện tạo/sửa tài khoản & API (`src/lib/emailDomain.ts`, `UserFormModal.tsx`, `POST /api/users`, `PATCH /api/users/[id]`)**: Khi tạo mới hoặc sửa tài khoản chỉ cần nhập phần tên phía trước, phần đuôi `@hunglien.com.vn` hiển thị cố định bên ngoài khung nhập; backend tự động chuẩn hóa, kiểm tra trùng lặp và bắt buộc tên miền `@hunglien.com.vn`.
   - **Cập nhật seed, script & trang Auth (`prisma/seed.ts`, `scripts/migrate-email-domain.ts`, `scripts/cleanup-non-admin-users.ts`, `scripts/update-admin-email.ts`, `login/page.tsx`, `quen-mat-khau/page.tsx`)**: Thêm lệnh `npm run migrate:email-domain` (`--dry-run` / `--confirm`) và đồng bộ `seed.ts` + placeholder trang Đăng nhập/Quên mật khẩu về `@hunglien.com.vn`.
   - **Áp dụng cho toàn bộ tài khoản hiện tại trên Neon PostgreSQL**: Chuẩn hóa thành công **2/2 tài khoản** hiện có (`admin@vthl.com → admin@hunglien.com.vn`, `mrhung@vthl.com → mrhung@hunglien.com.vn`) và làm mới `activeSessionToken`.
 - **Bổ sung tính năng Phân quyền riêng theo từng tài khoản, tách biệt với phân quyền theo loại tài khoản (`VaiTro`)**:

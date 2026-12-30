@@ -67,7 +67,7 @@ export default function UserFormModal({
 
     if (initialData) {
       setFormData({
-        email: initialData.email || "",
+        email: sanitizeEmailLocalPart(initialData.email || ""),
         hoTen: initialData.hoTen || "",
         vaiTroId: initialData.vaiTroId?.toString() || "",
         trangThai: initialData.trangThai || "hoat_dong",
@@ -102,15 +102,12 @@ export default function UserFormModal({
     setEmailError("");
     setPwdError("");
 
-    let resolvedEmail = formData.email.trim();
-    if (!initialData) {
-      const normalized = normalizeCompanyEmail(formData.email);
-      if (normalized.error || !normalized.email) {
-        setEmailError(normalized.error || "Email không hợp lệ");
-        return;
-      }
-      resolvedEmail = normalized.email;
+    const normalized = normalizeCompanyEmail(formData.email);
+    if (normalized.error || !normalized.email) {
+      setEmailError(normalized.error || "Email không hợp lệ");
+      return;
     }
+    const resolvedEmail = normalized.email;
 
     if (formData.matKhau && formData.matKhau.length < 6) {
       setPwdError("Mật khẩu phải có ít nhất 6 ký tự.");
@@ -164,52 +161,39 @@ export default function UserFormModal({
           <label className="block text-sm font-medium text-slate-700 mb-1">
             Email (để đăng nhập) *
           </label>
-          {initialData ? (
+          <div className="flex items-center gap-2">
             <input
-              type="email"
+              type="text"
+              name="account-username"
               required
               autoComplete="off"
-              disabled
+              spellCheck={false}
               value={formData.email}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+              onKeyDown={(e) => {
+                if (e.key === "@" || e.key === " ") {
+                  e.preventDefault();
+                }
+              }}
+              onChange={(e) => {
+                const sanitized = sanitizeEmailLocalPart(e.target.value);
+                setFormData({ ...formData, email: sanitized });
+                if (emailError) setEmailError("");
+              }}
+              placeholder="vd: ketoan1"
+              className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-800 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
             />
-          ) : (
-            <>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  name="account-username"
-                  required
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={formData.email}
-                  onKeyDown={(e) => {
-                    if (e.key === "@" || e.key === " ") {
-                      e.preventDefault();
-                    }
-                  }}
-                  onChange={(e) => {
-                    const sanitized = sanitizeEmailLocalPart(e.target.value);
-                    setFormData({ ...formData, email: sanitized });
-                    if (emailError) setEmailError("");
-                  }}
-                  placeholder="vd: ketoan1"
-                  className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-800 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
-                />
-                <span className="text-sm font-semibold text-slate-600 select-none shrink-0">
-                  {COMPANY_EMAIL_DOMAIN}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Email đầy đủ:{" "}
-                <span className="font-medium text-slate-700">
-                  {formData.email || "..."}
-                  {COMPANY_EMAIL_DOMAIN}
-                </span>
-              </p>
-              {emailError && <p className="text-xs text-red-600 mt-1">{emailError}</p>}
-            </>
-          )}
+            <span className="text-sm font-semibold text-slate-600 select-none shrink-0">
+              {COMPANY_EMAIL_DOMAIN}
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Email đầy đủ:{" "}
+            <span className="font-medium text-slate-700">
+              {formData.email || "..."}
+              {COMPANY_EMAIL_DOMAIN}
+            </span>
+          </p>
+          {emailError && <p className="text-xs text-red-600 mt-1">{emailError}</p>}
         </div>
 
         <div className={initialData ? "grid grid-cols-1 sm:grid-cols-2 gap-3" : ""}>
