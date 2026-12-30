@@ -269,6 +269,7 @@ model User {
   email         String    @unique
   hoTen         String
   matKhauHash   String
+  matKhauEnc    String?   // Bản sao mật khẩu mã hóa AES-256-GCM chỉ dùng khi Admin xuất Excel
   vaiTro        String    @default("nhan_vien") // "admin" | "nhan_vien"
   vaiTroId      Int?
   vaiTroRef     VaiTro?   @relation(fields: [vaiTroId], references: [id])

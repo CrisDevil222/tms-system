@@ -1,7 +1,8 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
+import { encryptExportPassword } from "@/lib/passwordCrypto";
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -22,9 +23,10 @@ export async function PATCH(req: NextRequest) {
     if (!isMatch) return NextResponse.json({ error: "Mật khẩu hiện tại không đúng" }, { status: 400 });
 
     const matKhauHash = await bcrypt.hash(newPassword, 10);
+    const matKhauEnc = encryptExportPassword(newPassword);
     await prisma.user.update({
       where: { id: user.id },
-      data: { matKhauHash }
+      data: { matKhauHash, matKhauEnc }
     });
 
     return NextResponse.json({ success: true });

@@ -24,7 +24,6 @@ import {
   ShieldCheck,
   FileSpreadsheet,
 } from "lucide-react";
-import { exportUsersToExcel } from "@/lib/exportUsersExcel";
 
 const columnHelper = createColumnHelper<any>();
 
@@ -265,7 +264,37 @@ export default function AccountsPage({
     }
     setIsExporting(true);
     try {
-      await exportUsersToExcel(data, sessionPasswords);
+      const res = await fetch("/api/users/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          search,
+          sessionPasswords,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Không thể xuất file Excel tài khoản", "error");
+        return;
+      }
+
+      const blob = await res.blob();
+      const contentDisposition = res.headers.get("Content-Disposition") || "";
+      const filenameMatch = contentDisposition.match(/filename="([^"]+)"/);
+      const now = new Date();
+      const fallbackName = `danh-sach-tai-khoan-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}.xlsx`;
+      const filename = filenameMatch?.[1] || fallbackName;
+
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+
       showToast(`Đã xuất Excel danh sách ${data.length} tài khoản!`, "success");
     } catch (error) {
       console.error("Export users Excel error:", error);

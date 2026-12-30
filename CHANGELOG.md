@@ -5,6 +5,11 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Cho phép Admin xuất Excel hiển thị đầy đủ mật khẩu (lưu bản sao mã hóa AES-256-GCM trong DB) (`prisma/schema.prisma`, `src/lib/passwordCrypto.ts`, `src/lib/exportUsersExcel.ts`, `src/app/api/users/export/route.ts`, `POST /api/users`, `PATCH /api/users/[id]`, `PATCH /api/auth/change-password`, `POST /api/auth/reset-password`, `TabUserManagement.tsx`)**:
+  - Thêm cột `matKhauEnc` (nullable) trên bảng `User` lưu bản sao mật khẩu mã hóa **AES-256-GCM** (khóa dẫn xuất từ biến môi trường `PASSWORD_EXPORT_KEY` / `AUTH_SECRET` / `NEXTAUTH_SECRET`, không lưu plaintext và không dùng khóa cứng); xác thực đăng nhập vẫn giữ `bcrypt` (`matKhauHash`).
+  - Tự động cập nhật `matKhauEnc` khi tạo tài khoản mới, Admin đặt lại/sửa mật khẩu, người dùng đổi mật khẩu hoặc đặt lại mật khẩu qua link.
+  - Chuyển thao tác **Xuất Excel** sang API chỉ dành cho Admin (`POST /api/users/export`) để giải mã trực tiếp phía server và xuất file `.xlsx` đầy đủ mật khẩu (`Cache-Control: no-store`).
+  - 19 tài khoản cũ đã lưu bằng `bcrypt` trước đó cần được đặt lại mật khẩu 1 lần để ghi nhận bản sao `matKhauEnc`.
 - **Tắt gợi ý nội dung đã nhập trước đây nhưng vẫn giữ sao chép/dán clipboard tại Thêm/Sửa Lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
   - Thêm `noHistoryProps` (`autoComplete="off"`, `aria-autocomplete="none"`, `data-lpignore="true"`, `data-form-type="other"`) và `autoComplete="off"` trên `<form id="lohang-form">` cho toàn bộ trường nhập tự do ở cả chế độ **Thêm** và **Sửa** (`Số tờ khai`, `Booking / Bill`, `Hãng tàu`, `GW`, `Điểm đóng/trả hàng`, `Ghi chú`, `Số lượng`, `Chi tiết hàng / CONT #`, `SEAL #`).
   - Không chặn `onPaste`/`onDrop`/`onBeforeInput` để người dùng vẫn sao chép/dán từ clipboard bình thường.

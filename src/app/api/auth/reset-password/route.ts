@@ -1,6 +1,7 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { encryptExportPassword } from "@/lib/passwordCrypto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,11 +17,13 @@ export async function POST(req: NextRequest) {
     }
 
     const matKhauHash = await bcrypt.hash(newPassword, 10);
+    const matKhauEnc = encryptExportPassword(newPassword);
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
         matKhauHash,
+        matKhauEnc,
         resetToken: null,
         resetTokenExpiry: null,
       }

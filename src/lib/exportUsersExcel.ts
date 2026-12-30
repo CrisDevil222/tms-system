@@ -1,27 +1,23 @@
 import ExcelJS from "exceljs";
 
-export interface ExportUserRow {
-  id: number;
+export interface ExportUserExcelRow {
   email: string;
   hoTen: string;
-  vaiTro: string;
-  vaiTroRef?: {
-    tenVaiTro: string;
-    laHeThong: boolean;
-  } | null;
+  roleLabel: string;
+  passwordDisplay: string;
+  hasPassword: boolean;
 }
 
-export async function exportUsersToExcel(
-  users: ExportUserRow[],
-  sessionPasswords: Record<number, string>
-): Promise<void> {
+export async function buildUsersExcelBuffer(
+  rows: ExportUserExcelRow[]
+): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Danh sách tài khoản", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
 
   const headers = ["Email", "Họ tên", "Vai trò", "Mật khẩu"];
-  const widths = [34, 28, 26, 28];
+  const widths = [34, 28, 26, 30];
 
   sheet.columns = headers.map((header, idx) => ({
     header,
@@ -52,13 +48,13 @@ export async function exportUsersToExcel(
     to: { row: 1, column: headers.length },
   };
 
-  users.forEach((user, index) => {
-    const roleLabel =
-      user.vaiTroRef?.tenVaiTro || (user.vaiTro === "admin" ? "Admin" : "Nhân viên");
-    const knownPwd = sessionPasswords[user.id];
-    const passwordDisplay = knownPwd || "(Đã mã hóa bảo mật)";
-
-    const row = sheet.addRow([user.email, user.hoTen, roleLabel, passwordDisplay]);
+  rows.forEach((item, index) => {
+    const row = sheet.addRow([
+      item.email,
+      item.hoTen,
+      item.roleLabel,
+      item.passwordDisplay,
+    ]);
     row.height = 22;
 
     const isZebra = index % 2 === 1;
@@ -84,7 +80,7 @@ export async function exportUsersToExcel(
       };
 
       if (colNumber === 4) {
-        if (knownPwd) {
+        if (item.hasPassword) {
           cell.font = { bold: true, size: 10.5, color: { argb: "FF047857" } };
         } else {
           cell.font = { italic: true, size: 10, color: { argb: "FF64748B" } };
@@ -95,23 +91,6 @@ export async function exportUsersToExcel(
     });
   });
 
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  const filename = `danh-sach-tai-khoan-${yyyy}-${mm}-${dd}.xlsx`;
-
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
 }

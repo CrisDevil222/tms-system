@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
 import { normalizeCompanyEmail } from "@/lib/emailDomain";
+import { encryptExportPassword } from "@/lib/passwordCrypto";
 
 function generatePassword(length = 10) {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
 
     const rawPassword = body.matKhau || generatePassword(10);
     const hash = await bcrypt.hash(rawPassword, 10);
+    const matKhauEnc = encryptExportPassword(rawPassword);
 
     const newUser = await prisma.user.create({
       data: {
@@ -96,7 +98,8 @@ export async function POST(req: NextRequest) {
         vaiTro: resolvedVaiTro,
         vaiTroId: resolvedVaiTroId,
         trangThai: body.trangThai || "hoat_dong",
-        matKhauHash: hash
+        matKhauHash: hash,
+        matKhauEnc,
       },
       select: { id: true, email: true, hoTen: true, vaiTro: true, vaiTroId: true, trangThai: true }
     });

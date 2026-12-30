@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { auth } from "@/auth";
 import { normalizeCompanyEmail } from "@/lib/emailDomain";
+import { encryptExportPassword } from "@/lib/passwordCrypto";
 
 function generatePassword(length = 10) {
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -113,9 +114,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         return NextResponse.json({ error: "Mật khẩu mới phải có ít nhất 6 ký tự" }, { status: 400 });
       }
       updateData.matKhauHash = await bcrypt.hash(manualPwd, 10);
+      updateData.matKhauEnc = encryptExportPassword(manualPwd);
     } else if (body.resetPassword) {
       rawPassword = generatePassword(10);
       updateData.matKhauHash = await bcrypt.hash(rawPassword, 10);
+      updateData.matKhauEnc = encryptExportPassword(rawPassword);
     }
 
     const updated = await prisma.user.update({
