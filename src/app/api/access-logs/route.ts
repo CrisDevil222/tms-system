@@ -5,7 +5,6 @@ import { canCurrentUserAccessMonitor } from "@/lib/accessMonitor";
 export const dynamic = "force-dynamic";
 
 function toVietnamDateKey(date: Date): string {
-  // UTC+7 offset for clean Vietnam calendar day grouping
   const vn = new Date(date.getTime() + 7 * 60 * 60 * 1000);
   const y = vn.getUTCFullYear();
   const m = String(vn.getUTCMonth() + 1).padStart(2, "0");
@@ -38,16 +37,25 @@ export async function GET(req: Request) {
     const whereClause: any = {
       createdAt: { gte: since },
     };
-    if (eventType === "login" || eventType === "page_view") {
+    if (eventType === "login" || eventType === "login_failed" || eventType === "page_view") {
       whereClause.eventType = eventType;
+    } else if (eventType === "guest") {
+      whereClause.OR = [{ userEmail: null }, { eventType: "login_failed" }];
     }
+
     if (search) {
-      whereClause.OR = [
+      const searchOr = [
         { ipAddress: { contains: search, mode: "insensitive" } },
         { userEmail: { contains: search, mode: "insensitive" } },
         { userName: { contains: search, mode: "insensitive" } },
         { path: { contains: search, mode: "insensitive" } },
       ];
+      if (whereClause.OR) {
+        whereClause.AND = [{ OR: whereClause.OR }, { OR: searchOr }];
+        delete whereClause.OR;
+      } else {
+        whereClause.OR = searchOr;
+      }
     }
 
     const [totalFiltered, logs, allInRange] = await Promise.all([
@@ -78,7 +86,7 @@ export async function GET(req: Request) {
           createdAt: true,
         },
         orderBy: { createdAt: "desc" },
-        take: 10000, // safety cap for lightweight dashboard aggregation
+        take: 10000,
       }),
     ]);
 
@@ -86,63 +94,109 @@ export async function GET(req: Request) {
     const uniqueIpSet = new Set<string>();
     const uniqueUserSet = new Set<string>();
     let totalLogins = 0;
+    let failedLogins = 0;
+    let guestVisits = 0;
     let todayVisits = 0;
+    let todayFailedLogins = 0;
+    let todayGuestVisits = 0;
 
-    const dailyMap = new Map<string, { visits: number; ips: Set<string>; logins: number }>();
+    const dailyMap = new Map<
+      string,
+      { visits: number; ips: Set<string>; logins: number; failed: number; guests: number }
+    >();
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      dailyMap.set(toVietnamDateKey(d), { visits: 0, ips: new Set(), logins: 0 });
+      dailyMap.set(toVietnamDateKey(d), {
+        visits: 0,
+        ips: new Set(),
+        logins: 0,
+        failed: 0,
+        guests: 0,
+      });
     }
 
     const ipMap = new Map<
       string,
-      { count: number; logins: number; lastSeen: Date; users: Set<string> }
+      {
+        count: number;
+        logins: number;
+        failed: number;
+        guests: number;
+        lastSeen: Date;
+        users: Set<string>;
+      }
     >();
     const userMap = new Map<
       string,
-      { email: string; name: string; count: number; logins: number; lastIp: string; lastSeen: Date }
+      {
+        email: string;
+        name: string;
+        count: number;
+        logins: number;
+        failed: number;
+        lastIp: string;
+        lastSeen: Date;
+      }
     >();
 
     for (const row of allInRange) {
-      uniqueIpSet.add(row.ipAddress);
-      if (row.userEmail) uniqueUserSet.add(row.userEmail.toLowerCase());
-      if (row.eventType === "login") totalLogins += 1;
-
+      const isFailed = row.eventType === "login_failed";
+      const isLogin = row.eventType === "login";
+      const isGuest = !row.userEmail || isFailed;
       const dayKey = toVietnamDateKey(row.createdAt);
-      if (dayKey === todayKey) todayVisits += 1;
+      const isToday = dayKey === todayKey;
+
+      uniqueIpSet.add(row.ipAddress);
+      if (row.userEmail && !isFailed) uniqueUserSet.add(row.userEmail.toLowerCase());
+      if (isLogin) totalLogins += 1;
+      if (isFailed) failedLogins += 1;
+      if (isGuest) guestVisits += 1;
+
+      if (isToday) {
+        todayVisits += 1;
+        if (isFailed) todayFailedLogins += 1;
+        if (isGuest) todayGuestVisits += 1;
+      }
 
       const bucket = dailyMap.get(dayKey);
       if (bucket) {
         bucket.visits += 1;
         bucket.ips.add(row.ipAddress);
-        if (row.eventType === "login") bucket.logins += 1;
+        if (isLogin) bucket.logins += 1;
+        if (isFailed) bucket.failed += 1;
+        if (isGuest) bucket.guests += 1;
       }
 
       const ipEntry = ipMap.get(row.ipAddress) ?? {
         count: 0,
         logins: 0,
+        failed: 0,
+        guests: 0,
         lastSeen: row.createdAt,
         users: new Set<string>(),
       };
       ipEntry.count += 1;
-      if (row.eventType === "login") ipEntry.logins += 1;
+      if (isLogin) ipEntry.logins += 1;
+      if (isFailed) ipEntry.failed += 1;
+      if (isGuest) ipEntry.guests += 1;
       if (row.createdAt > ipEntry.lastSeen) ipEntry.lastSeen = row.createdAt;
-      if (row.userEmail) ipEntry.users.add(row.userEmail);
+      if (row.userEmail && !isFailed) ipEntry.users.add(row.userEmail);
       ipMap.set(row.ipAddress, ipEntry);
 
-      if (row.userEmail) {
+      if (row.userEmail && !isFailed) {
         const key = row.userEmail.toLowerCase();
         const uEntry = userMap.get(key) ?? {
           email: row.userEmail,
           name: row.userName || row.userEmail,
           count: 0,
           logins: 0,
+          failed: 0,
           lastIp: row.ipAddress,
           lastSeen: row.createdAt,
         };
         uEntry.count += 1;
-        if (row.eventType === "login") uEntry.logins += 1;
+        if (isLogin) uEntry.logins += 1;
         if (row.createdAt >= uEntry.lastSeen) {
           uEntry.lastSeen = row.createdAt;
           uEntry.lastIp = row.ipAddress;
@@ -159,6 +213,8 @@ export async function GET(req: Request) {
         visits: v.visits,
         uniqueIps: v.ips.size,
         logins: v.logins,
+        failed: v.failed,
+        guests: v.guests,
       };
     });
 
@@ -167,11 +223,14 @@ export async function GET(req: Request) {
         ipAddress,
         count: info.count,
         logins: info.logins,
+        failed: info.failed,
+        guests: info.guests,
+        isExternalOnly: info.users.size === 0,
         lastSeen: info.lastSeen.toISOString(),
         users: Array.from(info.users).slice(0, 5),
       }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
+      .sort((a, b) => b.failed - a.failed || b.count - a.count)
+      .slice(0, 12);
 
     const topUsers = Array.from(userMap.values())
       .map((u) => ({
@@ -192,6 +251,10 @@ export async function GET(req: Request) {
         uniqueIps: uniqueIpSet.size,
         uniqueUsers: uniqueUserSet.size,
         totalLogins,
+        failedLogins,
+        todayFailedLogins,
+        guestVisits,
+        todayGuestVisits,
         days,
       },
       dailySeries,

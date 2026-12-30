@@ -3,14 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Eye,
   Globe,
+  HelpCircle,
   LogIn,
   RefreshCw,
   Search,
   ShieldAlert,
-  Users,
-  ChevronLeft,
-  ChevronRight,
+  UserX,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -29,6 +35,10 @@ interface AccessSummary {
   uniqueIps: number;
   uniqueUsers: number;
   totalLogins: number;
+  failedLogins: number;
+  todayFailedLogins: number;
+  guestVisits: number;
+  todayGuestVisits: number;
   days: number;
 }
 
@@ -38,12 +48,17 @@ interface DailyPoint {
   visits: number;
   uniqueIps: number;
   logins: number;
+  failed: number;
+  guests: number;
 }
 
 interface TopIpRow {
   ipAddress: string;
   count: number;
   logins: number;
+  failed: number;
+  guests: number;
+  isExternalOnly: boolean;
   lastSeen: string;
   users: string[];
 }
@@ -82,6 +97,33 @@ interface ApiPayload {
   };
 }
 
+const ROUTE_LABELS: Record<string, string> = {
+  "/": "Tổng quan",
+  "/login": "Trang đăng nhập",
+  "/quen-mat-khau": "Quên mật khẩu",
+  "/reset-mat-khau": "Đặt lại mật khẩu",
+  "/lo-hang": "Lô hàng",
+  "/dieu-xe": "Điều xe",
+  "/ghep-xe-tai-xe": "Ghép Xe - Tài xế",
+  "/quan-ly-cont": "Quản lý CONT",
+  "/khach-hang": "Khách hàng",
+  "/xe": "Danh sách phương tiện",
+  "/ro-mooc": "Rơ-mooc",
+  "/tai-xe": "Tài xế",
+  "/cang-depot": "Cảng/Depot",
+  "/tuyen-duong": "Tuyến đường",
+  "/dai-ly": "Hãng tàu",
+  "/nha-thau": "Nhà thầu",
+  "/hang-hoa": "Hàng hóa",
+  "/cau-hinh": "Cấu hình",
+  "/giam-sat-truy-cap": "Giám sát truy cập",
+  "/templates": "Mẫu đơn phiếu",
+};
+
+function getFriendlyPath(path: string): string {
+  return ROUTE_LABELS[path] || path;
+}
+
 function formatDateTimeVN(iso: string): string {
   try {
     return new Date(iso).toLocaleString("vi-VN", {
@@ -92,7 +134,6 @@ function formatDateTimeVN(iso: string): string {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-      second: "2-digit",
     });
   } catch {
     return iso;
@@ -100,7 +141,7 @@ function formatDateTimeVN(iso: string): string {
 }
 
 function parseDeviceLabel(ua: string | null): string {
-  if (!ua) return "-";
+  if (!ua) return "Không rõ";
   const browser = ua.includes("Edg/")
     ? "Edge"
     : ua.includes("Chrome/")
@@ -110,18 +151,49 @@ function parseDeviceLabel(ua: string | null): string {
     : ua.includes("Safari/")
     ? "Safari"
     : "Khác";
-  const os = ua.includes("Windows")
-    ? "Windows"
+  const os = ua.includes("Android")
+    ? "Điện thoại Android"
+    : ua.includes("iPhone")
+    ? "iPhone"
+    : ua.includes("iPad")
+    ? "iPad"
+    : ua.includes("Windows")
+    ? "Máy tính Windows"
     : ua.includes("Mac OS")
-    ? "macOS"
-    : ua.includes("Android")
-    ? "Android"
-    : ua.includes("iPhone") || ua.includes("iPad")
-    ? "iOS"
+    ? "Máy Mac"
     : ua.includes("Linux")
     ? "Linux"
     : "Khác";
-  return `${browser} · ${os}`;
+  return `${os} · ${browser}`;
+}
+
+function renderEventBadge(log: AccessLogRow) {
+  if (log.eventType === "login_failed") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 border border-red-200">
+        Đăng nhập sai
+      </span>
+    );
+  }
+  if (log.eventType === "login") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+        Đăng nhập OK
+      </span>
+    );
+  }
+  if (!log.userEmail) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+        Người ngoài
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-700">
+      Xem trang
+    </span>
+  );
 }
 
 export default function GiamSatTruyCapPage() {
@@ -130,6 +202,7 @@ export default function GiamSatTruyCapPage() {
   const [searchInput, setSearchInput] = useState<string>("");
   const [search, setSearch] = useState<string>("");
   const [page, setPage] = useState<number>(1);
+  const [showGuide, setShowGuide] = useState<boolean>(false);
   const [data, setData] = useState<ApiPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
@@ -180,8 +253,8 @@ export default function GiamSatTruyCapPage() {
 
   if (forbidden) {
     return (
-      <div className="p-8 flex items-center justify-center min-h-[70vh]">
-        <div className="max-w-md w-full bg-white border border-red-200 rounded-2xl p-8 text-center shadow-sm">
+      <div className="p-6 flex items-center justify-center min-h-[70vh]">
+        <div className="max-w-md w-full bg-white border border-red-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm">
           <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-red-50 flex items-center justify-center text-red-600">
             <ShieldAlert className="w-7 h-7" />
           </div>
@@ -189,28 +262,33 @@ export default function GiamSatTruyCapPage() {
             Không có quyền truy cập
           </h1>
           <p className="text-sm text-slate-600">
-            Dashboard Giám sát truy cập chỉ dành cho Admin và các tài khoản được cấp quyền.
+            Trang Giám sát truy cập chỉ dành cho Admin và các tài khoản được cấp quyền.
           </p>
         </div>
       </div>
     );
   }
 
+  const s = data?.summary;
+  const hasAlert = (s?.failedLogins ?? 0) > 0;
+  const hasGuests = (s?.guestVisits ?? 0) > 0;
+
   return (
-    <div className="p-4 md:p-6 space-y-5">
+    <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-5 max-w-[1440px] mx-auto w-full">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Activity className="w-6 h-6 text-primary-600" />
-            Giám sát truy cập &amp; IP
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <Activity className="w-5 h-5 sm:w-6 sm:h-6 text-primary-600 shrink-0" />
+            <span>Giám sát truy cập &amp; Người ngoài</span>
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Ghi nhận nền (non-priority) số lần truy cập, lượt đăng nhập và địa chỉ IP vào hệ thống.
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Theo dõi dễ hiểu ai đang vào hệ thống — kể cả khách chưa đăng nhập và lần gõ sai mật khẩu.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Mobile-friendly scrollable range pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
           {[
             { label: "Hôm nay", val: 1 },
             { label: "7 ngày", val: 7 },
@@ -224,7 +302,7 @@ export default function GiamSatTruyCapPage() {
                 setDays(opt.val);
                 setPage(1);
               }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
+              className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium border whitespace-nowrap transition cursor-pointer shrink-0 ${
                 days === opt.val
                   ? "bg-primary-600 text-white border-primary-600 shadow-sm"
                   : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
@@ -238,13 +316,99 @@ export default function GiamSatTruyCapPage() {
             type="button"
             onClick={fetchData}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap cursor-pointer shrink-0"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
+            <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading ? "animate-spin" : ""}`} />
+            <span>Làm mới</span>
           </button>
         </div>
       </div>
+
+      {/* Plain-language Smart Status Summary Banner */}
+      {s && (
+        <div
+          className={`rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${
+            hasAlert
+              ? "bg-red-50 border-red-200 text-red-900"
+              : hasGuests
+              ? "bg-amber-50 border-amber-200 text-amber-900"
+              : "bg-emerald-50 border-emerald-200 text-emerald-900"
+          }`}
+        >
+          <div className="shrink-0">
+            {hasAlert ? (
+              <AlertTriangle className="w-6 h-6 text-red-600" />
+            ) : hasGuests ? (
+              <Eye className="w-6 h-6 text-amber-600" />
+            ) : (
+              <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+            )}
+          </div>
+          <div className="flex-1 text-xs sm:text-sm leading-relaxed">
+            {hasAlert ? (
+              <>
+                <strong className="font-bold">Cần chú ý:</strong> Trong {days} ngày qua có{" "}
+                <strong>{s.failedLogins} lần thử đăng nhập sai</strong> (riêng hôm nay:{" "}
+                <strong>{s.todayFailedLogins}</strong>). Bấm nút{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEventType("login_failed");
+                    setPage(1);
+                  }}
+                  className="underline font-semibold cursor-pointer"
+                >
+                  xem ngay các lần sai mật khẩu
+                </button>{" "}
+                để kiểm tra xem có phải người lạ dò tài khoản không.
+              </>
+            ) : hasGuests ? (
+              <>
+                <strong className="font-bold">Tình hình ổn định:</strong> Không có lần đăng nhập sai mật khẩu nào. Có{" "}
+                <strong>{s.guestVisits} lượt người ngoài / chưa đăng nhập</strong> mở trang đăng nhập (hôm nay:{" "}
+                <strong>{s.todayGuestVisits}</strong>).
+              </>
+            ) : (
+              <>
+                <strong className="font-bold">Hệ thống an toàn:</strong> Trong {days} ngày qua có{" "}
+                <strong>{s.totalVisits} lượt truy cập</strong> từ{" "}
+                <strong>{s.uniqueIps} địa chỉ mạng/IP</strong>. Chưa ghi nhận người lạ hay đăng nhập sai nào.
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowGuide((v) => !v)}
+            className="inline-flex items-center gap-1 self-start sm:self-center text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/80 hover:bg-white border border-current/15 whitespace-nowrap cursor-pointer shrink-0"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            Cách đọc
+            {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      )}
+
+      {/* Beginner Friendly Legend */}
+      {showGuide && (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 space-y-2 shadow-sm">
+          <div className="flex items-start gap-2">
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+            <p><strong>Đăng nhập OK:</strong> Nhân viên/admin gõ đúng email và mật khẩu vào phần mềm.</p>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+            <p><strong>Người ngoài:</strong> Có ai đó mở link web (ví dụ trang đăng nhập) nhưng chưa đăng nhập. 1–2 lần là bình thường; tăng đột biến thì nên chú ý.</p>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
+            <p><strong>Đăng nhập sai:</strong> Có người gõ sai email hoặc sai mật khẩu. Nếu cùng 1 IP thử sai nhiều lần liên tiếp, hãy đổi mật khẩu tài khoản bị nhắm tới.</p>
+          </div>
+          <div className="flex items-start gap-2">
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+            <p><strong>Địa chỉ IP:</strong> Giống như &ldquo;số nhà mạng&rdquo; của điện thoại/máy tính. Nhân viên đổi từ Wifi công ty sang 4G sẽ hiện thành 2 IP khác nhau.</p>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
@@ -252,80 +416,114 @@ export default function GiamSatTruyCapPage() {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-sm mb-1">
-            <span>Tổng lượt truy cập ({days} ngày)</span>
-            <Activity className="w-4 h-4 text-blue-600" />
+      {/* KPI Cards - Mobile 2-col, Desktop 5-col */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs sm:text-sm mb-1">
+            <span>Tổng truy cập</span>
+            <Activity className="w-4 h-4 text-blue-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {data ? data.summary.totalVisits.toLocaleString("vi-VN") : "—"}
+          <div className="text-xl sm:text-2xl font-bold text-slate-900">
+            {s ? s.totalVisits.toLocaleString("vi-VN") : "—"}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
-            Hôm nay:{" "}
-            <span className="font-semibold text-blue-600">
-              {data ? data.summary.todayVisits.toLocaleString("vi-VN") : "—"}
-            </span>
+          <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
+            Hôm nay: <strong className="text-blue-600">{s ? s.todayVisits : "—"}</strong>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-sm mb-1">
-            <span>Địa chỉ IP duy nhất</span>
-            <Globe className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs sm:text-sm mb-1">
+            <span>IP khác nhau</span>
+            <Globe className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {data ? data.summary.uniqueIps.toLocaleString("vi-VN") : "—"}
+          <div className="text-xl sm:text-2xl font-bold text-slate-900">
+            {s ? s.uniqueIps.toLocaleString("vi-VN") : "—"}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Số IP khác nhau đã ghi nhận</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 mt-1">Mạng / thiết bị</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-sm mb-1">
-            <span>Tài khoản hoạt động</span>
-            <Users className="w-4 h-4 text-violet-600" />
+        <div
+          onClick={() => {
+            setEventType("guest");
+            setPage(1);
+          }}
+          className="bg-white rounded-xl border border-amber-200/80 p-3.5 sm:p-4 shadow-sm cursor-pointer hover:bg-amber-50/40 transition"
+        >
+          <div className="flex items-center justify-between text-amber-700 text-xs sm:text-sm mb-1">
+            <span>Người ngoài</span>
+            <UserX className="w-4 h-4 text-amber-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {data ? data.summary.uniqueUsers.toLocaleString("vi-VN") : "—"}
+          <div className="text-xl sm:text-2xl font-bold text-amber-700">
+            {s ? s.guestVisits.toLocaleString("vi-VN") : "—"}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Tài khoản khác nhau truy cập</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 mt-1">Chưa đăng nhập</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-sm mb-1">
-            <span>Lượt đăng nhập</span>
-            <LogIn className="w-4 h-4 text-amber-600" />
+        <div
+          onClick={() => {
+            setEventType("login");
+            setPage(1);
+          }}
+          className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm cursor-pointer hover:bg-slate-50 transition"
+        >
+          <div className="flex items-center justify-between text-slate-500 text-xs sm:text-sm mb-1">
+            <span>Đăng nhập OK</span>
+            <LogIn className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {data ? data.summary.totalLogins.toLocaleString("vi-VN") : "—"}
+          <div className="text-xl sm:text-2xl font-bold text-slate-900">
+            {s ? s.totalLogins.toLocaleString("vi-VN") : "—"}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Số phiên đăng nhập thành công</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
+            {s ? s.uniqueUsers : "—"} tài khoản
+          </div>
+        </div>
+
+        <div
+          onClick={() => {
+            setEventType("login_failed");
+            setPage(1);
+          }}
+          className={`col-span-2 lg:col-span-1 rounded-xl border p-3.5 sm:p-4 shadow-sm cursor-pointer transition ${
+            hasAlert
+              ? "bg-red-50 border-red-300 hover:bg-red-100/70"
+              : "bg-white border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          <div className={`flex items-center justify-between text-xs sm:text-sm mb-1 ${hasAlert ? "text-red-700 font-medium" : "text-slate-500"}`}>
+            <span>Đăng nhập sai</span>
+            <AlertTriangle className={`w-4 h-4 shrink-0 ${hasAlert ? "text-red-600" : "text-slate-400"}`} />
+          </div>
+          <div className={`text-xl sm:text-2xl font-bold ${hasAlert ? "text-red-700" : "text-slate-900"}`}>
+            {s ? s.failedLogins.toLocaleString("vi-VN") : "—"}
+          </div>
+          <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
+            Hôm nay: <strong className={hasAlert ? "text-red-600" : ""}>{s ? s.todayFailedLogins : "—"}</strong>
+          </div>
         </div>
       </div>
 
       {/* Chart */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-800 mb-3">
-          Lượt truy cập &amp; IP theo ngày
+      <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+        <h2 className="text-sm sm:text-base font-semibold text-slate-800 mb-3">
+          Biểu đồ truy cập theo ngày
         </h2>
-        <div className="h-64 w-full">
+        <div className="h-52 sm:h-64 w-full">
           {data && data.dailySeries.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.dailySeries}>
+              <BarChart data={data.dailySeries} margin={{ top: 4, right: 6, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#475569" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#475569" }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#475569" }} />
                 <Tooltip />
-                <Legend />
-                <Bar dataKey="visits" name="Lượt truy cập" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="uniqueIps" name="IP duy nhất" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="logins" name="Đăng nhập" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="visits" name="Tổng truy cập" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="guests" name="Người ngoài" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="failed" name="ĐN sai" fill="#ef4444" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
             <div className="h-full flex items-center justify-center text-sm text-slate-400">
-              {loading ? "Đang tải biểu đồ..." : "Chưa có dữ liệu truy cập trong khoảng thời gian này."}
+              {loading ? "Đang tải biểu đồ..." : "Chưa có dữ liệu truy cập."}
             </div>
           )}
         </div>
@@ -333,179 +531,308 @@ export default function GiamSatTruyCapPage() {
 
       {/* Top IPs & Top Users */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
-          <h2 className="text-base font-semibold text-slate-800 mb-3">
-            Top địa chỉ IP truy cập
+        {/* Top IPs */}
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+          <h2 className="text-sm sm:text-base font-semibold text-slate-800 mb-3">
+            Các mạng / IP truy cập nhiều nhất
           </h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
-                <th className="py-2 pr-3">Địa chỉ IP</th>
-                <th className="py-2 px-2 text-right">Lượt</th>
-                <th className="py-2 px-2 text-right">Đ.nhập</th>
-                <th className="py-2 pl-3">Lần gần nhất</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data && data.topIps.length > 0 ? (
-                data.topIps.map((row) => (
-                  <tr key={row.ipAddress} className="hover:bg-slate-50">
-                    <td className="py-2 pr-3 font-mono text-xs text-slate-800">
-                      <div>{row.ipAddress}</div>
-                      {row.users.length > 0 && (
-                        <div className="text-[11px] font-sans text-slate-400 truncate max-w-[240px]">
-                          {row.users.join(", ")}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-2 px-2 text-right font-semibold text-slate-900">
-                      {row.count}
-                    </td>
-                    <td className="py-2 px-2 text-right text-amber-700">{row.logins}</td>
-                    <td className="py-2 pl-3 text-xs text-slate-500 whitespace-nowrap">
-                      {formatDateTimeVN(row.lastSeen)}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="py-6 text-center text-slate-400">
-                    Chưa có dữ liệu IP.
-                  </td>
+
+          {/* Mobile cards */}
+          <div className="space-y-2.5 md:hidden">
+            {data && data.topIps.length > 0 ? (
+              data.topIps.map((row) => (
+                <div
+                  key={row.ipAddress}
+                  className={`rounded-xl border p-3 text-xs space-y-1.5 ${
+                    row.failed > 0
+                      ? "bg-red-50/60 border-red-200"
+                      : row.isExternalOnly
+                      ? "bg-amber-50/50 border-amber-200"
+                      : "bg-slate-50/60 border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-slate-900 text-[13px]">
+                      {row.ipAddress}
+                    </span>
+                    {row.failed > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">
+                        {row.failed} lần sai
+                      </span>
+                    ) : row.isExternalOnly ? (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+                        Người ngoài
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+                        Nội bộ
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-slate-600 flex items-center justify-between">
+                    <span><strong>{row.count}</strong> lượt · <strong>{row.logins}</strong> đăng nhập</span>
+                    <span className="text-[11px] text-slate-400">{formatDateTimeVN(row.lastSeen)}</span>
+                  </div>
+                  {row.users.length > 0 && (
+                    <div className="text-[11px] text-slate-500 truncate">
+                      Tài khoản: {row.users.join(", ")}
+                    </div>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="py-6 text-center text-sm text-slate-400">Chưa có dữ liệu IP.</div>
+            )}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
+                  <th className="py-2 pr-3">Địa chỉ IP</th>
+                  <th className="py-2 px-2">Phân loại</th>
+                  <th className="py-2 px-2 text-right">Lượt</th>
+                  <th className="py-2 px-2 text-right">ĐN sai</th>
+                  <th className="py-2 pl-3">Lần gần nhất</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data && data.topIps.length > 0 ? (
+                  data.topIps.map((row) => (
+                    <tr key={row.ipAddress} className={row.failed > 0 ? "bg-red-50/40" : "hover:bg-slate-50"}>
+                      <td className="py-2 pr-3 font-mono text-xs text-slate-800">
+                        <div>{row.ipAddress}</div>
+                        {row.users.length > 0 && (
+                          <div className="text-[11px] font-sans text-slate-400 truncate max-w-[200px]">
+                            {row.users.join(", ")}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2 px-2">
+                        {row.isExternalOnly ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">
+                            Người ngoài
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">
+                            Nội bộ
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2 px-2 text-right font-semibold text-slate-900">{row.count}</td>
+                      <td className={`py-2 px-2 text-right font-semibold ${row.failed > 0 ? "text-red-600" : "text-slate-400"}`}>
+                        {row.failed}
+                      </td>
+                      <td className="py-2 pl-3 text-xs text-slate-500 whitespace-nowrap">
+                        {formatDateTimeVN(row.lastSeen)}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="py-6 text-center text-slate-400">Chưa có dữ liệu IP.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
-          <h2 className="text-base font-semibold text-slate-800 mb-3">
-            Tài khoản hoạt động nhiều nhất
+        {/* Top Users */}
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+          <h2 className="text-sm sm:text-base font-semibold text-slate-800 mb-3">
+            Tài khoản nội bộ hoạt động nhiều nhất
           </h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
-                <th className="py-2 pr-3">Tài khoản</th>
-                <th className="py-2 px-2 text-right">Lượt</th>
-                <th className="py-2 px-2">IP gần nhất</th>
-                <th className="py-2 pl-3">Lần gần nhất</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data && data.topUsers.length > 0 ? (
-                data.topUsers.map((row) => (
-                  <tr key={row.userEmail} className="hover:bg-slate-50">
-                    <td className="py-2 pr-3">
-                      <div className="font-medium text-slate-800">{row.userName}</div>
-                      <div className="text-xs text-slate-400">{row.userEmail}</div>
-                    </td>
-                    <td className="py-2 px-2 text-right font-semibold text-slate-900">
-                      {row.count}
-                    </td>
-                    <td className="py-2 px-2 font-mono text-xs text-slate-600 whitespace-nowrap">
-                      {row.lastIp}
-                    </td>
-                    <td className="py-2 pl-3 text-xs text-slate-500 whitespace-nowrap">
-                      {formatDateTimeVN(row.lastSeen)}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="py-6 text-center text-slate-400">
-                    Chưa có dữ liệu tài khoản.
-                  </td>
+
+          {/* Mobile cards */}
+          <div className="space-y-2.5 md:hidden">
+            {data && data.topUsers.length > 0 ? (
+              data.topUsers.map((row) => (
+                <div key={row.userEmail} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-900">{row.userName}</span>
+                    <span className="font-bold text-primary-700">{row.count} lượt</span>
+                  </div>
+                  <div className="text-slate-500 truncate">{row.userEmail}</div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
+                    <span className="font-mono">{row.lastIp}</span>
+                    <span>{formatDateTimeVN(row.lastSeen)}</span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="py-6 text-center text-sm text-slate-400">Chưa có dữ liệu tài khoản.</div>
+            )}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
+                  <th className="py-2 pr-3">Tài khoản</th>
+                  <th className="py-2 px-2 text-right">Lượt</th>
+                  <th className="py-2 px-2">IP gần nhất</th>
+                  <th className="py-2 pl-3">Lần gần nhất</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data && data.topUsers.length > 0 ? (
+                  data.topUsers.map((row) => (
+                    <tr key={row.userEmail} className="hover:bg-slate-50">
+                      <td className="py-2 pr-3">
+                        <div className="font-medium text-slate-800">{row.userName}</div>
+                        <div className="text-xs text-slate-400">{row.userEmail}</div>
+                      </td>
+                      <td className="py-2 px-2 text-right font-semibold text-slate-900">{row.count}</td>
+                      <td className="py-2 px-2 font-mono text-xs text-slate-600 whitespace-nowrap">{row.lastIp}</td>
+                      <td className="py-2 pl-3 text-xs text-slate-500 whitespace-nowrap">
+                        {formatDateTimeVN(row.lastSeen)}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-slate-400">Chưa có dữ liệu tài khoản.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      {/* Detailed Logs Table */}
+      {/* Detailed Logs */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-800">
-            Nhật ký truy cập chi tiết
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={eventType}
-              onChange={(e) => {
-                setEventType(e.target.value);
-                setPage(1);
-              }}
-              className="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white text-slate-700"
-            >
-              <option value="all">Tất cả sự kiện</option>
-              <option value="login">Chỉ Đăng nhập</option>
-              <option value="page_view">Chỉ Truy cập trang</option>
-            </select>
-
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5">
-              <div className="relative">
+        <div className="p-3.5 sm:p-4 border-b border-slate-200 space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <h2 className="text-sm sm:text-base font-semibold text-slate-800">
+              Nhật ký chi tiết
+            </h2>
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full md:w-auto">
+              <div className="relative flex-1 md:flex-none">
                 <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tìm IP, email, đường dẫn..."
-                  className="pl-8 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg w-56"
+                  placeholder="Tìm IP, email, trang..."
+                  className="pl-8 pr-3 py-2 sm:py-1.5 text-sm border border-slate-300 rounded-lg w-full md:w-56"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3 py-1.5 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 cursor-pointer"
+                className="px-3.5 py-2 sm:py-1.5 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 cursor-pointer shrink-0"
               >
                 Lọc
               </button>
             </form>
           </div>
+
+          {/* Touch-friendly filter pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+            {[
+              { id: "all", label: "Tất cả" },
+              { id: "login_failed", label: "Đăng nhập sai" },
+              { id: "guest", label: "Người ngoài" },
+              { id: "login", label: "Đăng nhập OK" },
+              { id: "page_view", label: "Xem trang" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  setEventType(f.id);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer shrink-0 ${
+                  eventType === f.id
+                    ? f.id === "login_failed"
+                      ? "bg-red-600 text-white border-red-600"
+                      : "bg-slate-900 text-white border-slate-900"
+                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile log cards */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {data && data.logs.length > 0 ? (
+            data.logs.map((log) => (
+              <div
+                key={log.id}
+                className={`p-3.5 space-y-1.5 text-xs ${
+                  log.eventType === "login_failed" ? "bg-red-50/50" : ""
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  {renderEventBadge(log)}
+                  <span className="text-[11px] text-slate-400">{formatDateTimeVN(log.createdAt)}</span>
+                </div>
+                <div className="font-medium text-slate-900">
+                  {log.userName || "Khách chưa đăng nhập"}
+                  {log.userEmail && (
+                    <span className="block text-[11px] font-normal text-slate-500">
+                      {log.userEmail}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <span className="font-mono text-slate-700">IP: {log.ipAddress}</span>
+                  <span>Trang: <strong className="text-slate-700">{getFriendlyPath(log.path)}</strong></span>
+                </div>
+                <div className="text-[11px] text-slate-400">{parseDeviceLabel(log.userAgent)}</div>
+              </div>
+            ))
+          ) : (
+            <div className="py-8 text-center text-sm text-slate-400">
+              {loading ? "Đang tải nhật ký..." : "Không có bản ghi truy cập phù hợp."}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop log table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-left text-xs font-semibold text-slate-600 uppercase">
               <tr>
                 <th className="py-2.5 px-4">Thời gian</th>
                 <th className="py-2.5 px-3">Địa chỉ IP</th>
-                <th className="py-2.5 px-3">Sự kiện</th>
-                <th className="py-2.5 px-3">Tài khoản</th>
-                <th className="py-2.5 px-3">Đường dẫn</th>
+                <th className="py-2.5 px-3">Trạng thái</th>
+                <th className="py-2.5 px-3">Ai truy cập</th>
+                <th className="py-2.5 px-3">Trang mở</th>
                 <th className="py-2.5 px-4">Thiết bị</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data && data.logs.length > 0 ? (
                 data.logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50">
+                  <tr
+                    key={log.id}
+                    className={log.eventType === "login_failed" ? "bg-red-50/50" : "hover:bg-slate-50"}
+                  >
                     <td className="py-2.5 px-4 text-xs text-slate-600 whitespace-nowrap">
                       {formatDateTimeVN(log.createdAt)}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-xs text-slate-800 whitespace-nowrap">
                       {log.ipAddress}
                     </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      {log.eventType === "login" ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                          Đăng nhập
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                          Truy cập
-                        </span>
-                      )}
-                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">{renderEventBadge(log)}</td>
                     <td className="py-2.5 px-3">
                       <div className="text-slate-800 text-xs font-medium">
-                        {log.userName || "-"}
+                        {log.userName || "Khách chưa đăng nhập"}
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        {log.userEmail || "-"}
+                        {log.userEmail || "Không có tài khoản"}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-xs text-slate-600 max-w-[220px] truncate">
-                      {log.path}
+                    <td className="py-2.5 px-3 text-xs text-slate-700">
+                      {getFriendlyPath(log.path)}
                     </td>
                     <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
                       {parseDeviceLabel(log.userAgent)}
@@ -525,9 +852,9 @@ export default function GiamSatTruyCapPage() {
 
         {/* Pagination */}
         {data && data.pagination.total > 0 && (
-          <div className="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <div className="px-3.5 sm:px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
             <span>
-              Tổng: <strong>{data.pagination.total.toLocaleString("vi-VN")}</strong> bản ghi — Trang{" "}
+              <strong>{data.pagination.total.toLocaleString("vi-VN")}</strong> bản ghi · Trang{" "}
               <strong>{data.pagination.page}</strong>/{data.pagination.totalPages}
             </span>
             <div className="flex items-center gap-1.5">
@@ -535,7 +862,7 @@ export default function GiamSatTruyCapPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Trước
               </button>
@@ -543,7 +870,7 @@ export default function GiamSatTruyCapPage() {
                 type="button"
                 disabled={page >= data.pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
                 Sau <ChevronRight className="w-3.5 h-3.5" />
               </button>

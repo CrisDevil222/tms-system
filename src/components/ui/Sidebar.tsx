@@ -450,15 +450,6 @@ export default function Sidebar() {
         <div className={clsx("border-t border-sidebar-hover shrink-0", effectiveCollapsed ? "p-2 flex flex-col items-center gap-2" : "p-3.5 space-y-2.5")}>
           {effectiveCollapsed ? (
             <>
-              <button
-                type="button"
-                onClick={() => setViewMode("mobile")}
-                title="Chuyển sang giao diện Di động (chuẩn Samsung Galaxy S10+)"
-                aria-label="Chuyển sang giao diện Di động"
-                className="flex items-center justify-center w-10 h-10 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <Smartphone className="w-4 h-4" />
-              </button>
               <div
                 title={`${session?.user?.name || ""} (${session?.user?.email || ""})`}
                 className="w-9 h-9 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold shrink-0 cursor-default"
@@ -477,40 +468,6 @@ export default function Sidebar() {
             </>
           ) : (
             <>
-              {/* Bộ chuyển đổi chế độ hiển thị thiết bị */}
-              <div className="rounded-lg bg-slate-800/50 border border-slate-700/70 p-1.5">
-                <div className="flex items-center justify-between text-[10.5px] text-slate-400 px-1 mb-1">
-                  <span className="inline-flex items-center gap-1">
-                    {isMobile ? (
-                      <Smartphone className="w-3 h-3 text-sky-400" />
-                    ) : (
-                      <Monitor className="w-3 h-3 text-slate-400" />
-                    )}
-                    <span>
-                      {isMobile ? (isSamsungS10Plus ? "Di động • S10+" : "Di động") : "Máy tính"}
-                    </span>
-                  </span>
-                  <span className="tabular-nums">{viewportWidth}×{viewportHeight}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1">
-                  {viewModeOptions.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setViewMode(opt.value)}
-                      className={clsx(
-                        "py-1 rounded text-[11px] font-medium transition-colors cursor-pointer",
-                        viewMode === opt.value
-                          ? "bg-primary-600 text-white"
-                          : "text-slate-300 hover:bg-slate-700/70 hover:text-white"
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-sidebar-hover/50">
                 <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold shrink-0">
                   {session?.user?.name?.charAt(0) || "U"}

@@ -25,7 +25,41 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
             include: { vaiTroRef: { select: { laHeThong: true, tenVaiTro: true } } },
           });
           
-          if (!user || user.trangThai === 'khoa') return null;
+          const logAuthEvent = async (
+            eventType: 'login' | 'login_failed',
+            payload: { userId?: number | null; email: string; name?: string | null }
+          ) => {
+            try {
+              const reqHeaders = await headers();
+              const ipAddress = extractClientIp(reqHeaders);
+              const userAgent = reqHeaders.get('user-agent')?.slice(0, 300) ?? null;
+              void prisma.accessLog
+                .create({
+                  data: {
+                    userId: payload.userId ?? null,
+                    userEmail: payload.email.slice(0, 120),
+                    userName: payload.name ?? null,
+                    ipAddress,
+                    path: '/login',
+                    userAgent,
+                    method: 'POST',
+                    eventType,
+                  },
+                })
+                .catch(() => {});
+            } catch {
+              // Non-priority: ignore logging failures during auth
+            }
+          };
+
+          if (!user || user.trangThai === 'khoa') {
+            await logAuthEvent('login_failed', {
+              userId: user?.id ?? null,
+              email: String(credentials.email),
+              name: user ? `${user.hoTen} (đã khóa)` : 'Khách / Email không tồn tại',
+            });
+            return null;
+          }
           
           const passwordsMatch = await bcrypt.compare(
             credentials.password as string, 
@@ -45,28 +79,11 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
               data: { activeSessionToken: nextActiveSessionToken },
             });
 
-            // Non-priority login access log (never blocks authentication)
-            try {
-              const reqHeaders = await headers();
-              const ipAddress = extractClientIp(reqHeaders);
-              const userAgent = reqHeaders.get('user-agent')?.slice(0, 300) ?? null;
-              void prisma.accessLog
-                .create({
-                  data: {
-                    userId: user.id,
-                    userEmail: user.email,
-                    userName: user.hoTen,
-                    ipAddress,
-                    path: '/login',
-                    userAgent,
-                    method: 'POST',
-                    eventType: 'login',
-                  },
-                })
-                .catch(() => {});
-            } catch {
-              // Ignore header/logging failures during auth
-            }
+            await logAuthEvent('login', {
+              userId: user.id,
+              email: user.email,
+              name: user.hoTen,
+            });
 
             return { 
               id: user.id.toString(), 
@@ -75,6 +92,12 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
               vaiTro: user.vaiTro,
               sessionToken,
             };
+          } else {
+            await logAuthEvent('login_failed', {
+              userId: user.id,
+              email: user.email,
+              name: `${user.hoTen} (sai mật khẩu)`,
+            });
           }
         } catch (error) {
           console.error('Auth error:', error);

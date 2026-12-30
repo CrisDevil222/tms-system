@@ -5,6 +5,12 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Nâng cấp Giám sát truy cập & IP (theo dõi cả người ngoài + dễ hiểu + chuẩn di động) & gỡ nút đổi chế độ hiển thị trên Sidebar (`src/app/layout.tsx`, `src/app/(main)/layout.tsx`, `src/auth.ts`, `src/app/api/access-logs/route.ts`, `src/app/(main)/giam-sat-truy-cap/page.tsx`, `src/components/ui/Sidebar.tsx`)**:
+  - Chuyển `AccessTracker` lên root layout (`src/app/layout.tsx`) để tự động ghi nhận cả lượt truy cập của **người ngoài chưa đăng nhập** (mở `/login`, `/quen-mat-khau`, `/reset-mat-khau`).
+  - Ghi nhận nền sự kiện **`login_failed`** (không lưu mật khẩu) khi có người nhập sai email/mật khẩu hoặc tài khoản bị khóa trong `src/auth.ts`.
+  - Bổ sung thanh **Tóm tắt tình hình** bằng tiếng Việt dễ hiểu (Xanh / Vàng / Đỏ), mục **Cách đọc** giải thích thuật ngữ cho người không chuyên, dịch tên đường dẫn sang tiếng Việt thân thiện, và **5 thẻ KPI** bấm lọc nhanh (`Tổng truy cập`, `IP khác nhau`, `Người ngoài`, `Đăng nhập OK`, `Đăng nhập sai`).
+  - Tối ưu **Mobile-first** cho `/giam-sat-truy-cap` (sẵn sàng khi đóng gói app Android / Google Play): hiển thị dạng thẻ gọn gàng trên điện thoại thay cho bảng cuộn ngang, thanh lọc cuộn mượt dễ chạm.
+  - Gỡ bỏ widget chuyển đổi chế độ hiển thị (`Tự động / Di động / Máy tính`) trên `Sidebar.tsx` theo yêu cầu.
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).
