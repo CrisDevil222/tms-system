@@ -5,6 +5,8 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Mở lại sao chép/dán clipboard trên các trường nhập tự do tại Thêm Lô hàng / Sửa Lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
+  - Gỡ bỏ `noClipboardProps` (các handler chặn `onPaste`, `onDrop`, `onBeforeInput` và `autoComplete="off"`) ở toàn bộ trường nhập tự do của cả 3 bước (`Số tờ khai`, `Booking / Bill`, `Hãng tàu`, `GW`, `Điểm đóng/trả hàng`, `Ghi chú`, `Số lượng`, `Chi tiết hàng / CONT #`, `SEAL #`) và gỡ `autoComplete="off"` trên form `<form id="lohang-form">`.
 - **Cập nhật quyền thêm, sửa, xóa lô hàng trong phạm vi ±1 tháng cho tài khoản thường (`src/lib/loHangDateLimit.ts`, `src/app/api/lo-hang/route.ts`, `src/app/api/lo-hang/[id]/route.ts`, `LoHangFormModal.tsx`, `lo-hang/page.tsx`, `SystemClockBadge.tsx`)**:
   - Mở rộng cửa sổ thao tác của tài khoản thường sang **1 tháng trong quá khứ đến 1 tháng trong tương lai** (`createMin → createMax`, tính theo tháng lịch giờ Việt Nam `UTC+7`) cho cả **Thêm (`POST`)**, **Sửa (`PATCH`)** và **Xóa (`DELETE`)** lô hàng (chặn thao tác ngoài phạm vi kèm thông báo rõ ràng; tài khoản có quyền không giới hạn giữ nguyên toàn quyền).
   - Cho phép tài khoản thường xem lại và lọc các lô hàng **do chính mình tạo** (`saleId === currentUserId`) trong toàn bộ phạm vi `±1 tháng` (vẫn giữ nguyên giới hạn `D-10 → D+7` đối với lô hàng chung).

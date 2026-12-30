@@ -620,24 +620,6 @@ export default function LoHangFormModal({
     }
   };
 
-  const noClipboardProps = !isEditMode
-    ? {
-        autoComplete: "off",
-        onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => {
-          e.preventDefault();
-        },
-        onDrop: (e: React.DragEvent<HTMLInputElement>) => {
-          e.preventDefault();
-        },
-        onBeforeInput: (e: React.SyntheticEvent<HTMLInputElement>) => {
-          const inputType = (e.nativeEvent as InputEvent | undefined)?.inputType;
-          if (inputType?.startsWith("insertFromPaste") || inputType === "insertFromDrop") {
-            e.preventDefault();
-          }
-        },
-      }
-    : {};
-
   const renderInput = (name: string, label: string, type = "text", placeholder = "") => (
     <div>
       <label className="block text-xs font-medium text-gray-700 mb-0.5">
@@ -646,7 +628,6 @@ export default function LoHangFormModal({
       <input
         type={type}
         {...register(name)}
-        {...noClipboardProps}
         className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
         placeholder={placeholder || `Nhập ${label.replace(" (*)", "").toLowerCase()}...`}
         step={type === 'number' ? 'any' : undefined}
@@ -733,7 +714,6 @@ export default function LoHangFormModal({
               e.target.value = e.target.value.replace(/\s+/g, "");
             },
           })}
-          {...noClipboardProps}
           onKeyDown={(e) => {
             if (e.key === " ") e.preventDefault();
           }}
@@ -748,7 +728,6 @@ export default function LoHangFormModal({
         <input
           list="hang-tau-datalist"
           {...register("daiLy")}
-          {...noClipboardProps}
           className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
           placeholder="Chọn hoặc nhập hãng tàu..."
         />
@@ -768,7 +747,6 @@ export default function LoHangFormModal({
               e.target.value = e.target.value.replace(/\s+/g, "");
             },
           })}
-          {...noClipboardProps}
           onKeyDown={(e) => {
             if (e.key === " ") e.preventDefault();
           }}
@@ -950,7 +928,6 @@ export default function LoHangFormModal({
                       inputMode="numeric"
                       value={row.soLuong}
                       onChange={(e) => handleTransportRowChange(row.id, "soLuong", e.target.value)}
-                      {...noClipboardProps}
                       placeholder="0"
                       className="w-full h-8 px-2 text-center border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm bg-white"
                     />
@@ -1043,7 +1020,6 @@ export default function LoHangFormModal({
                         type="text"
                         value={cell.soChi}
                         onChange={(e) => handleDetailChange(rowKey, "soChi", e.target.value)}
-                        {...noClipboardProps}
                         placeholder={`Nhập chi tiết hàng / cont# (${group.loaiCont} #${itemIdx + 1})...`}
                         className="w-full h-7 px-2 text-sm border border-transparent hover:border-slate-200 focus:border-blue-500 rounded focus:outline-none bg-transparent focus:bg-white"
                       />
@@ -1053,7 +1029,6 @@ export default function LoHangFormModal({
                         type="text"
                         value={cell.soSeal}
                         onChange={(e) => handleDetailChange(rowKey, "soSeal", e.target.value)}
-                        {...noClipboardProps}
                         placeholder={`Nhập seal# (${group.loaiCont} #${itemIdx + 1})...`}
                         className="w-full h-7 px-2 text-sm border border-transparent hover:border-slate-200 focus:border-blue-500 rounded focus:outline-none bg-transparent focus:bg-white"
                       />
@@ -1209,7 +1184,6 @@ export default function LoHangFormModal({
 
         <form
           id="lohang-form"
-          autoComplete={!isEditMode ? "off" : undefined}
           onSubmit={(e) => {
             e.preventDefault();
             if (!isEditMode && step < 3) return;
