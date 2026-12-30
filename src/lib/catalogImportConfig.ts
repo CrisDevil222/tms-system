@@ -15,6 +15,8 @@ interface CatalogImportDefinition {
   maChucNang?: string;
   headers: string[];
   sampleRow: string[];
+  description?: string;
+  routingNote?: string;
 }
 
 export const CATALOG_IMPORT_CONFIG: Record<CatalogEntityKey, CatalogImportDefinition> = {
@@ -124,8 +126,12 @@ export const CATALOG_IMPORT_CONFIG: Record<CatalogEntityKey, CatalogImportDefini
     key: "cang-depot",
     title: "Cảng/Depot",
     maChucNang: "cang_depot",
-    headers: ["Tên cảng", "Loại", "Địa chỉ"],
-    sampleRow: ["Cảng Lạch Huyện", "Cảng biển", "Cát Hải, Hải Phòng"],
+    headers: ["Cảng nâng", "Bãi nâng", "Cảng hạ", "Bãi hạ", "CFS"],
+    sampleRow: ["Tân Vũ", "GFT", "Lạch Huyện", "SITC-DV", "CFS Hải An"],
+    description:
+      "Điều kiện bắt buộc: File Excel gồm đúng 5 cột theo thứ tự sau (mỗi cột là một danh sách độc lập, có thể bỏ trống ô):",
+    routingNote:
+      "Phân loại khi Thêm Lô Hàng: Cảng nâng & Bãi nâng hiển thị ở menu Cảng nâng; Cảng hạ, Bãi hạ & CFS hiển thị ở menu Cảng hạ / CFS.",
   },
   "tuyen-duong": {
     key: "tuyen-duong",

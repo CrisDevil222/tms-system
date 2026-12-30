@@ -22,6 +22,9 @@ export default function CatalogExcelImportButton({
 
   const handleDownloadTemplate = () => {
     const ws = XLSX.utils.aoa_to_sheet([config.headers, config.sampleRow]);
+    ws["!cols"] = config.headers.map((h, idx) => ({
+      wch: Math.max(h.length + 4, (config.sampleRow[idx] || "").length + 4, 16),
+    }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "MauNhap");
     XLSX.writeFile(wb, `Mau_nhap_${entity}.xlsx`);
@@ -66,7 +69,7 @@ export default function CatalogExcelImportButton({
 
       if (!isMatch) {
         setErrorMsg(
-          `Cấu trúc cột không khớp với bảng trên web!\n• Yêu cầu đúng thứ tự: ${expected.join(" | ")}\n• File hiện tại: ${actualHeaders.join(" | ") || "(Trống)"}`
+          `Cấu trúc cột không khớp với mẫu nhập!\n• Yêu cầu đúng thứ tự: ${expected.join(" | ")}\n• File hiện tại: ${actualHeaders.join(" | ") || "(Trống)"}`
         );
         return;
       }
@@ -145,7 +148,7 @@ export default function CatalogExcelImportButton({
             <div className="p-5 space-y-4 text-sm">
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5">
                 <p className="font-semibold text-slate-700">
-                  Điều kiện bắt buộc: Các cột phải đúng tên và đúng thứ tự như trên web
+                  {config.description || "Điều kiện bắt buộc: Các cột phải đúng tên và đúng thứ tự như trên web"}
                 </p>
                 <p className="text-xs text-slate-600 break-words leading-relaxed">
                   {config.headers.map((h, i) => (
@@ -156,6 +159,11 @@ export default function CatalogExcelImportButton({
                     </span>
                   ))}
                 </p>
+                {config.routingNote && (
+                  <p className="text-[11px] text-slate-600 leading-relaxed pt-0.5">
+                    {config.routingNote}
+                  </p>
+                )}
               </div>
 
               {errorMsg && (

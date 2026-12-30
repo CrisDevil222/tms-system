@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,17 +21,19 @@ export default function CangDepotFormModal({
   const { register, handleSubmit, formState: { errors }, reset } = useForm<any>({
     resolver: zodResolver(schema),
     defaultValues: {
-      tenCang: "", loai: "Cảng", diaChi: "", ghiChu: "",
+      tenCang: "", loai: "Cảng nâng", diaChi: "", ghiChu: "",
     }
   });
 
   useEffect(() => {
     if (initialData) {
       reset({
-        tenCang: initialData.tenCang, loai: initialData.loai || "Cảng", diaChi: initialData.diaChi || "", ghiChu: initialData.ghiChu || "",
+        tenCang: initialData.tenCang, loai: initialData.loai || "Cảng nâng", diaChi: initialData.diaChi || "", ghiChu: initialData.ghiChu || "",
       });
     } else {
-      reset();
+      reset({
+        tenCang: "", loai: "Cảng nâng", diaChi: "", ghiChu: "",
+      });
     }
   }, [initialData, reset]);
 
@@ -75,9 +77,13 @@ export default function CangDepotFormModal({
     <div><label className="block text-sm font-medium mb-1">Tên cảng *</label><input {...register("tenCang")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />{errors.tenCang && <span className="text-red-500 text-xs">{String(errors.tenCang.message)}</span>}</div>
     <div><label className="block text-sm font-medium mb-1">Loại</label>
       <select {...register("loai")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
+        <option value="Cảng nâng">Cảng nâng</option>
+        <option value="Bãi nâng">Bãi nâng</option>
+        <option value="Cảng hạ">Cảng hạ</option>
+        <option value="Bãi hạ">Bãi hạ</option>
+        <option value="CFS">CFS</option>
         <option value="Cảng">Cảng</option>
         <option value="Depot">Depot</option>
-        <option value="Bãi nâng">Bãi nâng</option>
       </select>
     </div>
     <div><label className="block text-sm font-medium mb-1">Địa chỉ</label><input {...register("diaChi")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" /></div>

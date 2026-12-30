@@ -128,6 +128,30 @@ export default function LoHangFormModal({
   const [daiLys, setDaiLys] = useState<any[]>([]);
   const [cangDepots, setCangDepots] = useState<any[]>([]);
 
+  const { cangNangOptions, cangHaOptions } = useMemo(() => {
+    const nangTypes = new Set(["cảng nâng", "bãi nâng"]);
+    const haTypes = new Set(["cảng hạ", "bãi hạ", "cfs"]);
+    const dedup = (items: any[]) => {
+      const seen = new Set<string>();
+      const out: any[] = [];
+      for (const item of items) {
+        const key = (item.label || "").trim().toLocaleLowerCase("vi");
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push(item);
+      }
+      return out;
+    };
+    return {
+      cangNangOptions: dedup(
+        cangDepots.filter((c) => nangTypes.has((c.loai || "").trim().toLocaleLowerCase("vi")))
+      ),
+      cangHaOptions: dedup(
+        cangDepots.filter((c) => haTypes.has((c.loai || "").trim().toLocaleLowerCase("vi")))
+      ),
+    };
+  }, [cangDepots]);
+
   // Màn 2: 2-column transport table states (Create mode)
   const nextRowIdRef = useRef(2);
   const [transportRows, setTransportRows] = useState<TransportRow[]>([
@@ -208,7 +232,7 @@ export default function LoHangFormModal({
       }).catch(() => {});
 
       fetch("/api/cang-depot").then(res => res.json()).then(res => {
-        if (res.data) setCangDepots(sortDashFirst(res.data.map((k: any) => ({ value: k.id, label: k.tenCang }))));
+        if (res.data) setCangDepots(sortDashFirst(res.data.map((k: any) => ({ value: k.id, label: k.tenCang, loai: k.loai || "" }))));
       }).catch(() => {});
     }
   }, [isOpen]);
@@ -505,7 +529,9 @@ export default function LoHangFormModal({
         payload.cangNangId = null;
         payload.cangNangText = null;
       } else {
-        const matchedCangNang = cangDepots.find(c => c.label.toLowerCase() === cangNangTrimmed.toLowerCase());
+        const matchedCangNang =
+          cangNangOptions.find(c => c.label.toLowerCase() === cangNangTrimmed.toLowerCase()) ||
+          cangDepots.find(c => c.label.toLowerCase() === cangNangTrimmed.toLowerCase());
         if (matchedCangNang) {
           payload.cangNangId = matchedCangNang.value;
           payload.cangNangText = null;
@@ -520,7 +546,9 @@ export default function LoHangFormModal({
         payload.cangHaId = null;
         payload.cangHaText = null;
       } else {
-        const matchedCangHa = cangDepots.find(c => c.label.toLowerCase() === cangHaTrimmed.toLowerCase());
+        const matchedCangHa =
+          cangHaOptions.find(c => c.label.toLowerCase() === cangHaTrimmed.toLowerCase()) ||
+          cangDepots.find(c => c.label.toLowerCase() === cangHaTrimmed.toLowerCase());
         if (matchedCangHa) {
           payload.cangHaId = matchedCangHa.value;
           payload.cangHaText = null;
@@ -740,7 +768,7 @@ export default function LoHangFormModal({
           name="cangNangInput"
           render={({ field }) => {
             const val = field.value ?? "";
-            const hasVal = val && !cangDepots.some((c) => c.label === val);
+            const hasVal = val && !cangNangOptions.some((c) => c.label === val);
             return (
               <select
                 {...field}
@@ -748,7 +776,7 @@ export default function LoHangFormModal({
                 className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
               >
                 <option value="">Chọn cảng nâng...</option>
-                {cangDepots.map((c) => (
+                {cangNangOptions.map((c) => (
                   <option key={c.value} value={c.label}>
                     {c.label}
                   </option>
@@ -767,7 +795,7 @@ export default function LoHangFormModal({
           name="cangHaInput"
           render={({ field }) => {
             const val = field.value ?? "";
-            const hasVal = val && !cangDepots.some((c) => c.label === val);
+            const hasVal = val && !cangHaOptions.some((c) => c.label === val);
             return (
               <select
                 {...field}
@@ -775,7 +803,7 @@ export default function LoHangFormModal({
                 className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
               >
                 <option value="">Chọn cảng hạ...</option>
-                {cangDepots.map((c) => (
+                {cangHaOptions.map((c) => (
                   <option key={c.value} value={c.label}>
                     {c.label}
                   </option>

@@ -212,24 +212,43 @@ export async function POST(req: NextRequest) {
           });
           inserted++;
         } else if (entity === "cang-depot") {
-          const tenCang = normalizeCell(cells[0]);
-          if (!tenCang || tenCang === "-") {
-            skipped++;
-            continue;
-          }
-          const exists = await prisma.cangDepot.findFirst({ where: { tenCang, deletedAt: null } });
-          if (exists) {
-            skipped++;
-            continue;
-          }
-          await prisma.cangDepot.create({
-            data: {
-              tenCang,
-              loai: normalizeCell(cells[1]) || null,
-              diaChi: normalizeCell(cells[2]) || null,
-            },
+          const categoryNames = ["Cảng nâng", "Bãi nâng", "Cảng hạ", "Bãi hạ", "CFS"] as const;
+          const existingCangs = await prisma.cangDepot.findMany({
+            where: { deletedAt: null },
+            select: { tenCang: true, loai: true },
           });
-          inserted++;
+          const seenKeys = new Set(
+            existingCangs.map(
+              (c) => `${(c.loai || "").trim().toLocaleLowerCase("vi")}::${c.tenCang.trim().toLocaleLowerCase("vi")}`
+            )
+          );
+          const toCreate: { tenCang: string; loai: string }[] = [];
+
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+            const rawRow = rows[rIdx];
+            if (!Array.isArray(rawRow)) {
+              skipped++;
+              continue;
+            }
+            for (let colIdx = 0; colIdx < categoryNames.length; colIdx++) {
+              const tenCang = normalizeCell(rawRow[colIdx]);
+              if (!tenCang || tenCang === "-") continue;
+              const loai = categoryNames[colIdx];
+              const dedupKey = `${loai.toLocaleLowerCase("vi")}::${tenCang.toLocaleLowerCase("vi")}`;
+              if (seenKeys.has(dedupKey)) {
+                skipped++;
+                continue;
+              }
+              seenKeys.add(dedupKey);
+              toCreate.push({ tenCang, loai });
+            }
+          }
+
+          if (toCreate.length > 0) {
+            await prisma.cangDepot.createMany({ data: toCreate });
+            inserted += toCreate.length;
+          }
+          break;
         } else if (entity === "tuyen-duong") {
           const tenTuyen = normalizeCell(cells[0]);
           if (!tenTuyen || tenTuyen === "-") {
