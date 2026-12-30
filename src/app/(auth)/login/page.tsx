@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -10,18 +10,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    const savedEmail = localStorage.getItem("rememberedEmail");
-    if (savedEmail) {
-      setEmail(savedEmail);
-      setRememberMe(true);
-    }
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,11 +29,6 @@ export default function LoginPage() {
       if (res?.error) {
         setError("Email hoặc mật khẩu không đúng.");
       } else {
-        if (rememberMe) {
-          localStorage.setItem("rememberedEmail", email);
-        } else {
-          localStorage.removeItem("rememberedEmail");
-        }
         router.push("/");
         router.refresh();
       }
@@ -148,22 +134,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[13.5px]">
-              <label
-                htmlFor="remember-me"
-                className="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none mb-0 font-normal"
-              >
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 accent-[#c8102e] border-slate-300 rounded cursor-pointer focus:ring-[#c8102e]"
-                />
-                <span>Nhớ mật khẩu</span>
-              </label>
-
+            <div className="flex items-center justify-end text-[13.5px]">
               <Link
                 href="/quen-mat-khau"
                 className="font-semibold text-[#c8102e] hover:underline"
@@ -190,8 +161,11 @@ export default function LoginPage() {
       </main>
 
       {/* Bottom Footer */}
-      <footer className="relative z-[2] mt-5 px-5 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-slate-200/80 shadow-sm text-[13px] font-medium text-slate-700 text-center">
-        2026. Bản quyền thuộc về DNVT Hùng Liên.
+      <footer className="relative z-[2] mt-5 px-5 py-2.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-slate-200/80 shadow-sm text-[12.5px] sm:text-[13px] font-medium text-slate-700 text-center max-w-3xl leading-relaxed">
+        <p>2026. Bản quyền thuộc về DNVT Hùng Liên.</p>
+        <p className="text-slate-600 mt-0.5">
+          Công Ty TNHH Vận Tải &amp; Xuất Nhập Khẩu Hùng Liên. Số 13/59 Lê Lợi, Phường Gia Viên, TP Hải Phòng, Việt Nam. Mã số thuế 0201561573
+        </p>
       </footer>
     </div>
   );
