@@ -4,7 +4,16 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 
 ---
 
-## [30/12/2026] — Đổi email Admin gốc sang `admin@vthl.com`, Gỡ tài khoản demo & Bổ sung script dọn dẹp tài khoản
+## [30/12/2026] — Phân quyền riêng theo từng tài khoản, Đổi email Admin gốc sang `admin@vthl.com` & Dọn dẹp tài khoản
+- **Bổ sung tính năng Phân quyền riêng theo từng tài khoản, tách biệt với phân quyền theo loại tài khoản (`VaiTro`)**:
+  - **Cơ sở dữ liệu (`prisma/schema.prisma`, Neon PostgreSQL)**: Thêm bảng `PhanQuyenTaiKhoan` (`@@unique([userId, chucNangId])`, `onDelete: Cascade`) lưu các quyền ghi đè riêng của từng `User`, đã đồng bộ lên Neon qua `prisma db push`.
+  - **Logic & API (`checkPermission.ts`, `/api/auth/my-permissions`, `/api/phan-quyen-tai-khoan`, `/api/phan-quyen`, `/api/users`)**:
+    - Ưu tiên áp dụng `PhanQuyenTaiKhoan` của từng tài khoản trước khi fallback về quyền mặc định của `VaiTro` (riêng tài khoản hệ thống `laHeThong = true` vẫn giữ toàn quyền và được khóa bảo vệ).
+    - Thêm API `/api/phan-quyen-tai-khoan` (`GET`, `PATCH`, `DELETE`, yêu cầu `isCurrentUserAdmin()`) hỗ trợ đọc quyền hiệu lực kèm nguồn (`Tùy chỉnh` / `Theo vai trò`), cập nhật từng chức năng hoặc khôi phục về mặc định của vai trò; bổ sung kiểm tra admin & `upsert` cho `/api/phan-quyen`; trả về `soQuyenRieng` trong `GET /api/users`.
+  - **Giao diện (`cau-hinh/page.tsx`, `TabPhanQuyenTaiKhoan.tsx`, `TabUserManagement.tsx`)**:
+    - Trong tab `Phân quyền`, tách rõ 2 chế độ **Theo loại tài khoản (Vai trò)** và **Theo từng tài khoản** kèm cảnh báo thay đổi chưa lưu khi chuyển chế độ.
+    - Giao diện phân quyền theo tài khoản hỗ trợ tìm kiếm/lọc tài khoản có quyền riêng, ma trận chi tiết với cột nguồn quyền (`Tùy chỉnh` / `Theo vai trò`), khôi phục từng dòng hoặc toàn bộ về mặc định vai trò, chọn nhanh theo mẫu và sao chép quyền từ tài khoản khác.
+    - Trong `Quản lý tài khoản`, hiển thị huy hiệu `+N quyền riêng` và nút thao tác nhanh mở thẳng ma trận phân quyền riêng cho tài khoản đó.
 - **Đổi email tài khoản Admin hệ thống sang `admin@vthl.com` (`prisma/seed.ts`, `scripts/update-admin-email.ts`, `package.json`, trang Auth)**:
   - Cập nhật `prisma/seed.ts` dùng email `admin@vthl.com` cho tài khoản quản trị hệ thống (tự động chuyển đổi nếu database đang tồn tại bản ghi `admin@demo.com` cũ), đồng thời xóa thao tác tạo tài khoản nhân viên mẫu `ketoan@demo.com`, giữ nguyên danh mục `VaiTro` và `PhanQuyen`.
   - Thêm script `scripts/update-admin-email.ts` (`npm run update:admin-email`) hỗ trợ `--dry-run` / `--confirm` để đổi email của tài khoản Admin gốc trên database Neon PostgreSQL sang `admin@vthl.com` và làm mới phiên đăng nhập (`activeSessionToken = null`).

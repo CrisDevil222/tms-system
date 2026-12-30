@@ -677,7 +677,7 @@ export default function TabPhanQuyen({
   const otherRoles = vaiTros.filter((v) => v.id !== selectedRoleId);
 
   return (
-    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-205px)] lg:min-h-[500px]">
+    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-255px)] lg:min-h-[500px]">
       {/* KHUNG TRÁI (~280px): DANH SÁCH VAI TRÒ DẠNG THẺ */}
       <aside className="w-full lg:w-[280px] lg:shrink-0 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
         <div className="p-3 border-b border-slate-200 bg-slate-50/80 shrink-0">

@@ -17,7 +17,7 @@ export async function checkPermission(
       include: { vaiTroRef: true }
     });
     
-    if (!user) return false;
+    if (!user || user.trangThai === "khoa") return false;
     
     const tokenSession = (session.user as any).sessionToken;
     if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
@@ -25,15 +25,32 @@ export async function checkPermission(
     }
     
     const vaiTro = user.vaiTroRef;
-    if (!vaiTro) {
-      // Fallback
-      return user.vaiTro === "admin";
-    }
-    
-    if (vaiTro.laHeThong) return true;
+    if (vaiTro?.laHeThong) return true;
     
     const chucNang = await prisma.chucNang.findUnique({ where: { maChucNang } });
-    if (!chucNang) return false;
+    if (!chucNang) {
+      if (!vaiTro) return user.vaiTro === "admin";
+      return false;
+    }
+
+    // Ưu tiên kiểm tra phân quyền riêng theo từng tài khoản trước
+    const userPerm = await prisma.phanQuyenTaiKhoan.findUnique({
+      where: {
+        userId_chucNangId: {
+          userId: user.id,
+          chucNangId: chucNang.id
+        }
+      }
+    });
+
+    if (userPerm) {
+      return userPerm[hanhDong] === true || userPerm.toanQuyen === true;
+    }
+
+    if (!vaiTro) {
+      // Fallback nếu tài khoản chưa gắn vai trò
+      return user.vaiTro === "admin";
+    }
     
     const phanQuyen = await prisma.phanQuyen.findUnique({
       where: {

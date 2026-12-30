@@ -36,11 +36,17 @@ export async function GET(req: NextRequest) {
         vaiTroRef: { select: { tenVaiTro: true, laHeThong: true } },
         trangThai: true,
         createdAt: true,
+        _count: { select: { phanQuyenRieng: true } },
       },
       orderBy: { createdAt: "desc" }
     });
 
-    return NextResponse.json({ data: users });
+    const data = users.map(({ _count, ...u }) => ({
+      ...u,
+      soQuyenRieng: _count.phanQuyenRieng,
+    }));
+
+    return NextResponse.json({ data });
   } catch (error: any) { 
     console.error("API GET USER ERROR:", error);
     return NextResponse.json({ error: error.message || "Lỗi hệ thống" }, { status: 500 });

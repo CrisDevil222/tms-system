@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 
@@ -19,16 +19,18 @@ export async function GET() {
       include: { vaiTroRef: true }
     });
 
-    if (!user || !user.vaiTroRef) {
+    if (!user || user.trangThai === "khoa") {
       return NextResponse.json({ data: [] });
     }
 
     const vaiTro = user.vaiTroRef;
+    const chucNangs = await prisma.chucNang.findMany({
+      orderBy: [{ nhom: "asc" }, { thuTu: "asc" }],
+    });
 
-    if (vaiTro.laHeThong) {
-      // Admin gets full permissions for all ChucNang
-      const chucNangs = await prisma.chucNang.findMany();
-      const allPerms = chucNangs.map(cn => ({
+    if (vaiTro?.laHeThong) {
+      // Admin hệ thống có toàn quyền cho tất cả ChucNang
+      const allPerms = chucNangs.map((cn) => ({
         maChucNang: cn.maChucNang,
         xem: true,
         them: true,
@@ -36,27 +38,51 @@ export async function GET() {
         xoa: true,
         inAn: true,
         xuatDuLieu: true,
-        toanQuyen: true
+        toanQuyen: true,
       }));
       return NextResponse.json({ data: allPerms });
     }
 
-    // Normal user: fetch PhanQuyen mapped to ChucNang
-    const phanQuyens = await prisma.phanQuyen.findMany({
-      where: { vaiTroId: vaiTro.id },
-      include: { chucNang: true }
-    });
+    const [rolePerms, userPerms] = await Promise.all([
+      vaiTro
+        ? prisma.phanQuyen.findMany({ where: { vaiTroId: vaiTro.id } })
+        : Promise.resolve([]),
+      prisma.phanQuyenTaiKhoan.findMany({ where: { userId: user.id } }),
+    ]);
 
-    const perms = phanQuyens.map(pq => ({
-      maChucNang: pq.chucNang.maChucNang,
-      xem: pq.xem,
-      them: pq.them,
-      sua: pq.sua,
-      xoa: pq.xoa,
-      inAn: pq.inAn,
-      xuatDuLieu: pq.xuatDuLieu,
-      toanQuyen: pq.toanQuyen
-    }));
+    const rolePermMap = new Map(rolePerms.map((p) => [p.chucNangId, p]));
+    const userPermMap = new Map(userPerms.map((p) => [p.chucNangId, p]));
+
+    const perms = chucNangs.map((cn) => {
+      const override = userPermMap.get(cn.id);
+      const rolePerm = rolePermMap.get(cn.id);
+      const legacyAdmin = !vaiTro && user.vaiTro === "admin";
+      const source = override ?? rolePerm;
+
+      if (!source && legacyAdmin) {
+        return {
+          maChucNang: cn.maChucNang,
+          xem: true,
+          them: true,
+          sua: true,
+          xoa: true,
+          inAn: true,
+          xuatDuLieu: true,
+          toanQuyen: true,
+        };
+      }
+
+      return {
+        maChucNang: cn.maChucNang,
+        xem: Boolean(source?.xem),
+        them: Boolean(source?.them),
+        sua: Boolean(source?.sua),
+        xoa: Boolean(source?.xoa),
+        inAn: Boolean(source?.inAn),
+        xuatDuLieu: Boolean(source?.xuatDuLieu),
+        toanQuyen: Boolean(source?.toanQuyen),
+      };
+    });
 
     return NextResponse.json({ data: perms });
   } catch (error) {

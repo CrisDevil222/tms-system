@@ -21,11 +21,16 @@ import {
   Check,
   AlertCircle,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 
 const columnHelper = createColumnHelper<any>();
 
-export default function AccountsPage() {
+export default function AccountsPage({
+  onManagePermissions,
+}: {
+  onManagePermissions?: (userId: number) => void;
+} = {}) {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -243,16 +248,24 @@ export default function AccountsPage() {
           const isSystemRole = Boolean(row.vaiTroRef?.laHeThong) || val === "admin";
           const tenVaiTro =
             row.vaiTroRef?.tenVaiTro || (val === "admin" ? "Admin" : "Nhân viên");
+          const customCount = Number(row.soQuyenRieng || 0);
           return (
-            <span
-              className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
-                isSystemRole
-                  ? "bg-purple-100 text-purple-700"
-                  : "bg-slate-100 text-slate-700"
-              }`}
-            >
-              {tenVaiTro}
-            </span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
+                  isSystemRole
+                    ? "bg-purple-100 text-purple-700"
+                    : "bg-slate-100 text-slate-700"
+                }`}
+              >
+                {tenVaiTro}
+              </span>
+              {!isSystemRole && customCount > 0 && (
+                <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  +{customCount} quyền riêng
+                </span>
+              )}
+            </div>
           );
         },
       }),
@@ -289,6 +302,16 @@ export default function AccountsPage() {
               >
                 <Edit className="w-4 h-4" />
               </button>
+              {onManagePermissions && !isAdminSystem && (
+                <button
+                  type="button"
+                  onClick={() => onManagePermissions(user.id)}
+                  className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition cursor-pointer"
+                  title="Phân quyền riêng cho tài khoản"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openResetModal(user)}
@@ -312,7 +335,7 @@ export default function AccountsPage() {
         },
       }),
     ],
-    [currentUser]
+    [currentUser, onManagePermissions]
   );
 
   const editingIsSelf = Boolean(

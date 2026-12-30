@@ -278,6 +278,7 @@ model User {
   activeSessionToken String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  phanQuyenRieng PhanQuyenTaiKhoan[]
 }
 
 
@@ -305,12 +306,13 @@ model VaiTro {
 }
 
 model ChucNang {
-  id            Int         @id @default(autoincrement())
-  maChucNang    String      @unique
-  tenChucNang   String
-  nhom          String?
-  thuTu         Int         @default(0)
-  phanQuyen     PhanQuyen[]
+  id             Int                 @id @default(autoincrement())
+  maChucNang     String              @unique
+  tenChucNang    String
+  nhom           String?
+  thuTu          Int                 @default(0)
+  phanQuyen      PhanQuyen[]
+  phanQuyenRieng PhanQuyenTaiKhoan[]
 }
 
 model PhanQuyen {
@@ -328,6 +330,23 @@ model PhanQuyen {
   toanQuyen     Boolean  @default(false)
 
   @@unique([vaiTroId, chucNangId])
+}
+
+model PhanQuyenTaiKhoan {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chucNangId    Int
+  chucNang      ChucNang @relation(fields: [chucNangId], references: [id], onDelete: Cascade)
+  xem           Boolean  @default(false)
+  them          Boolean  @default(false)
+  sua           Boolean  @default(false)
+  xoa           Boolean  @default(false)
+  inAn          Boolean  @default(false)
+  xuatDuLieu    Boolean  @default(false)
+  toanQuyen     Boolean  @default(false)
+
+  @@unique([userId, chucNangId])
 }
 
 model HangHoa {
