@@ -4,12 +4,14 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 
 ---
 
-## [30/12/2026] — Loại bỏ tài khoản demo & Bổ sung script dọn dẹp tài khoản giữ lại duy nhất Admin gốc
-- **Gỡ tài khoản demo khỏi dữ liệu khởi tạo (`prisma/seed.ts`)**:
-  - Xóa thao tác tạo/cập nhật tài khoản nhân viên mẫu `ketoan@demo.com`, chỉ giữ lại tài khoản quản trị hệ thống `admin@demo.com` cùng cấu hình danh mục `VaiTro` và `PhanQuyen`.
+## [30/12/2026] — Đổi email Admin gốc sang `admin@vthl.com`, Gỡ tài khoản demo & Bổ sung script dọn dẹp tài khoản
+- **Đổi email tài khoản Admin hệ thống sang `admin@vthl.com` (`prisma/seed.ts`, `scripts/update-admin-email.ts`, `package.json`, trang Auth)**:
+  - Cập nhật `prisma/seed.ts` dùng email `admin@vthl.com` cho tài khoản quản trị hệ thống (tự động chuyển đổi nếu database đang tồn tại bản ghi `admin@demo.com` cũ), đồng thời xóa thao tác tạo tài khoản nhân viên mẫu `ketoan@demo.com`, giữ nguyên danh mục `VaiTro` và `PhanQuyen`.
+  - Thêm script `scripts/update-admin-email.ts` (`npm run update:admin-email`) hỗ trợ `--dry-run` / `--confirm` để đổi email của tài khoản Admin gốc trên database Neon PostgreSQL sang `admin@vthl.com` và làm mới phiên đăng nhập (`activeSessionToken = null`).
+  - Cập nhật placeholder email trên trang Đăng nhập (`src/app/(auth)/login/page.tsx`) và Quên mật khẩu (`src/app/(auth)/quen-mat-khau/page.tsx`) sang `admin@vthl.com`.
 - **Bổ sung script dọn dẹp tài khoản (`scripts/cleanup-non-admin-users.ts`, `package.json`)**:
   - Thêm lệnh `npm run cleanup:users` hỗ trợ chế độ xem trước mặc định (`--dry-run`) và thực thi xóa khi truyền cờ `--confirm`.
-  - Xác định duy nhất 1 tài khoản Admin gốc hệ thống (`vaiTroRef.laHeThong = true` / `admin@demo.com`) để giữ lại, tự động hủy nếu không tìm thấy Admin gốc để tránh mất quyền truy cập, và xóa toàn bộ các tài khoản `User` còn lại (bao gồm cả tài khoản admin phụ nếu có) khi chạy với `DATABASE_URL` của Neon PostgreSQL.
+  - Xác định duy nhất 1 tài khoản Admin gốc hệ thống (`vaiTroRef.laHeThong = true` / `admin@vthl.com`) để giữ lại, tự động hủy nếu không tìm thấy Admin gốc để tránh mất quyền truy cập, và xóa toàn bộ các tài khoản `User` còn lại (bao gồm cả tài khoản admin phụ nếu có) khi chạy với `DATABASE_URL` của Neon PostgreSQL.
 - **Kiểm chứng**: Pass ESLint (`0` lỗi trên các file thay đổi) và `npm run build` (`84/84` trang).
 
 ---

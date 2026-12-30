@@ -20,19 +20,36 @@ async function main() {
   console.log("Đã tạo Vai trò");
 
   const adminPassword = await bcrypt.hash("Admin@123", 10);
-  await prisma.user.upsert({
-    where: { email: "admin@demo.com" },
-    update: { matKhauHash: adminPassword, vaiTroId: adminRole.id, hoTen: "Admin User", vaiTro: "admin" },
-    create: { 
-      hoTen: "Admin User",
-      email: "admin@demo.com", 
-      matKhauHash: adminPassword, 
-      vaiTroId: adminRole.id,
-      vaiTro: "admin"
-    },
-  });
+  const existingAdminVthl = await prisma.user.findUnique({ where: { email: "admin@vthl.com" } });
+  const existingAdminDemo = !existingAdminVthl
+    ? await prisma.user.findUnique({ where: { email: "admin@demo.com" } })
+    : null;
 
-  console.log("Đã tạo User hệ thống: admin@demo.com");
+  if (existingAdminDemo) {
+    await prisma.user.update({
+      where: { id: existingAdminDemo.id },
+      data: {
+        email: "admin@vthl.com",
+        matKhauHash: adminPassword,
+        vaiTroId: adminRole.id,
+        hoTen: "Admin User",
+        vaiTro: "admin",
+      },
+    });
+  } else {
+    await prisma.user.upsert({
+      where: { email: "admin@vthl.com" },
+      update: { matKhauHash: adminPassword, vaiTroId: adminRole.id, hoTen: "Admin User", vaiTro: "admin" },
+      create: {
+        hoTen: "Admin User",
+        email: "admin@vthl.com",
+        matKhauHash: adminPassword,
+        vaiTroId: adminRole.id,
+        vaiTro: "admin",
+      },
+    });
+  }
+  console.log("Đã tạo User hệ thống: admin@vthl.com");
 
   const chucNangs = [
     "lo_hang", "dieu_xe", "quan_ly_cont", "mau_don_phieu", 
