@@ -3,9 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Activity } from "lucide-react";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
+import { isAccessMonitorAllowedClient } from "@/lib/accessMonitorShared";
 
 const MENU_DATA = [
   { items: [{ name: "Tổng quan", href: "/", icon: LayoutDashboard }] },
@@ -76,6 +77,7 @@ const MENU_DATA = [
     ]
   },
   { items: [{ name: "Mẫu đơn phiếu", href: "/templates", icon: FileText, maChucNang: "mau_don_phieu" }] },
+  { items: [{ name: "Giám sát truy cập", href: "/giam-sat-truy-cap", icon: Activity, requireMonitorAccess: true }] },
   { items: [{ name: "Cấu hình", href: "/cau-hinh", icon: Settings }] },
 ];
 
@@ -172,6 +174,7 @@ export default function Sidebar() {
 
   const visibleGroups = MENU_DATA.map((group) => {
     const filteredItems = group.items.filter((item: any) => {
+      if (item.requireMonitorAccess && !isAccessMonitorAllowedClient(session?.user?.email, (session?.user as any)?.vaiTro)) return false;
       if (item.maChucNang && !isLoading && !can(item.maChucNang, "xem")) return false;
       if (isSearching && !item.name.toLowerCase().includes(lowerSearch)) return false;
       return true;

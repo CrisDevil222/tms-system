@@ -54,6 +54,11 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 - **Thực thi trực tiếp trên database Neon PostgreSQL (`User`)**:
   - Đổi email tài khoản Admin gốc (`ID=1`) từ `admin@demo.com` sang `admin@vthl.com`.
   - Xóa sạch **15 tài khoản** đã thêm vào hệ thống (`ketoan@demo.com`, `ketoan2..5@demo.com`, `cskh1..5@demo.com`, `dieuhanh1..3@demo.com`, `quanly1..2@demo.com`); kiểm chứng lại chỉ còn duy nhất 1 tài khoản Admin gốc `admin@vthl.com`.
+- **Dashboard Giám sát truy cập & IP (`non-priority`) (`prisma/schema.prisma`, `src/lib/accessMonitor*.ts`, `src/components/providers/AccessTracker.tsx`, `src/app/api/access-logs/*`, `src/app/(main)/giam-sat-truy-cap/page.tsx`, `src/auth.ts`, `Sidebar.tsx`)**:
+  - Thêm bảng `AccessLog` (an toàn, chỉ bổ sung bảng & index mới — không ảnh hưởng bảng dữ liệu hiện có).
+  - Ghi nhận nền không chặn (`requestIdleCallback` + `keepalive: true`, chống trùng lặp 5 giây/trang) cho cả lượt truy cập trang (`page_view`) và đăng nhập thành công (`login`) kèm địa chỉ IP thực (`x-forwarded-for` / `x-real-ip`), đường dẫn và thiết bị/trình duyệt.
+  - Phân quyền chặt chẽ ở cả UI Sidebar lẫn API (`/api/access-logs` trả `403` cho tài khoản không được phép): chỉ cho phép **Admin** và các tài khoản `admin@hunglien.com.vn`, `lienpham@hunglien.com.vn` (Phạm Thị Liên), `hungnguyenquang@hunglien.com.vn` (Nguyễn Quang Hùng).
+  - Giao diện `/giam-sat-truy-cap` hiển thị 4 thẻ KPI, biểu đồ lượt truy cập/IP/đăng nhập theo ngày, bảng Top IP, Top tài khoản hoạt động, và nhật ký chi tiết có lọc/tìm kiếm/phân trang.
 - **Kiểm chứng**: Pass ESLint (`0` lỗi trên các file thay đổi) và `npm run build` (`84/84` trang).
 
 ---

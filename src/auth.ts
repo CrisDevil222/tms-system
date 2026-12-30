@@ -1,7 +1,9 @@
 import NextAuth from 'next-auth';
+import { headers } from 'next/headers';
 import { authConfig } from './auth.config';
 import Credentials from 'next-auth/providers/credentials';
 import prisma from '@/lib/prisma';
+import { extractClientIp } from '@/lib/accessMonitor';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
@@ -30,6 +32,30 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
               where: { id: user.id },
               data: { activeSessionToken: sessionToken },
             });
+
+            // Non-priority login access log (never blocks authentication)
+            try {
+              const reqHeaders = await headers();
+              const ipAddress = extractClientIp(reqHeaders);
+              const userAgent = reqHeaders.get('user-agent')?.slice(0, 300) ?? null;
+              void prisma.accessLog
+                .create({
+                  data: {
+                    userId: user.id,
+                    userEmail: user.email,
+                    userName: user.hoTen,
+                    ipAddress,
+                    path: '/login',
+                    userAgent,
+                    method: 'POST',
+                    eventType: 'login',
+                  },
+                })
+                .catch(() => {});
+            } catch {
+              // Ignore header/logging failures during auth
+            }
+
             return { 
               id: user.id.toString(), 
               email: user.email, 
