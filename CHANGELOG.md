@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Bổ sung khả năng thu gọn thanh điều hướng bên trái (`src/components/ui/Sidebar.tsx`)**:
+  - Thêm nút thu gọn/mở rộng (`PanelLeftClose` / `PanelLeftOpen`) chuyển đổi chiều rộng sidebar giữa `256px` (`w-64`) và `64px` (`w-16`), giải phóng thêm `192px` chiều ngang cho vùng thao tác chính và tự động lưu trạng thái vào `localStorage` (`sidebar-collapsed`).
+  - Khi thu gọn, hiển thị biểu tượng gọn gàng kèm menu nổi (flyout) khi rê chuột hoặc bấm vào nhóm mục lớn để truy cập nhanh các mục con mà không cần mở rộng lại sidebar, cùng nút tìm kiếm mở rộng nhanh.
 - **Thiết kế lại phông chữ & phân cấp thanh điều hướng bên trái (`src/components/ui/Sidebar.tsx`)**:
   - Phân tách rõ hai cấp hiển thị: **mục lớn** (`Tổng quan`, `Điều hành`, `Danh mục`, `Nhiên liệu`, `Kế toán`, `Sửa chữa`, `Báo cáo`, `Mẫu đơn phiếu`, `Cấu hình`) dùng chữ in hoa đậm (`13.5px`, `font-bold`, `tracking-wider`, màu sáng nổi bật, icon `18px`); **mục nhỏ** (`Lô hàng`, `Điều xe`, `Khách hàng`, v.v.) dùng chữ thường tự nhiên (`12.5px`, `font-normal`, icon `14px`, màu dịu hơn, thụt lề kèm đường kẻ phân cấp).
   - Làm nổi bật nhóm lớn đang chứa trang hiện hành và thay thế các token màu chưa định nghĩa (`sidebar-muted`, `sidebar-icon`) bằng bảng màu `slate` tương phản rõ nét.
