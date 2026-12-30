@@ -6,7 +6,7 @@ export function sanitizeEmailLocalPart(raw: string): string {
   const trimmed = raw.trim().toLowerCase();
   const atIndex = trimmed.indexOf("@");
   const local = atIndex >= 0 ? trimmed.slice(0, atIndex) : trimmed;
-  return local.replace(/\s+/g, "");
+  return local.replace(/[^a-z0-9._+-]/g, "");
 }
 
 export function normalizeCompanyEmail(

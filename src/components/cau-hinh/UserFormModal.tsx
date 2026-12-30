@@ -175,21 +175,28 @@ export default function UserFormModal({
             />
           ) : (
             <>
-              <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 overflow-hidden bg-white">
+              <div className="flex items-center gap-2">
                 <input
                   type="text"
+                  name="account-username"
                   required
                   autoComplete="off"
+                  spellCheck={false}
                   value={formData.email}
+                  onKeyDown={(e) => {
+                    if (e.key === "@" || e.key === " ") {
+                      e.preventDefault();
+                    }
+                  }}
                   onChange={(e) => {
                     const sanitized = sanitizeEmailLocalPart(e.target.value);
                     setFormData({ ...formData, email: sanitized });
                     if (emailError) setEmailError("");
                   }}
                   placeholder="vd: ketoan1"
-                  className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-800 outline-none bg-transparent"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-800 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
                 />
-                <span className="inline-flex items-center px-3 py-2 text-sm font-medium text-slate-600 bg-slate-100 border-l border-slate-300 select-none shrink-0">
+                <span className="text-sm font-semibold text-slate-600 select-none shrink-0">
                   {COMPANY_EMAIL_DOMAIN}
                 </span>
               </div>
