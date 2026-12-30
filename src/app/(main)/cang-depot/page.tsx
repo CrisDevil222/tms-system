@@ -7,18 +7,32 @@ import DataTable from "@/components/ui/DataTable";
 import CangDepotFormModal from "./components/CangDepotFormModal";
 import { createColumnHelper } from "@tanstack/react-table";
 import { usePermissions } from "@/hooks/usePermissions";
-import { Plus, Edit2, Trash2, Search, Loader2 } from "lucide-react";
+import { exportCangDepotToExcel } from "@/lib/exportCangDepotExcel";
+import { Plus, Edit2, Trash2, Search, Loader2, Download } from "lucide-react";
 
 const columnHelper = createColumnHelper<any>();
 
 export default function CangDepotPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState<any>(null);
   const { can } = usePermissions();
+
+  const handleExportExcel = async () => {
+    setIsExporting(true);
+    try {
+      await exportCangDepotToExcel(data);
+    } catch (error) {
+      console.error(error);
+      alert("Không thể xuất file Excel. Vui lòng thử lại.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -126,7 +140,21 @@ export default function CangDepotPage() {
               />
             </div>
             
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+              <button
+                type="button"
+                disabled={loading || isExporting || data.length === 0}
+                onClick={handleExportExcel}
+                className="px-3.5 py-2 bg-white hover:bg-emerald-50 border border-emerald-600 text-emerald-700 rounded-lg flex items-center justify-center gap-1.5 font-medium shadow-sm transition text-sm cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Xuất danh sách Cảng/Depot ra file Excel giống hiển thị trên web"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                Xuất Excel
+              </button>
               <CatalogExcelImportButton entity="cang-depot" onSuccess={loadData} />
               <button 
                 onClick={() => { setEditingData(null); setIsModalOpen(true); }}

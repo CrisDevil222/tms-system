@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Bổ sung nút Xuất Excel tại mục Cảng/Depot (`src/lib/exportCangDepotExcel.ts`, `src/app/(main)/cang-depot/page.tsx`)**:
+  - Thêm nút **Xuất Excel** bên cạnh **Nhập Excel** xuất danh sách `Cảng/Depot` đang hiển thị (theo bộ lọc tìm kiếm và thứ tự sắp xếp trên web) ra file `.xlsx`.
+  - Giữ nguyên định dạng giống bảng trên web: 3 cột `TÊN CẢNG`, `LOẠI`, `ĐỊA CHỈ`, tiêu đề nền `slate-50` chữ in hoa `slate-700`, dữ liệu trống hiển thị `-`, định dạng ô dạng văn bản (`@`) để không bị biến đổi các giá trị số/giờ và tự căn chỉnh độ rộng cột/chiều cao dòng.
 - **Chặn dán & gợi ý clipboard ở các trường nhập tay khi Thêm lô hàng (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
   - Chặn `onPaste`, `onDrop`, `onBeforeInput` (`insertFromPaste` / `insertFromDrop`) và tắt `autoComplete="off"` ở chế độ **Thêm lô hàng mới** trên các ô nhập tay ở cả 3 bước (`Số tờ khai`, `Booking / Bill`, `Hãng tàu`, `GW`, `Điểm đóng/trả hàng`, `Ghi chú`, `Số lượng`, `Chi tiết hàng / CONT #`, `SEAL #`).
 - **Cập nhật trang Đăng nhập (`src/app/(auth)/login/page.tsx`)**:
