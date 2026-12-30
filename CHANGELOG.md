@@ -5,6 +5,8 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Cho phép nhập từ khóa tìm gợi ý tại menu chọn Cảng nâng và Cảng hạ/CFS (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`, `src/components/ui/SearchableSelect.tsx`)**:
+  - Chuyển hai ô chọn **Cảng nâng** và **Cảng hạ / CFS** sang `SearchableSelect`, hỗ trợ gõ từ khóa tìm kiếm tiếng Việt không dấu/có dấu (nhấn `Enter` để chọn nhanh kết quả đầu tiên, có nút xóa chọn) và căn chỉnh chiều rộng dropdown an toàn trên di động.
 - **Thay thế toàn bộ dữ liệu Cảng/Depot từ file Excel chuẩn (`prisma/seed-data.json`, bảng `CangDepot` trên Neon PostgreSQL)**:
   - Xóa sạch toàn bộ dữ liệu cũ (`327` bản ghi trong `prisma/seed-data.json`, `326` bản ghi trong DB) và nạp lại **116** bản ghi mới từ file `danh_sách_cảng_nâng_hạ.xlsx` (đã loại trùng trong cùng cột: `SAO Á`, `GLC` ở `Bãi nâng` và `Bãi hạ`): `Cảng nâng` (12), `Cảng hạ` (12), `Bãi nâng` (37), `Bãi hạ` (34), `CFS` (21).
   - Ánh xạ lại lô hàng hiện có (`HL_261230001`) sang bản ghi mới (`ĐÌNH VŨ` — `Cảng nâng`, `NAM HẢI ICD` — `Bãi hạ`).

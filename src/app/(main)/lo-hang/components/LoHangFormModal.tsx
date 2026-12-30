@@ -768,21 +768,22 @@ export default function LoHangFormModal({
           name="cangNangInput"
           render={({ field }) => {
             const val = field.value ?? "";
-            const hasVal = val && !cangNangOptions.some((c) => c.label === val);
+            const options = cangNangOptions.map((c) => ({
+              value: c.label,
+              label: c.label,
+            }));
+            if (val && !options.some((opt) => opt.value === val)) {
+              options.unshift({ value: val, label: val });
+            }
             return (
-              <select
-                {...field}
+              <SearchableSelect
+                options={options}
                 value={val}
-                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-              >
-                <option value="">Chọn cảng nâng...</option>
-                {cangNangOptions.map((c) => (
-                  <option key={c.value} value={c.label}>
-                    {c.label}
-                  </option>
-                ))}
-                {hasVal && <option value={val}>{val}</option>}
-              </select>
+                onChange={field.onChange}
+                placeholder="Chọn cảng nâng..."
+                searchPlaceholder="Nhập tên cảng nâng / bãi nâng..."
+                emptyOptionLabel="-- Không chọn --"
+              />
             );
           }}
         />
@@ -795,21 +796,22 @@ export default function LoHangFormModal({
           name="cangHaInput"
           render={({ field }) => {
             const val = field.value ?? "";
-            const hasVal = val && !cangHaOptions.some((c) => c.label === val);
+            const options = cangHaOptions.map((c) => ({
+              value: c.label,
+              label: c.label,
+            }));
+            if (val && !options.some((opt) => opt.value === val)) {
+              options.unshift({ value: val, label: val });
+            }
             return (
-              <select
-                {...field}
+              <SearchableSelect
+                options={options}
                 value={val}
-                className="w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-              >
-                <option value="">Chọn cảng hạ...</option>
-                {cangHaOptions.map((c) => (
-                  <option key={c.value} value={c.label}>
-                    {c.label}
-                  </option>
-                ))}
-                {hasVal && <option value={val}>{val}</option>}
-              </select>
+                onChange={field.onChange}
+                placeholder="Chọn cảng hạ / CFS..."
+                searchPlaceholder="Nhập tên cảng hạ / bãi hạ / CFS..."
+                emptyOptionLabel="-- Không chọn --"
+              />
             );
           }}
         />

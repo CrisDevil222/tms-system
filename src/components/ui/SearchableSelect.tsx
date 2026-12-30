@@ -110,7 +110,7 @@ export default function SearchableSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-[80] overflow-hidden min-w-[240px]">
+        <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-[80] overflow-hidden min-w-full sm:min-w-[240px]">
           <div className="p-1.5 border-b bg-gray-50 flex items-center gap-1.5">
             <Search className="w-3.5 h-3.5 text-gray-400 shrink-0" />
             <input
