@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
+import { isSessionTokenValid } from "@/lib/sessionTokens";
 
 export async function checkPermission(
   maChucNang: string, 
@@ -20,7 +21,7 @@ export async function checkPermission(
     if (!user || user.trangThai === "khoa") return false;
     
     const tokenSession = (session.user as any).sessionToken;
-    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+    if (!isSessionTokenValid(user.activeSessionToken, tokenSession)) {
       return false;
     }
     
@@ -86,7 +87,7 @@ export async function isCurrentUserAdmin(): Promise<boolean> {
     if (!user) return false;
 
     const tokenSession = (session.user as any).sessionToken;
-    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+    if (!isSessionTokenValid(user.activeSessionToken, tokenSession)) {
       return false;
     }
 
@@ -128,7 +129,7 @@ export async function hasUnlimitedLoHangDateAccess(): Promise<boolean> {
     if (!user || user.trangThai === "khoa") return false;
 
     const tokenSession = (session.user as { sessionToken?: string }).sessionToken;
-    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+    if (!isSessionTokenValid(user.activeSessionToken, tokenSession)) {
       return false;
     }
 

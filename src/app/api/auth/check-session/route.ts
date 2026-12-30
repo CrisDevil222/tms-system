@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
+import { isSessionTokenValid } from "@/lib/sessionTokens";
 
 export async function GET() {
   try {
@@ -24,7 +25,7 @@ export async function GET() {
     }
 
     const tokenSession = (session.user as any).sessionToken;
-    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+    if (!isSessionTokenValid(user.activeSessionToken, tokenSession)) {
       return NextResponse.json({ valid: false, reason: "other_device" });
     }
 

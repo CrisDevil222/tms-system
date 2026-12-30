@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
+  - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
+  - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).
 - **Đổi tên hiển thị hệ thống sang `PMQL Hùng Liên` (`src/components/ui/Sidebar.tsx`, `src/components/ui/MainShell.tsx`, `src/app/layout.tsx`)**:
   - Thay `TMS System` bằng `PMQL Hùng Liên` trên thanh điều hướng bên trái (điều chỉnh `text-lg tracking-wide` để hiển thị gọn trên 1 dòng), tiêu đề mặc định trên mobile và tiêu đề tab trình duyệt (`metadata.title`).
 - **Nhận diện trình duyệt di động & tối ưu theo chuẩn Samsung Galaxy S10+ (`src/hooks/useDevice.tsx`, `src/components/ui/MainShell.tsx`, `Sidebar.tsx`, `layout.tsx`, `globals.css`, `PageHeader.tsx`, `FormModal.tsx`, `DataTable.tsx`, `page.tsx`, `lo-hang/page.tsx`, `dieu-xe/page.tsx`)**:

@@ -4,6 +4,11 @@ import { authConfig } from './auth.config';
 import Credentials from 'next-auth/providers/credentials';
 import prisma from '@/lib/prisma';
 import { extractClientIp } from '@/lib/accessMonitor';
+import {
+  getMaxConcurrentSessions,
+  registerSessionToken,
+  removeSessionToken,
+} from '@/lib/sessionTokens';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
@@ -16,7 +21,8 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
         
         try {
           const user = await prisma.user.findUnique({ 
-            where: { email: credentials.email as string } 
+            where: { email: credentials.email as string },
+            include: { vaiTroRef: { select: { laHeThong: true, tenVaiTro: true } } },
           });
           
           if (!user || user.trangThai === 'khoa') return null;
@@ -28,9 +34,15 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
           
           if (passwordsMatch) {
             const sessionToken = crypto.randomUUID();
+            const maxSessions = getMaxConcurrentSessions(user);
+            const nextActiveSessionToken = registerSessionToken(
+              user.activeSessionToken,
+              sessionToken,
+              maxSessions
+            );
             await prisma.user.update({
               where: { id: user.id },
-              data: { activeSessionToken: sessionToken },
+              data: { activeSessionToken: nextActiveSessionToken },
             });
 
             // Non-priority login access log (never blocks authentication)
@@ -117,5 +129,34 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
       }
       return session;
     }
-  }
+  },
+  events: {
+    async signOut(message) {
+      if (!('token' in message) || !message.token) return;
+      const userIdStr = message.token.id as string | undefined;
+      const tokenToRemove = message.token.sessionToken as string | undefined;
+      if (!userIdStr || !tokenToRemove) return;
+
+      const userId = parseInt(userIdStr, 10);
+      if (Number.isNaN(userId)) return;
+
+      try {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { activeSessionToken: true },
+        });
+        if (!dbUser?.activeSessionToken) return;
+
+        const nextRaw = removeSessionToken(dbUser.activeSessionToken, tokenToRemove);
+        if (nextRaw !== dbUser.activeSessionToken) {
+          await prisma.user.update({
+            where: { id: userId },
+            data: { activeSessionToken: nextRaw },
+          });
+        }
+      } catch (err) {
+        console.error('SignOut session cleanup error:', err);
+      }
+    },
+  },
 });

@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
+import { isSessionTokenValid } from "@/lib/sessionTokens";
 import {
   ACCESS_MONITOR_ALLOWED_EMAILS,
   isAccessMonitorAllowedClient,
@@ -23,7 +24,7 @@ export async function canCurrentUserAccessMonitor(): Promise<boolean> {
     if (!user || user.trangThai === "khoa") return false;
 
     const tokenSession = (session.user as any).sessionToken;
-    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+    if (!isSessionTokenValid(user.activeSessionToken, tokenSession)) {
       return false;
     }
 
