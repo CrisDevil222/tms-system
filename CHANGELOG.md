@@ -12,6 +12,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Tối ưu **Mobile-first** cho `/giam-sat-truy-cap` (sẵn sàng khi đóng gói app Android / Google Play): hiển thị dạng thẻ gọn gàng trên điện thoại thay cho bảng cuộn ngang, thanh lọc cuộn mượt dễ chạm.
   - Gỡ bỏ widget chuyển đổi chế độ hiển thị (`Tự động / Di động / Máy tính`) trên `Sidebar.tsx` theo yêu cầu.
   - Tự động bỏ qua bot/trình duyệt chụp ảnh tự động (`HeadlessChrome`, `vercel-screenshot`, crawler...) ở `/api/access-logs/track`, loại khỏi KPI/biểu đồ và gắn nhãn riêng **`Bot / Tự động`** cho các bản ghi lịch sử để số liệu **Người ngoài** không bị nhiễu.
+  - Đổi tiêu đề trang `/giam-sat-truy-cap` thành **`Giám sát truy cập`** (ngắn gọn, đồng bộ với thanh menu bên trái).
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).

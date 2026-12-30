@@ -294,10 +294,10 @@ export default function GiamSatTruyCapPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Activity className="w-5 h-5 sm:w-6 sm:h-6 text-primary-600 shrink-0" />
-            <span>Giám sát truy cập &amp; Người ngoài</span>
+            <span>Giám sát truy cập</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Theo dõi dễ hiểu ai đang vào hệ thống — kể cả khách chưa đăng nhập và lần gõ sai mật khẩu.
+            Theo dõi lượt truy cập, địa chỉ IP và cảnh báo đăng nhập bất thường.
           </p>
         </div>
 
