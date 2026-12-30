@@ -52,7 +52,7 @@ export default function AccountsPage({
   // Toast thông báo
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
 
-  const { data: session } = useSession();
+  const { data: session, update: updateSession } = useSession();
   const currentUser = session?.user as any;
 
   const showToast = useCallback((msg: string, type: "success" | "error") => {
@@ -126,6 +126,10 @@ export default function AccountsPage({
         showToast("Cập nhật tài khoản và đổi mật khẩu thành công!", "success");
       } else {
         showToast(editingData ? "Cập nhật tài khoản thành công!" : "Tạo tài khoản thành công!", "success");
+      }
+
+      if (editingIsSelf) {
+        await updateSession();
       }
 
       loadData();

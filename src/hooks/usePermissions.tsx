@@ -28,14 +28,18 @@ const PermissionContext = createContext<PermissionContextType>({
 });
 
 export const PermissionProvider = ({ children }: { children: ReactNode }) => {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const sessionUserId = session?.user?.id;
+  const sessionUserEmail = session?.user?.email;
+  const sessionUserName = session?.user?.name;
 
   useEffect(() => {
     if (status === "loading") return;
     
-    if (status === "unauthenticated" || !session) {
+    if (status === "unauthenticated" || !sessionUserId) {
       setPermissions([]);
       setIsLoading(false);
       return;
@@ -59,11 +63,12 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
     };
 
     fetchPermissions();
-  }, [status, session]);
+  }, [status, sessionUserId]);
 
   const kickedRef = useRef(false);
+  const lastSyncKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (status !== "authenticated" || !session) return;
+    if (status !== "authenticated" || !sessionUserId) return;
 
     const verifyActiveSession = async () => {
       if (kickedRef.current) return;
@@ -79,6 +84,19 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
               : "Tài khoản của bạn đã bị khóa."
           );
           await signOut({ callbackUrl: "/login?reason=other_device" });
+          return;
+        }
+
+        if (
+          json.valid === true &&
+          ((json.email && json.email !== sessionUserEmail) ||
+            (json.hoTen && json.hoTen !== sessionUserName))
+        ) {
+          const syncKey = `${json.email ?? ""}|${json.hoTen ?? ""}`;
+          if (lastSyncKeyRef.current !== syncKey) {
+            lastSyncKeyRef.current = syncKey;
+            await update();
+          }
         }
       } catch {
         // ignore transient network errors
@@ -94,7 +112,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
       clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
-  }, [status, session]);
+  }, [status, sessionUserId, sessionUserEmail, sessionUserName, update]);
 
   const can = (maChucNang: string, hanhDong: HanhDong) => {
     const perm = permissions.find(p => p.maChucNang === maChucNang);

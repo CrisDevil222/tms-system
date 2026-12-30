@@ -50,17 +50,42 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
   trustHost: true,
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
+        token.email = user.email;
+        token.name = user.name;
         token.vaiTro = (user as any).vaiTro;
         token.sessionToken = (user as any).sessionToken;
+        return token;
       }
+
+      if (trigger === 'update' && token.id) {
+        try {
+          const userId = parseInt(token.id as string, 10);
+          if (!Number.isNaN(userId)) {
+            const dbUser = await prisma.user.findUnique({
+              where: { id: userId },
+              select: { email: true, hoTen: true, vaiTro: true },
+            });
+            if (dbUser) {
+              token.email = dbUser.email;
+              token.name = dbUser.hoTen;
+              token.vaiTro = dbUser.vaiTro;
+            }
+          }
+        } catch (err) {
+          console.error('JWT refresh error:', err);
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
       if (token && session.user) {
         session.user.id = token.id as string;
+        if (token.email) session.user.email = token.email as string;
+        if (token.name) session.user.name = token.name as string;
         (session.user as any).vaiTro = token.vaiTro;
         (session.user as any).sessionToken = token.sessionToken;
       }

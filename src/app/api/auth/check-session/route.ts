@@ -16,7 +16,7 @@ export async function GET() {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { activeSessionToken: true, trangThai: true },
+      select: { activeSessionToken: true, trangThai: true, email: true, hoTen: true },
     });
 
     if (!user || user.trangThai === "khoa") {
@@ -28,7 +28,7 @@ export async function GET() {
       return NextResponse.json({ valid: false, reason: "other_device" });
     }
 
-    return NextResponse.json({ valid: true });
+    return NextResponse.json({ valid: true, email: user.email, hoTen: user.hoTen });
   } catch {
     return NextResponse.json({ valid: true });
   }
