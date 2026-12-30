@@ -12,6 +12,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 - **Bổ sung script dọn dẹp tài khoản (`scripts/cleanup-non-admin-users.ts`, `package.json`)**:
   - Thêm lệnh `npm run cleanup:users` hỗ trợ chế độ xem trước mặc định (`--dry-run`) và thực thi xóa khi truyền cờ `--confirm`.
   - Xác định duy nhất 1 tài khoản Admin gốc hệ thống (`vaiTroRef.laHeThong = true` / `admin@vthl.com`) để giữ lại, tự động hủy nếu không tìm thấy Admin gốc để tránh mất quyền truy cập, và xóa toàn bộ các tài khoản `User` còn lại (bao gồm cả tài khoản admin phụ nếu có) khi chạy với `DATABASE_URL` của Neon PostgreSQL.
+- **Thực thi trực tiếp trên database Neon PostgreSQL (`User`)**:
+  - Đổi email tài khoản Admin gốc (`ID=1`) từ `admin@demo.com` sang `admin@vthl.com`.
+  - Xóa sạch **15 tài khoản** đã thêm vào hệ thống (`ketoan@demo.com`, `ketoan2..5@demo.com`, `cskh1..5@demo.com`, `dieuhanh1..3@demo.com`, `quanly1..2@demo.com`); kiểm chứng lại chỉ còn duy nhất 1 tài khoản Admin gốc `admin@vthl.com`.
 - **Kiểm chứng**: Pass ESLint (`0` lỗi trên các file thay đổi) và `npm run build` (`84/84` trang).
 
 ---
