@@ -1,16 +1,21 @@
 export const LO_HANG_PAST_DAYS_LIMIT = 10; // D-10
 export const LO_HANG_FUTURE_DAYS_LIMIT = 7; // D+7
+export const LO_HANG_FUTURE_CREATE_MONTHS = 1; // +1 tháng trong tương lai khi thêm mới
 
 export interface LoHangDateWindow {
-  today: string; // YYYY-MM-DD (ngày D hiện tại theo giờ VN UTC+7)
-  min: string;   // YYYY-MM-DD (D-10)
-  max: string;   // YYYY-MM-DD (D+7)
+  today: string;     // YYYY-MM-DD (ngày D hiện tại theo giờ VN UTC+7)
+  min: string;       // YYYY-MM-DD (D-10)
+  max: string;       // YYYY-MM-DD (D+7)
+  createMax: string; // YYYY-MM-DD (+1 tháng lịch kể từ ngày D theo giờ VN)
   minDate: Date;
   maxDateExclusive: Date;
+  createMaxDateExclusive: Date;
 }
 
 /**
- * Tính khoảng ngày D-10 đến D+7 (bao gồm ngày D hiện tại và hai mốc biên) theo giờ Việt Nam (UTC+7).
+ * Tính khoảng ngày theo giờ Việt Nam (UTC+7):
+ * - Xem chung: D-10 đến D+7 (bao gồm ngày D hiện tại và hai mốc biên)
+ * - Thêm mới (tài khoản thường): từ D đến tối đa +1 tháng lịch
  */
 export function getVnLoHangDateWindow(nowMs = Date.now()): LoHangDateWindow {
   const vnNow = new Date(nowMs + 7 * 60 * 60 * 1000);
@@ -23,11 +28,35 @@ export function getVnLoHangDateWindow(nowMs = Date.now()): LoHangDateWindow {
   const maxDateInclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + LO_HANG_FUTURE_DAYS_LIMIT));
   const maxDateExclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + LO_HANG_FUTURE_DAYS_LIMIT + 1));
 
+  // Cộng đúng 1 tháng lịch (ví dụ 30/12 -> 30/01, 31/01 -> 28/02)
+  const totalMonths = vnYear * 12 + vnMonth + LO_HANG_FUTURE_CREATE_MONTHS;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = totalMonths % 12;
+  const daysInTargetMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const createMaxDateInclusive = new Date(
+    Date.UTC(targetYear, targetMonth, Math.min(vnDay, daysInTargetMonth))
+  );
+  const createMaxDateExclusive = new Date(
+    Date.UTC(
+      createMaxDateInclusive.getUTCFullYear(),
+      createMaxDateInclusive.getUTCMonth(),
+      createMaxDateInclusive.getUTCDate() + 1
+    )
+  );
+
   return {
     today: todayDate.toISOString().slice(0, 10),
     min: minDate.toISOString().slice(0, 10),
     max: maxDateInclusive.toISOString().slice(0, 10),
+    createMax: createMaxDateInclusive.toISOString().slice(0, 10),
     minDate,
     maxDateExclusive,
+    createMaxDateExclusive,
   };
+}
+
+export function formatVnYmdToDmy(ymd: string): string {
+  const parts = ymd.split("-");
+  if (parts.length !== 3) return ymd;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }

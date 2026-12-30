@@ -12,7 +12,7 @@ function formatShortYMD(ymd: string): string {
 export default function SystemClockBadge({
   dateLimitWindow,
 }: {
-  dateLimitWindow: { min: string; max: string; today?: string } | null;
+  dateLimitWindow: { min: string; max: string; today?: string; createMax?: string } | null;
 }) {
   const [now, setNow] = useState<Date | null>(null);
 
@@ -58,11 +58,16 @@ export default function SystemClockBadge({
       {dateLimitWindow && (
         <span
           className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-medium"
-          title={`Tài khoản bị giới hạn xem lô hàng trong phạm vi D-10 đến D+7 (bao gồm hôm nay ${dateText})`}
+          title={`Xem chung: D-10 → D+7 (bao gồm hôm nay ${dateText})${dateLimitWindow.createMax ? ` • Tài khoản thường thêm mới tối đa đến ${formatShortYMD(dateLimitWindow.createMax)} (+1 tháng)` : ""}`}
         >
           <CalendarRange className="w-3 h-3 text-amber-600" />
           <span>
             Phạm vi xem: {formatShortYMD(dateLimitWindow.min)} → {formatShortYMD(dateLimitWindow.max)} (D-10 → D+7)
+            {dateLimitWindow.createMax && (
+              <span className="hidden lg:inline text-amber-700">
+                {" "}• Thêm mới đến {formatShortYMD(dateLimitWindow.createMax)}
+              </span>
+            )}
           </span>
         </span>
       )}

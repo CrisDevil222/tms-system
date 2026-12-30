@@ -1,5 +1,5 @@
 import { checkPermission, hasUnlimitedLoHangDateAccess } from "@/lib/checkPermission";
-import { getVnLoHangDateWindow } from "@/lib/loHangDateLimit";
+import { getVnLoHangDateWindow, formatVnYmdToDmy } from "@/lib/loHangDateLimit";
 import { auth } from "@/auth";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -77,26 +77,36 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Giới hạn phạm vi D-10 đến D+7 (bao gồm ngày D hiện tại theo giờ VN UTC+7) đối với tài khoản thường
-    let dateLimitWindow: { min: string; max: string; today: string } | null = null;
+    // Giới hạn phạm vi D-10 đến D+7 cho lô hàng chung; tài khoản thường vẫn xem được lô do chính mình tạo đến +1 tháng
+    const andFilters: any[] = [];
+    let dateLimitWindow: { min: string; max: string; today: string; createMax: string } | null = null;
     if (!hasUnlimitedDateAccess) {
       const window = getVnLoHangDateWindow();
+      const session = await auth();
+      const currentUserId = session?.user?.id ? parseInt(String(session.user.id), 10) : null;
+
       dateLimitWindow = {
         today: window.today,
         min: window.min,
         max: window.max,
+        createMax: window.createMax,
       };
 
-      const existingGte: Date | undefined = whereClause.ngayKeoVe?.gte;
-      const existingLt: Date | undefined = whereClause.ngayKeoVe?.lt;
-
-      const clampedGte = existingGte && existingGte > window.minDate ? existingGte : window.minDate;
-      const clampedLt = existingLt && existingLt < window.maxDateExclusive ? existingLt : window.maxDateExclusive;
-
-      whereClause.ngayKeoVe = {
-        gte: clampedGte,
-        lt: clampedLt,
-      };
+      if (currentUserId && !Number.isNaN(currentUserId)) {
+        andFilters.push({
+          OR: [
+            { ngayKeoVe: { gte: window.minDate, lt: window.maxDateExclusive } },
+            {
+              saleId: currentUserId,
+              ngayKeoVe: { gte: window.maxDateExclusive, lt: window.createMaxDateExclusive },
+            },
+          ],
+        });
+      } else {
+        andFilters.push({
+          ngayKeoVe: { gte: window.minDate, lt: window.maxDateExclusive },
+        });
+      }
     }
     
     if (search) {
@@ -110,8 +120,6 @@ export async function GET(req: NextRequest) {
         ]
       }
     }
-
-    const andFilters: any[] = [];
     if (soToKhai) {
       andFilters.push({ soToKhai: { contains: soToKhai, mode: "insensitive" } });
     }
@@ -456,14 +464,24 @@ export async function POST(req: NextRequest) {
     }
 
     if (body.ngayKeoVe) {
-      const vnNowCheck = new Date(Date.now() + 7 * 60 * 60 * 1000);
-      const vnTodayYMD = vnNowCheck.toISOString().slice(0, 10);
+      const window = getVnLoHangDateWindow();
       const inputDateKey = String(body.ngayKeoVe).slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(inputDateKey) && inputDateKey < vnTodayYMD) {
-        return NextResponse.json(
-          { error: "Không thể thêm lô hàng vào ngày trong quá khứ" },
-          { status: 400 }
-        );
+      if (/^\d{4}-\d{2}-\d{2}$/.test(inputDateKey)) {
+        if (inputDateKey < window.today) {
+          return NextResponse.json(
+            { error: "Không thể thêm lô hàng vào ngày trong quá khứ" },
+            { status: 400 }
+          );
+        }
+        const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
+        if (!hasUnlimitedDateAccess && inputDateKey > window.createMax) {
+          return NextResponse.json(
+            {
+              error: `Tài khoản thường chỉ được phép thêm lô hàng tối đa 1 tháng trong tương lai (đến ${formatVnYmdToDmy(window.createMax)})`,
+            },
+            { status: 400 }
+          );
+        }
       }
     }
 

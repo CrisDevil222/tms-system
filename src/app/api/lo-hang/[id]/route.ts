@@ -1,5 +1,6 @@
 import { checkPermission, hasUnlimitedLoHangDateAccess } from "@/lib/checkPermission";
 import { getVnLoHangDateWindow } from "@/lib/loHangDateLimit";
+import { auth } from "@/auth";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -26,13 +27,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
     if (!hasUnlimitedDateAccess) {
       const window = getVnLoHangDateWindow();
-      if (
-        !loHang.ngayKeoVe ||
-        loHang.ngayKeoVe < window.minDate ||
-        loHang.ngayKeoVe >= window.maxDateExclusive
-      ) {
+      const session = await auth();
+      const currentUserId = session?.user?.id ? parseInt(String(session.user.id), 10) : null;
+      const inGeneralViewWindow =
+        Boolean(loHang.ngayKeoVe) &&
+        loHang.ngayKeoVe! >= window.minDate &&
+        loHang.ngayKeoVe! < window.maxDateExclusive;
+      const inOwnFutureWindow =
+        Boolean(currentUserId && !Number.isNaN(currentUserId) && loHang.saleId === currentUserId) &&
+        Boolean(loHang.ngayKeoVe) &&
+        loHang.ngayKeoVe! >= window.maxDateExclusive &&
+        loHang.ngayKeoVe! < window.createMaxDateExclusive;
+
+      if (!inGeneralViewWindow && !inOwnFutureWindow) {
         return NextResponse.json(
-          { error: "Bạn chỉ được phép xem các lô hàng trong phạm vi từ D-10 đến D+7" },
+          { error: "Bạn chỉ được phép xem các lô hàng trong phạm vi từ D-10 đến D+7 (hoặc lô do chính bạn tạo trong vòng 1 tháng tới)" },
           { status: 403 }
         );
       }

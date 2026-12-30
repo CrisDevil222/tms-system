@@ -35,7 +35,7 @@ export default function LoHangPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
-  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string; today?: string } | null>(null);
+  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string; today?: string; createMax?: string } | null>(null);
   const [duplicateAlert, setDuplicateAlert] = useState<DuplicateAlertSummary | null>(null);
   const [showDuplicatePopup, setShowDuplicatePopup] = useState(false);
   
@@ -475,13 +475,14 @@ export default function LoHangPage() {
                   <input 
                     type="date" 
                     min={dateLimitWindow?.min}
-                    max={dateLimitWindow?.max}
+                    max={dateLimitWindow?.createMax || dateLimitWindow?.max}
                     value={ngayKeoVeTu}
                     onChange={(e) => {
                       let val = e.target.value;
-                      if (dateLimitWindow) {
+                      const maxAllowed = dateLimitWindow?.createMax || dateLimitWindow?.max;
+                      if (dateLimitWindow && maxAllowed) {
                         if (!val || val < dateLimitWindow.min) val = dateLimitWindow.min;
-                        else if (val > dateLimitWindow.max) val = dateLimitWindow.max;
+                        else if (val > maxAllowed) val = maxAllowed;
                       }
                       setNgayKeoVeTu(val);
                       setPage(1);
@@ -494,12 +495,13 @@ export default function LoHangPage() {
                   <input 
                     type="date" 
                     min={dateLimitWindow?.min}
-                    max={dateLimitWindow?.max}
+                    max={dateLimitWindow?.createMax || dateLimitWindow?.max}
                     value={ngayKeoVeDen}
                     onChange={(e) => {
                       let val = e.target.value;
-                      if (dateLimitWindow) {
-                        if (!val || val > dateLimitWindow.max) val = dateLimitWindow.max;
+                      const maxAllowed = dateLimitWindow?.createMax || dateLimitWindow?.max;
+                      if (dateLimitWindow && maxAllowed) {
+                        if (!val || val > maxAllowed) val = maxAllowed;
                         else if (val < dateLimitWindow.min) val = dateLimitWindow.min;
                       }
                       setNgayKeoVeDen(val);
@@ -756,6 +758,7 @@ export default function LoHangPage() {
           onSuccess={handleRefresh}
           requireDateChange={requireDateChange}
           originalNgayKeoVe={copiedOriginalDate}
+          maxCreateDate={dateLimitWindow?.createMax}
         />
       )}
 

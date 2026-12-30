@@ -25,12 +25,7 @@ const schema = z.object({
   tenHangHoa: z.string().optional(),
   loaiCont: z.string().optional(),
   gioHenLay: z.string().optional(),
-  ngayKeoVe: z.string().nullable().optional().refine(val => {
-    if (!val) return true;
-    const maxDate = new Date();
-    maxDate.setDate(maxDate.getDate() + 30);
-    return new Date(val) <= maxDate;
-  }, { message: "Chỉ được tạo lô hàng trước tối đa 1 tháng so với ngày hiện tại" }),
+  ngayKeoVe: z.string().nullable().optional(),
   soToKhai: z.string().optional(),
   soBookBill: z.string().optional(),
   soChi: z.string().optional(),
@@ -112,6 +107,7 @@ export default function LoHangFormModal({
   onSuccess,
   requireDateChange = false,
   originalNgayKeoVe = "",
+  maxCreateDate,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -119,6 +115,7 @@ export default function LoHangFormModal({
   onSuccess: () => void;
   requireDateChange?: boolean;
   originalNgayKeoVe?: string;
+  maxCreateDate?: string;
 }) {
   const isEditMode = Boolean(initialData);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -386,6 +383,13 @@ export default function LoHangFormModal({
       if (ngayVal && ngayVal < todayYMD) {
         setError("ngayKeoVe", { type: "manual", message: "Không thể thêm lô hàng vào ngày trong quá khứ" });
         setFormErrorSummary("Không thể thêm lô hàng vào ngày trong quá khứ.");
+        return false;
+      } else if (ngayVal && maxCreateDate && ngayVal > maxCreateDate) {
+        const parts = maxCreateDate.split("-");
+        const dmy = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : maxCreateDate;
+        const msg = `Chỉ được tạo lô hàng tối đa 1 tháng trong tương lai (đến ${dmy})`;
+        setError("ngayKeoVe", { type: "manual", message: msg });
+        setFormErrorSummary(msg);
         return false;
       } else {
         clearErrors("ngayKeoVe");
@@ -824,6 +828,7 @@ export default function LoHangFormModal({
         <input
           type="date"
           min={!isEditMode ? getTodayLocalYMD() : undefined}
+          max={!isEditMode && maxCreateDate ? maxCreateDate : undefined}
           {...register("ngayKeoVe")}
           className={clsx(
             "w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1",
@@ -832,6 +837,11 @@ export default function LoHangFormModal({
               : "focus:ring-blue-500"
           )}
         />
+        {!isEditMode && maxCreateDate && !errors.ngayKeoVe && (
+          <p className="text-slate-500 text-[10px] mt-0.5">
+            Cho phép thêm đến {maxCreateDate.split("-").reverse().join("/")} (+1 tháng)
+          </p>
+        )}
         {errors.ngayKeoVe && <p className="text-red-500 text-[11px] mt-0.5">{(errors.ngayKeoVe as any)?.message}</p>}
       </div>
 

@@ -5,6 +5,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Cho phép tài khoản thường thêm lô hàng lên đến 1 tháng trong tương lai (`src/lib/loHangDateLimit.ts`, `src/app/api/lo-hang/route.ts`, `src/app/api/lo-hang/[id]/route.ts`, `LoHangFormModal.tsx`, `lo-hang/page.tsx`, `SystemClockBadge.tsx`)**:
+  - Bổ sung mốc `createMax` (**+1 tháng lịch** theo giờ Việt Nam `UTC+7`, xử lý đúng ngày cuối tháng và năm nhuận) trong `getVnLoHangDateWindow`.
+  - Kiểm tra chặt chẽ ở cả giao diện và API (`POST /api/lo-hang`): tài khoản thường được phép thêm lô hàng từ ngày hiện tại (`D`) đến tối đa `+1 tháng`; tài khoản có quyền không giới hạn (`Admin`, `Nguyễn Quang Hùng`, `Phạm Thị Liên` hoặc quyền đặc biệt) không bị chặn.
+  - Cho phép tài khoản thường xem lại và lọc đúng các lô hàng **do chính mình tạo** (`saleId === currentUserId`) nằm trong khoảng `D+8 → +1 tháng`, trong khi vẫn giữ nguyên giới hạn `D-10 → D+7` cho danh sách lô hàng chung.
 - **Cho phép nhập từ khóa tìm gợi ý tại menu chọn Cảng nâng và Cảng hạ/CFS (`src/app/(main)/lo-hang/components/LoHangFormModal.tsx`, `src/components/ui/SearchableSelect.tsx`)**:
   - Chuyển hai ô chọn **Cảng nâng** và **Cảng hạ / CFS** sang `SearchableSelect`, hỗ trợ gõ từ khóa tìm kiếm tiếng Việt không dấu/có dấu (nhấn `Enter` để chọn nhanh kết quả đầu tiên, có nút xóa chọn) và căn chỉnh chiều rộng dropdown an toàn trên di động.
 - **Thay thế toàn bộ dữ liệu Cảng/Depot từ file Excel chuẩn (`prisma/seed-data.json`, bảng `CangDepot` trên Neon PostgreSQL)**:
