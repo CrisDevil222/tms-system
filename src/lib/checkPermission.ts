@@ -101,3 +101,89 @@ export async function isCurrentUserAdmin(): Promise<boolean> {
   }
 }
 
+const UNLIMITED_LO_HANG_DATE_NAMES = new Set([
+  "nguyễn quang hùng",
+  "phạm thị liên",
+]);
+
+/**
+ * Kiểm tra tài khoản hiện tại có quyền xem lô hàng không giới hạn ngày tháng hay không:
+ * - Tài khoản thuộc vai trò Admin / hệ thống (laHeThong = true)
+ * - Tài khoản có vai trò hoặc họ tên là "Nguyễn Quang Hùng" hoặc "Phạm Thị Liên"
+ * - Tài khoản/vai trò được cấp quyền đặc biệt "lo_hang_khong_gioi_han_ngay"
+ */
+export async function hasUnlimitedLoHangDateAccess(): Promise<boolean> {
+  try {
+    const session = await auth();
+    if (!session || !session.user || !session.user.id) return false;
+
+    const userId = parseInt(session.user.id as string, 10);
+    if (Number.isNaN(userId)) return false;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { vaiTroRef: true },
+    });
+
+    if (!user || user.trangThai === "khoa") return false;
+
+    const tokenSession = (session.user as { sessionToken?: string }).sessionToken;
+    if (user.activeSessionToken && tokenSession !== user.activeSessionToken) {
+      return false;
+    }
+
+    const roleName = (user.vaiTroRef?.tenVaiTro || "").trim().toLowerCase();
+    const userName = (user.hoTen || "").trim().toLowerCase();
+
+    if (
+      user.vaiTro?.toLowerCase() === "admin" ||
+      user.vaiTroRef?.laHeThong === true ||
+      roleName === "admin" ||
+      roleName === "quản trị viên (admin)"
+    ) {
+      return true;
+    }
+
+    if (
+      UNLIMITED_LO_HANG_DATE_NAMES.has(roleName) ||
+      UNLIMITED_LO_HANG_DATE_NAMES.has(userName)
+    ) {
+      return true;
+    }
+
+    const specialChucNang = await prisma.chucNang.findUnique({
+      where: { maChucNang: "lo_hang_khong_gioi_han_ngay" },
+    });
+    if (!specialChucNang) return false;
+
+    const userOverride = await prisma.phanQuyenTaiKhoan.findUnique({
+      where: {
+        userId_chucNangId: {
+          userId: user.id,
+          chucNangId: specialChucNang.id,
+        },
+      },
+    });
+    if (userOverride) {
+      return userOverride.xem === true || userOverride.toanQuyen === true;
+    }
+
+    if (!user.vaiTroRef) return false;
+
+    const rolePerm = await prisma.phanQuyen.findUnique({
+      where: {
+        vaiTroId_chucNangId: {
+          vaiTroId: user.vaiTroRef.id,
+          chucNangId: specialChucNang.id,
+        },
+      },
+    });
+    if (!rolePerm) return false;
+
+    return rolePerm.xem === true || rolePerm.toanQuyen === true;
+  } catch (error) {
+    console.error("Lỗi khi kiểm tra quyền xem lô hàng không giới hạn ngày:", error);
+    return false;
+  }
+}
+

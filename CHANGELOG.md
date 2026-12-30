@@ -4,7 +4,13 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 
 ---
 
-## [30/12/2026] — Chuẩn hóa đuôi email `@hunglien.com.vn`, Phân quyền riêng theo tài khoản & Dọn dẹp tài khoản
+## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Bổ sung quyền hạn đặc biệt giới hạn khoảng ngày xem Lô hàng (`D-10` đến `D+7`)**:
+  - **Quyền đặc biệt & Cơ sở dữ liệu (`prisma/seed.ts`, `ChucNang`, `PhanQuyen` trên Neon PostgreSQL)**: Thêm chức năng `lo_hang_khong_gioi_han_ngay` (*"Xem lô hàng không giới hạn ngày (vượt D-10 → D+7)"*, nhóm `Quyền Đặc Biệt`) và kích hoạt sẵn cho vai trò `Quản trị viên (Admin)`, `Nguyễn Quang Hùng`, `Phạm Thị Liên`; các vai trò khác mặc định `false`.
+  - **Kiểm tra & Thực thi phía Backend (`src/lib/loHangDateLimit.ts`, `src/lib/checkPermission.ts`, `/api/lo-hang`, `/api/lo-hang/[id]`)**:
+    - Tài khoản thuộc vai trò `Admin` (`laHeThong = true`), `Nguyễn Quang Hùng`, `Phạm Thị Liên` hoặc được cấp quyền `lo_hang_khong_gioi_han_ngay` được xem lô hàng không giới hạn ngày tháng.
+    - Toàn bộ các tài khoản còn lại chỉ được phép xem lô hàng có ngày kế hoạch (`ngayKeoVe`) trong phạm vi `D-10` đến `D+7` (bao gồm cả ngày `D` hiện tại trên đồng hồ hệ thống, theo giờ VN `UTC+7`), áp dụng cho cả danh sách (`GET /api/lo-hang`) và chi tiết (`GET /api/lo-hang/[id]`).
+  - **Giao diện (`SystemClockBadge.tsx`, `lo-hang/page.tsx`, `dieu-xe/page.tsx`)**: Hiển thị đồng hồ hệ thống trực tiếp (`HH:mm:ss • dd/MM/yyyy`), nhãn phạm vi ngày xem được phép (`D-10 → D+7`), đồng thời khóa/giới hạn chọn ngày ngoài phạm vi trên bộ lọc `Từ ngày` / `Đến ngày`.
 - **Chuẩn hóa đuôi email mặc định `@hunglien.com.vn` cho toàn hệ thống**:
   - **Helper, Giao diện tạo/sửa tài khoản & API (`src/lib/emailDomain.ts`, `UserFormModal.tsx`, `POST /api/users`, `PATCH /api/users/[id]`)**: Khi tạo mới hoặc sửa tài khoản chỉ cần nhập phần tên phía trước, phần đuôi `@hunglien.com.vn` hiển thị cố định bên ngoài khung nhập; backend tự động chuẩn hóa, kiểm tra trùng lặp và bắt buộc tên miền `@hunglien.com.vn`.
   - **Cập nhật seed, script & trang Auth (`prisma/seed.ts`, `scripts/migrate-email-domain.ts`, `scripts/cleanup-non-admin-users.ts`, `scripts/update-admin-email.ts`, `login/page.tsx`, `quen-mat-khau/page.tsx`)**: Thêm lệnh `npm run migrate:email-domain` (`--dry-run` / `--confirm`) và đồng bộ `seed.ts` + placeholder trang Đăng nhập/Quên mật khẩu về `@hunglien.com.vn`.

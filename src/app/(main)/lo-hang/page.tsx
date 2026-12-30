@@ -10,6 +10,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import { exportLoHangToExcel } from "@/lib/exportLoHangExcel";
 import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
+import SystemClockBadge from "@/components/ui/SystemClockBadge";
 import clsx from "clsx";
 
 
@@ -34,7 +35,7 @@ export default function LoHangPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
-  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
+  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string; today?: string } | null>(null);
   const [duplicateAlert, setDuplicateAlert] = useState<DuplicateAlertSummary | null>(null);
   const [showDuplicatePopup, setShowDuplicatePopup] = useState(false);
   
@@ -409,7 +410,7 @@ export default function LoHangPage() {
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
       {/* 1. Header gọn gàng (tiêu đề + breadcrumb 1 hàng) */}
-      <div className="bg-white border-b px-3 py-1 flex items-center justify-between shadow-sm flex-shrink-0 z-20">
+      <div className="bg-white border-b px-3 py-1 flex items-center justify-between gap-2 shadow-sm flex-shrink-0 z-20">
         <div className="flex items-center gap-3">
           <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none">Danh sách lô hàng</h1>
           <nav className="flex items-center text-[11px] text-gray-400 uppercase">
@@ -420,6 +421,7 @@ export default function LoHangPage() {
             <span className="text-gray-600 font-medium">Lô hàng</span>
           </nav>
         </div>
+        <SystemClockBadge dateLimitWindow={dateLimitWindow} />
       </div>
 
       {/* 2. Top Controls: Bộ lọc + Toolbar */}
@@ -475,7 +477,15 @@ export default function LoHangPage() {
                     min={dateLimitWindow?.min}
                     max={dateLimitWindow?.max}
                     value={ngayKeoVeTu}
-                    onChange={(e) => { setNgayKeoVeTu(e.target.value); setPage(1); }}
+                    onChange={(e) => {
+                      let val = e.target.value;
+                      if (dateLimitWindow) {
+                        if (!val || val < dateLimitWindow.min) val = dateLimitWindow.min;
+                        else if (val > dateLimitWindow.max) val = dateLimitWindow.max;
+                      }
+                      setNgayKeoVeTu(val);
+                      setPage(1);
+                    }}
                     className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
@@ -486,7 +496,15 @@ export default function LoHangPage() {
                     min={dateLimitWindow?.min}
                     max={dateLimitWindow?.max}
                     value={ngayKeoVeDen}
-                    onChange={(e) => { setNgayKeoVeDen(e.target.value); setPage(1); }}
+                    onChange={(e) => {
+                      let val = e.target.value;
+                      if (dateLimitWindow) {
+                        if (!val || val > dateLimitWindow.max) val = dateLimitWindow.max;
+                        else if (val < dateLimitWindow.min) val = dateLimitWindow.min;
+                      }
+                      setNgayKeoVeDen(val);
+                      setPage(1);
+                    }}
                     className="px-1.5 py-0.5 h-6 w-full border rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>

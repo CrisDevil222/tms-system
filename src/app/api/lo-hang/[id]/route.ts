@@ -1,4 +1,5 @@
-import { checkPermission } from "@/lib/checkPermission";
+import { checkPermission, hasUnlimitedLoHangDateAccess } from "@/lib/checkPermission";
+import { getVnLoHangDateWindow } from "@/lib/loHangDateLimit";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -20,6 +21,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     if (!loHang) {
       return NextResponse.json({ error: "Không tìm thấy lô hàng" }, { status: 404 });
+    }
+
+    const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
+    if (!hasUnlimitedDateAccess) {
+      const window = getVnLoHangDateWindow();
+      if (
+        !loHang.ngayKeoVe ||
+        loHang.ngayKeoVe < window.minDate ||
+        loHang.ngayKeoVe >= window.maxDateExclusive
+      ) {
+        return NextResponse.json(
+          { error: "Bạn chỉ được phép xem các lô hàng trong phạm vi từ D-10 đến D+7" },
+          { status: 403 }
+        );
+      }
     }
 
     return NextResponse.json({ data: loHang });

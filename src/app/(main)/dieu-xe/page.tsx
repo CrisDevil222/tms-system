@@ -8,6 +8,7 @@ import DieuXeFormModal from "./components/DieuXeFormModal";
 import DuplicateAlertPopup, { DuplicateAlertSummary } from "@/components/ui/DuplicateAlertPopup";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import { exportLoHangToExcel } from "@/lib/exportLoHangExcel";
+import SystemClockBadge from "@/components/ui/SystemClockBadge";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -27,11 +28,11 @@ export default function DieuXePage() {
 
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string } | null>(null);
+  const [dateLimitWindow, setDateLimitWindow] = useState<{ min: string; max: string; today?: string } | null>(null);
   const [duplicateAlert, setDuplicateAlert] = useState<DuplicateAlertSummary | null>(null);
   const [showDuplicatePopup, setShowDuplicatePopup] = useState(false);
 
-  // Filters (Admin xem toàn bộ; tài khoản khác bị giới hạn 4 ngày: hôm qua -> ngày kia từ API)
+  // Filters (Admin, Nguyễn Quang Hùng, Phạm Thị Liên xem không giới hạn ngày; tài khoản khác giới hạn D-10..D+7)
   const [search, setSearch] = useState("");
   const [ganXeFilter, setGanXeFilter] = useState("tat_ca");
   const [ngayKeoVeTu, setNgayKeoVeTu] = useState(() => getLocalYMD(0));
@@ -234,7 +235,7 @@ export default function DieuXePage() {
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-slate-50">
       {/* 1. Header gọn gàng (tiêu đề + breadcrumb 1 hàng) */}
-      <div className="bg-white border-b px-3 py-1 flex items-center justify-between shadow-sm flex-shrink-0 z-20">
+      <div className="bg-white border-b px-3 py-1 flex items-center justify-between gap-2 shadow-sm flex-shrink-0 z-20">
         <div className="flex items-center gap-3">
           <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none">Điều xe</h1>
           <nav className="flex items-center text-[11px] text-gray-400 uppercase">
@@ -245,6 +246,7 @@ export default function DieuXePage() {
             <span className="text-gray-600 font-medium">Điều xe</span>
           </nav>
         </div>
+        <SystemClockBadge dateLimitWindow={dateLimitWindow} />
       </div>
 
       {/* 2. Top Controls: Bộ lọc + Toolbar */}
@@ -319,7 +321,12 @@ export default function DieuXePage() {
                     max={dateLimitWindow?.max}
                     value={ngayKeoVeTu}
                     onChange={(e) => {
-                      setNgayKeoVeTu(e.target.value);
+                      let val = e.target.value;
+                      if (dateLimitWindow) {
+                        if (!val || val < dateLimitWindow.min) val = dateLimitWindow.min;
+                        else if (val > dateLimitWindow.max) val = dateLimitWindow.max;
+                      }
+                      setNgayKeoVeTu(val);
                       setPage(1);
                     }}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -333,7 +340,12 @@ export default function DieuXePage() {
                     max={dateLimitWindow?.max}
                     value={ngayKeoVeDen}
                     onChange={(e) => {
-                      setNgayKeoVeDen(e.target.value);
+                      let val = e.target.value;
+                      if (dateLimitWindow) {
+                        if (!val || val > dateLimitWindow.max) val = dateLimitWindow.max;
+                        else if (val < dateLimitWindow.min) val = dateLimitWindow.min;
+                      }
+                      setNgayKeoVeDen(val);
                       setPage(1);
                     }}
                     className="px-2 py-1 w-full border rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"

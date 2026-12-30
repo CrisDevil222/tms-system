@@ -1,4 +1,5 @@
-import { checkPermission, isCurrentUserAdmin } from "@/lib/checkPermission";
+import { checkPermission, hasUnlimitedLoHangDateAccess } from "@/lib/checkPermission";
+import { getVnLoHangDateWindow } from "@/lib/loHangDateLimit";
 import { auth } from "@/auth";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
     const hasPerm = (await checkPermission("lo_hang", "xem")) || (await checkPermission("dieu_xe", "xem"));
     if (!hasPerm) return new Response(JSON.stringify({ error: "Bạn không có quyền xem chức năng này" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
 
-    const isAdmin = await isCurrentUserAdmin();
+    const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
 
     const searchParams = req.nextUrl.searchParams;
     const search = searchParams.get("search") || "";
@@ -76,28 +77,21 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Non-admin limit: chỉ được xem các lô hàng từ D-5 đến D+7 (theo giờ VN UTC+7)
-    let dateLimitWindow: { min: string; max: string } | null = null;
-    if (!isAdmin) {
-      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
-      const vnYear = vnNow.getUTCFullYear();
-      const vnMonth = vnNow.getUTCMonth();
-      const vnDay = vnNow.getUTCDate();
-
-      const minDate = new Date(Date.UTC(vnYear, vnMonth, vnDay - 5));
-      const maxDateInclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 7));
-      const maxDateExclusive = new Date(Date.UTC(vnYear, vnMonth, vnDay + 8));
-
+    // Giới hạn phạm vi D-10 đến D+7 (bao gồm ngày D hiện tại theo giờ VN UTC+7) đối với tài khoản thường
+    let dateLimitWindow: { min: string; max: string; today: string } | null = null;
+    if (!hasUnlimitedDateAccess) {
+      const window = getVnLoHangDateWindow();
       dateLimitWindow = {
-        min: minDate.toISOString().slice(0, 10),
-        max: maxDateInclusive.toISOString().slice(0, 10),
+        today: window.today,
+        min: window.min,
+        max: window.max,
       };
 
       const existingGte: Date | undefined = whereClause.ngayKeoVe?.gte;
       const existingLt: Date | undefined = whereClause.ngayKeoVe?.lt;
 
-      const clampedGte = existingGte && existingGte > minDate ? existingGte : minDate;
-      const clampedLt = existingLt && existingLt < maxDateExclusive ? existingLt : maxDateExclusive;
+      const clampedGte = existingGte && existingGte > window.minDate ? existingGte : window.minDate;
+      const clampedLt = existingLt && existingLt < window.maxDateExclusive ? existingLt : window.maxDateExclusive;
 
       whereClause.ngayKeoVe = {
         gte: clampedGte,
@@ -420,7 +414,7 @@ export async function GET(req: NextRequest) {
       totalCount,
       page,
       limit,
-      isDateLimited: !isAdmin,
+      isDateLimited: !hasUnlimitedDateAccess,
       dateLimitWindow,
       duplicateAlert,
     });

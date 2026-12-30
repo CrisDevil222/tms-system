@@ -150,6 +150,28 @@ async function main() {
       }
     }
   }
+
+  const specialFeature = {
+    maChucNang: 'lo_hang_khong_gioi_han_ngay',
+    tenChucNang: 'Xem lô hàng không giới hạn ngày (vượt D-10 → D+7)',
+    nhom: 'Quyền Đặc Biệt',
+  };
+
+  const specialChucNang = await prisma.chucNang.upsert({
+    where: { maChucNang: specialFeature.maChucNang },
+    update: { tenChucNang: specialFeature.tenChucNang, nhom: specialFeature.nhom },
+    create: specialFeature,
+  });
+
+  await prisma.phanQuyen.upsert({
+    where: { vaiTroId_chucNangId: { vaiTroId: adminRole.id, chucNangId: specialChucNang.id } },
+    update: {},
+    create: {
+      vaiTroId: adminRole.id,
+      chucNangId: specialChucNang.id,
+      xem: true, them: true, sua: true, xoa: true, inAn: true, xuatDuLieu: true, toanQuyen: true,
+    },
+  });
   
   
   // --- UPSERT SEED DATA (OPTIMIZED FOR CLOUD) ---
