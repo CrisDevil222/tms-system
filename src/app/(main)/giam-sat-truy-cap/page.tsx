@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  Ban,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -16,6 +18,8 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  ShieldCheck,
+  Unlock,
   UserX,
 } from "lucide-react";
 import {
@@ -36,10 +40,25 @@ interface AccessSummary {
   uniqueUsers: number;
   totalLogins: number;
   failedLogins: number;
+  unresolvedFailedLogins: number;
+  accidentalFailedLogins: number;
+  illegalFailedLogins: number;
+  activeBlockedCount: number;
   todayFailedLogins: number;
+  todayUnresolvedFailedLogins: number;
   guestVisits: number;
   todayGuestVisits: number;
   days: number;
+}
+
+interface ActiveBlockRow {
+  id: number;
+  ipAddress: string;
+  reason: string | null;
+  blockedBy: string | null;
+  sourceLogId: number | null;
+  blockedUntil: string;
+  remainingMinutes: number;
 }
 
 interface DailyPoint {
@@ -57,10 +76,13 @@ interface TopIpRow {
   count: number;
   logins: number;
   failed: number;
+  unresolvedFailed: number;
   guests: number;
   isExternalOnly: boolean;
   lastSeen: string;
   users: string[];
+  blockedUntil: string | null;
+  remainingBlockMinutes: number;
 }
 
 interface TopUserRow {
@@ -80,10 +102,18 @@ interface AccessLogRow {
   path: string;
   userAgent: string | null;
   eventType: string;
+  reviewStatus: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  blockedUntil: string | null;
+  remainingBlockMinutes: number;
   createdAt: string;
 }
 
 interface ApiPayload {
+  isAdmin: boolean;
+  activeBlocks: ActiveBlockRow[];
   summary: AccessSummary;
   dailySeries: DailyPoint[];
   topIps: TopIpRow[];
@@ -140,6 +170,19 @@ function formatDateTimeVN(iso: string): string {
   }
 }
 
+function formatTimeVN(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour12: false,
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
 function parseDeviceLabel(ua: string | null): string {
   if (!ua) return "Không rõ";
   const browser = ua.includes("Edg/")
@@ -174,8 +217,28 @@ function isBotUserAgent(ua?: string | null): boolean {
   return Boolean(ua && BOT_UA_PATTERN.test(ua));
 }
 
+function isBlockableIpClient(ip?: string | null): boolean {
+  return Boolean(ip && ip.trim() && ip.trim().toLowerCase() !== "unknown");
+}
+
 function renderEventBadge(log: AccessLogRow) {
   if (log.eventType === "login_failed") {
+    if (log.reviewStatus === "accidental") {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+          <Check className="w-3 h-3" />
+          Đăng nhập nhầm
+        </span>
+      );
+    }
+    if (log.reviewStatus === "illegal") {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-600 text-white border border-rose-700">
+          <Ban className="w-3 h-3" />
+          Bất hợp pháp
+        </span>
+      );
+    }
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 border border-red-200">
         Đăng nhập sai
@@ -220,6 +283,8 @@ export default function GiamSatTruyCapPage() {
   const [data, setData] = useState<ApiPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
+  const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState<boolean>(false);
 
   const fetchData = useCallback(async () => {
@@ -248,8 +313,8 @@ export default function GiamSatTruyCapPage() {
       }
       const json: ApiPayload = await res.json();
       setData(json);
-    } catch (e: any) {
-      setError(e?.message || "Đã xảy ra lỗi khi tải dữ liệu.");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Đã xảy ra lỗi khi tải dữ liệu.");
     } finally {
       setLoading(false);
     }
@@ -263,6 +328,41 @@ export default function GiamSatTruyCapPage() {
     e.preventDefault();
     setPage(1);
     setSearch(searchInput.trim());
+  };
+
+  const handleReviewAction = async (
+    payload: {
+      logId?: number;
+      ipAddress?: string;
+      action: "illegal_block" | "accidental_allow" | "unblock";
+    },
+    key: string
+  ) => {
+    setBusyKey(key);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/access-logs/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json?.error || "Không thể xử lý cảnh báo.");
+      }
+      setNotice({
+        type: "success",
+        text: json?.message || "Đã cập nhật trạng thái cảnh báo.",
+      });
+      await fetchData();
+    } catch (e: unknown) {
+      setNotice({
+        type: "error",
+        text: e instanceof Error ? e.message : "Đã xảy ra lỗi khi xử lý.",
+      });
+    } finally {
+      setBusyKey(null);
+    }
   };
 
   if (forbidden) {
@@ -284,7 +384,14 @@ export default function GiamSatTruyCapPage() {
   }
 
   const s = data?.summary;
-  const hasAlert = (s?.failedLogins ?? 0) > 0;
+  const isAdmin = Boolean(data?.isAdmin);
+  const activeBlocks = data?.activeBlocks ?? [];
+  const unresolvedCount = s?.unresolvedFailedLogins ?? 0;
+  const hasAlert = unresolvedCount > 0 || activeBlocks.length > 0;
+  const allReviewedAccidental =
+    !hasAlert &&
+    (s?.failedLogins ?? 0) > 0 &&
+    (s?.accidentalFailedLogins ?? 0) > 0;
   const hasGuests = (s?.guestVisits ?? 0) > 0;
 
   return (
@@ -297,7 +404,7 @@ export default function GiamSatTruyCapPage() {
             <span>Giám sát truy cập</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Theo dõi lượt truy cập, địa chỉ IP và cảnh báo đăng nhập bất thường.
+            Theo dõi lượt truy cập, địa chỉ IP và xử lý cảnh báo đăng nhập bất thường.
           </p>
         </div>
 
@@ -338,6 +445,33 @@ export default function GiamSatTruyCapPage() {
         </div>
       </div>
 
+      {/* Action Feedback Notice */}
+      {notice && (
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs sm:text-sm flex items-center justify-between gap-3 ${
+            notice.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-red-50 border-red-200 text-red-800"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {notice.type === "success" ? (
+              <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
+            )}
+            <span className="font-medium">{notice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-xs font-semibold opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+
       {/* Plain-language Smart Status Summary Banner */}
       {s && (
         <div
@@ -362,23 +496,35 @@ export default function GiamSatTruyCapPage() {
             {hasAlert ? (
               <>
                 <strong className="font-bold">Cần chú ý:</strong> Trong {days} ngày qua có{" "}
-                <strong>{s.failedLogins} lần thử đăng nhập sai</strong> (riêng hôm nay:{" "}
-                <strong>{s.todayFailedLogins}</strong>). Bấm nút{" "}
+                <strong>{unresolvedCount} cảnh báo đăng nhập sai chưa xử lý</strong> (riêng hôm nay:{" "}
+                <strong>{s.todayUnresolvedFailedLogins}</strong>)
+                {activeBlocks.length > 0 && (
+                  <>
+                    {" "}và <strong>{activeBlocks.length} IP đang bị tạm khóa 30 phút</strong>
+                  </>
+                )}
+                . Bấm{" "}
                 <button
                   type="button"
                   onClick={() => {
-                    setEventType("login_failed");
+                    setEventType(unresolvedCount > 0 ? "pending_failed" : "login_failed");
                     setPage(1);
                   }}
                   className="underline font-semibold cursor-pointer"
                 >
-                  xem ngay các lần sai mật khẩu
+                  {unresolvedCount > 0 ? "xem các cảnh báo chờ xử lý" : "xem lịch sử đăng nhập sai"}
                 </button>{" "}
-                để kiểm tra xem có phải người lạ dò tài khoản không.
+                để chặn IP 30 phút hoặc đánh dấu đăng nhập nhầm.
+              </>
+            ) : allReviewedAccidental ? (
+              <>
+                <strong className="font-bold">Tình hình ổn định:</strong> Các lượt đăng nhập sai đã ghi nhận (
+                <strong>{s.failedLogins}</strong> lượt) đều đã được Admin xác nhận là{" "}
+                <strong>đăng nhập nhầm / đã xử lý</strong> và cho phép truy cập bình thường.
               </>
             ) : hasGuests ? (
               <>
-                <strong className="font-bold">Tình hình ổn định:</strong> Không có lần đăng nhập sai mật khẩu nào. Có{" "}
+                <strong className="font-bold">Tình hình ổn định:</strong> Không có cảnh báo đăng nhập sai chưa xử lý. Có{" "}
                 <strong>{s.guestVisits} lượt người ngoài / chưa đăng nhập</strong> mở trang đăng nhập (hôm nay:{" "}
                 <strong>{s.todayGuestVisits}</strong>).
               </>
@@ -402,6 +548,66 @@ export default function GiamSatTruyCapPage() {
         </div>
       )}
 
+      {/* Active Blocked IPs Card */}
+      {activeBlocks.length > 0 && (
+        <div className="bg-rose-50/80 border border-rose-200 rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-base font-semibold text-rose-900 flex items-center gap-2">
+              <Ban className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>IP đang bị tạm khóa đăng nhập ({activeBlocks.length})</span>
+            </h2>
+            <span className="text-[11px] font-medium text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
+              Tự mở sau 30 phút
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {activeBlocks.map((b) => {
+              const key = `unblock-${b.ipAddress}`;
+              return (
+                <div
+                  key={b.id}
+                  className="bg-white border border-rose-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono font-bold text-slate-900 text-[13px]">
+                        {b.ipAddress}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">
+                        Còn {b.remainingMinutes} phút
+                      </span>
+                    </div>
+                    <div className="text-slate-600">
+                      Mở lại lúc <strong>{formatTimeVN(b.blockedUntil)}</strong>
+                      {b.blockedBy && <> · bởi <strong>{b.blockedBy}</strong></>}
+                    </div>
+                    {b.reason && (
+                      <div className="text-[11px] text-slate-500 truncate">{b.reason}</div>
+                    )}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={busyKey === key}
+                      onClick={() =>
+                        handleReviewAction(
+                          { ipAddress: b.ipAddress, action: "unblock" },
+                          key
+                        )
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60 whitespace-nowrap cursor-pointer shrink-0"
+                    >
+                      <Unlock className="w-3.5 h-3.5" />
+                      {busyKey === key ? "Đang gỡ..." : "Gỡ chặn"}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Beginner Friendly Legend */}
       {showGuide && (
         <div className="bg-white border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 space-y-2 shadow-sm">
@@ -415,7 +621,7 @@ export default function GiamSatTruyCapPage() {
           </div>
           <div className="flex items-start gap-2">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
-            <p><strong>Đăng nhập sai:</strong> Có người gõ sai email hoặc sai mật khẩu. Nếu cùng 1 IP thử sai nhiều lần liên tiếp, hãy đổi mật khẩu tài khoản bị nhắm tới.</p>
+            <p><strong>Đăng nhập sai / Bất hợp pháp:</strong> Admin có thể bấm <strong>Chặn IP 30p</strong> để tạm khóa mọi lượt đăng nhập từ địa chỉ mạng đó trong 30 phút, hoặc bấm <strong>Đăng nhập nhầm</strong> nếu đó là nhân viên gõ nhầm để cho phép truy cập bình thường.</p>
           </div>
           <div className="flex items-start gap-2">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
@@ -494,24 +700,27 @@ export default function GiamSatTruyCapPage() {
 
         <div
           onClick={() => {
-            setEventType("login_failed");
+            setEventType(unresolvedCount > 0 ? "pending_failed" : "login_failed");
             setPage(1);
           }}
           className={`col-span-2 lg:col-span-1 rounded-xl border p-3.5 sm:p-4 shadow-sm cursor-pointer transition ${
-            hasAlert
+            unresolvedCount > 0
               ? "bg-red-50 border-red-300 hover:bg-red-100/70"
               : "bg-white border-slate-200 hover:bg-slate-50"
           }`}
         >
-          <div className={`flex items-center justify-between text-xs sm:text-sm mb-1 ${hasAlert ? "text-red-700 font-medium" : "text-slate-500"}`}>
-            <span>Đăng nhập sai</span>
-            <AlertTriangle className={`w-4 h-4 shrink-0 ${hasAlert ? "text-red-600" : "text-slate-400"}`} />
+          <div className={`flex items-center justify-between text-xs sm:text-sm mb-1 ${unresolvedCount > 0 ? "text-red-700 font-medium" : "text-slate-500"}`}>
+            <span>Cảnh báo chờ xử lý</span>
+            <AlertTriangle className={`w-4 h-4 shrink-0 ${unresolvedCount > 0 ? "text-red-600" : "text-slate-400"}`} />
           </div>
-          <div className={`text-xl sm:text-2xl font-bold ${hasAlert ? "text-red-700" : "text-slate-900"}`}>
-            {s ? s.failedLogins.toLocaleString("vi-VN") : "—"}
+          <div className={`text-xl sm:text-2xl font-bold ${unresolvedCount > 0 ? "text-red-700" : "text-slate-900"}`}>
+            {s ? s.unresolvedFailedLogins.toLocaleString("vi-VN") : "—"}
           </div>
           <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
-            Hôm nay: <strong className={hasAlert ? "text-red-600" : ""}>{s ? s.todayFailedLogins : "—"}</strong>
+            Tổng sai: <strong>{s ? s.failedLogins : "—"}</strong>
+            {s && s.accidentalFailedLogins > 0 && (
+              <> · Nhầm: <strong className="text-emerald-700">{s.accidentalFailedLogins}</strong></>
+            )}
           </div>
         </div>
       </div>
@@ -554,46 +763,75 @@ export default function GiamSatTruyCapPage() {
           {/* Mobile cards */}
           <div className="space-y-2.5 md:hidden">
             {data && data.topIps.length > 0 ? (
-              data.topIps.map((row) => (
-                <div
-                  key={row.ipAddress}
-                  className={`rounded-xl border p-3 text-xs space-y-1.5 ${
-                    row.failed > 0
-                      ? "bg-red-50/60 border-red-200"
-                      : row.isExternalOnly
-                      ? "bg-amber-50/50 border-amber-200"
-                      : "bg-slate-50/60 border-slate-200"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-slate-900 text-[13px]">
-                      {row.ipAddress}
-                    </span>
-                    {row.failed > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">
-                        {row.failed} lần sai
+              data.topIps.map((row) => {
+                const isBlocked = Boolean(row.blockedUntil);
+                const key = `top-unblock-${row.ipAddress}`;
+                return (
+                  <div
+                    key={row.ipAddress}
+                    className={`rounded-xl border p-3 text-xs space-y-1.5 ${
+                      isBlocked
+                        ? "bg-rose-50/80 border-rose-300"
+                        : row.unresolvedFailed > 0
+                        ? "bg-red-50/60 border-red-200"
+                        : row.isExternalOnly
+                        ? "bg-amber-50/50 border-amber-200"
+                        : "bg-slate-50/60 border-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-mono font-semibold text-slate-900 text-[13px]">
+                        {row.ipAddress}
                       </span>
-                    ) : row.isExternalOnly ? (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
-                        Người ngoài
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
-                        Nội bộ
-                      </span>
+                      {isBlocked ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white font-semibold">
+                          <Ban className="w-3 h-3" />
+                          Chặn còn {row.remainingBlockMinutes}p
+                        </span>
+                      ) : row.unresolvedFailed > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">
+                          {row.unresolvedFailed} chờ xử lý
+                        </span>
+                      ) : row.isExternalOnly ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+                          Người ngoài
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+                          Nội bộ
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-slate-600 flex items-center justify-between">
+                      <span><strong>{row.count}</strong> lượt · <strong>{row.logins}</strong> đăng nhập</span>
+                      <span className="text-[11px] text-slate-400">{formatDateTimeVN(row.lastSeen)}</span>
+                    </div>
+                    {row.users.length > 0 && (
+                      <div className="text-[11px] text-slate-500 truncate">
+                        Tài khoản: {row.users.join(", ")}
+                      </div>
+                    )}
+                    {isAdmin && isBlocked && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          disabled={busyKey === key}
+                          onClick={() =>
+                            handleReviewAction(
+                              { ipAddress: row.ipAddress, action: "unblock" },
+                              key
+                            )
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                        >
+                          <Unlock className="w-3 h-3" />
+                          {busyKey === key ? "Đang gỡ..." : "Gỡ chặn"}
+                        </button>
+                      </div>
                     )}
                   </div>
-                  <div className="text-slate-600 flex items-center justify-between">
-                    <span><strong>{row.count}</strong> lượt · <strong>{row.logins}</strong> đăng nhập</span>
-                    <span className="text-[11px] text-slate-400">{formatDateTimeVN(row.lastSeen)}</span>
-                  </div>
-                  {row.users.length > 0 && (
-                    <div className="text-[11px] text-slate-500 truncate">
-                      Tài khoản: {row.users.join(", ")}
-                    </div>
-                  )}
-                </div>
-              ))
+                );
+              })
             ) : (
               <div className="py-6 text-center text-sm text-slate-400">Chưa có dữ liệu IP.</div>
             )}
@@ -613,36 +851,74 @@ export default function GiamSatTruyCapPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data && data.topIps.length > 0 ? (
-                  data.topIps.map((row) => (
-                    <tr key={row.ipAddress} className={row.failed > 0 ? "bg-red-50/40" : "hover:bg-slate-50"}>
-                      <td className="py-2 pr-3 font-mono text-xs text-slate-800">
-                        <div>{row.ipAddress}</div>
-                        {row.users.length > 0 && (
-                          <div className="text-[11px] font-sans text-slate-400 truncate max-w-[200px]">
-                            {row.users.join(", ")}
+                  data.topIps.map((row) => {
+                    const isBlocked = Boolean(row.blockedUntil);
+                    const key = `top-desk-unblock-${row.ipAddress}`;
+                    return (
+                      <tr
+                        key={row.ipAddress}
+                        className={
+                          isBlocked
+                            ? "bg-rose-50/60"
+                            : row.unresolvedFailed > 0
+                            ? "bg-red-50/40"
+                            : "hover:bg-slate-50"
+                        }
+                      >
+                        <td className="py-2 pr-3 font-mono text-xs text-slate-800">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span>{row.ipAddress}</span>
+                            {isBlocked && (
+                              <span className="font-sans px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold">
+                                Chặn {row.remainingBlockMinutes}p
+                              </span>
+                            )}
                           </div>
-                        )}
-                      </td>
-                      <td className="py-2 px-2">
-                        {row.isExternalOnly ? (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">
-                            Người ngoài
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">
-                            Nội bộ
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2 px-2 text-right font-semibold text-slate-900">{row.count}</td>
-                      <td className={`py-2 px-2 text-right font-semibold ${row.failed > 0 ? "text-red-600" : "text-slate-400"}`}>
-                        {row.failed}
-                      </td>
-                      <td className="py-2 pl-3 text-xs text-slate-500 whitespace-nowrap">
-                        {formatDateTimeVN(row.lastSeen)}
-                      </td>
-                    </tr>
-                  ))
+                          {row.users.length > 0 && (
+                            <div className="text-[11px] font-sans text-slate-400 truncate max-w-[200px]">
+                              {row.users.join(", ")}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2 px-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {row.isExternalOnly ? (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">
+                                Người ngoài
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">
+                                Nội bộ
+                              </span>
+                            )}
+                            {isAdmin && isBlocked && (
+                              <button
+                                type="button"
+                                disabled={busyKey === key}
+                                onClick={() =>
+                                  handleReviewAction(
+                                    { ipAddress: row.ipAddress, action: "unblock" },
+                                    key
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                              >
+                                <Unlock className="w-2.5 h-2.5" />
+                                Gỡ
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2 px-2 text-right font-semibold text-slate-900">{row.count}</td>
+                        <td className={`py-2 px-2 text-right font-semibold ${row.unresolvedFailed > 0 ? "text-red-600" : row.failed > 0 ? "text-slate-600" : "text-slate-400"}`}>
+                          {row.failed}
+                        </td>
+                        <td className="py-2 pl-3 text-xs text-slate-500 whitespace-nowrap">
+                          {formatDateTimeVN(row.lastSeen)}
+                        </td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
                     <td colSpan={5} className="py-6 text-center text-slate-400">Chưa có dữ liệu IP.</td>
@@ -748,6 +1024,13 @@ export default function GiamSatTruyCapPage() {
           <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
             {[
               { id: "all", label: "Tất cả" },
+              {
+                id: "pending_failed",
+                label:
+                  unresolvedCount > 0
+                    ? `Chờ xử lý (${unresolvedCount})`
+                    : "Chờ xử lý",
+              },
               { id: "login_failed", label: "Đăng nhập sai" },
               { id: "guest", label: "Người ngoài" },
               { id: "login", label: "Đăng nhập OK" },
@@ -762,7 +1045,7 @@ export default function GiamSatTruyCapPage() {
                 }}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition cursor-pointer shrink-0 ${
                   eventType === f.id
-                    ? f.id === "login_failed"
+                    ? f.id === "login_failed" || f.id === "pending_failed"
                       ? "bg-red-600 text-white border-red-600"
                       : "bg-slate-900 text-white border-slate-900"
                     : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -777,32 +1060,101 @@ export default function GiamSatTruyCapPage() {
         {/* Mobile log cards */}
         <div className="divide-y divide-slate-100 md:hidden">
           {data && data.logs.length > 0 ? (
-            data.logs.map((log) => (
-              <div
-                key={log.id}
-                className={`p-3.5 space-y-1.5 text-xs ${
-                  log.eventType === "login_failed" ? "bg-red-50/50" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  {renderEventBadge(log)}
-                  <span className="text-[11px] text-slate-400">{formatDateTimeVN(log.createdAt)}</span>
-                </div>
-                <div className="font-medium text-slate-900">
-                  {log.userName || "Khách chưa đăng nhập"}
-                  {log.userEmail && (
-                    <span className="block text-[11px] font-normal text-slate-500">
-                      {log.userEmail}
-                    </span>
+            data.logs.map((log) => {
+              const isFailed = log.eventType === "login_failed";
+              const isBlocked = Boolean(log.blockedUntil);
+              const canBlock = isBlockableIpClient(log.ipAddress);
+              const blockKey = `m-block-${log.id}`;
+              const allowKey = `m-allow-${log.id}`;
+              const rowBg = isFailed
+                ? log.reviewStatus === "accidental"
+                  ? "bg-emerald-50/40"
+                  : log.reviewStatus === "illegal"
+                  ? "bg-rose-50/70"
+                  : "bg-red-50/50"
+                : "";
+
+              return (
+                <div key={log.id} className={`p-3.5 space-y-2 text-xs ${rowBg}`}>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {renderEventBadge(log)}
+                      {isFailed && isBlocked && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                          Đang chặn {log.remainingBlockMinutes}p
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-400">{formatDateTimeVN(log.createdAt)}</span>
+                  </div>
+                  <div className="font-medium text-slate-900">
+                    {log.userName || "Khách chưa đăng nhập"}
+                    {log.userEmail && (
+                      <span className="block text-[11px] font-normal text-slate-500">
+                        {log.userEmail}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                    <span className="font-mono text-slate-700">IP: {log.ipAddress}</span>
+                    <span>Trang: <strong className="text-slate-700">{getFriendlyPath(log.path)}</strong></span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">{parseDeviceLabel(log.userAgent)}</div>
+
+                  {isFailed && (log.reviewedBy || log.reviewNote) && (
+                    <div className="text-[11px] text-slate-600 bg-white/80 rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+                      {log.reviewedBy && (
+                        <div>
+                          Đã xử lý bởi <strong>{log.reviewedBy}</strong>
+                          {log.reviewedAt && <> · {formatDateTimeVN(log.reviewedAt)}</>}
+                        </div>
+                      )}
+                      {log.reviewNote && (
+                        <div className="text-slate-500">{log.reviewNote}</div>
+                      )}
+                    </div>
+                  )}
+
+                  {isAdmin && isFailed && (
+                    <div className="flex items-center gap-2 pt-1">
+                      {(!isBlocked || log.reviewStatus !== "illegal") && (
+                        <button
+                          type="button"
+                          disabled={!canBlock || busyKey === blockKey || busyKey === allowKey}
+                          title={!canBlock ? "Không thể chặn IP không xác định" : "Đánh dấu bất hợp pháp & chặn IP 30 phút"}
+                          onClick={() =>
+                            handleReviewAction(
+                              { logId: log.id, ipAddress: log.ipAddress, action: "illegal_block" },
+                              blockKey
+                            )
+                          }
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          {busyKey === blockKey ? "Đang chặn..." : "Chặn IP 30p"}
+                        </button>
+                      )}
+                      {(log.reviewStatus !== "accidental" || isBlocked) && (
+                        <button
+                          type="button"
+                          disabled={busyKey === blockKey || busyKey === allowKey}
+                          onClick={() =>
+                            handleReviewAction(
+                              { logId: log.id, ipAddress: log.ipAddress, action: "accidental_allow" },
+                              allowKey
+                            )
+                          }
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          {busyKey === allowKey ? "Đang lưu..." : "Đăng nhập nhầm"}
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                  <span className="font-mono text-slate-700">IP: {log.ipAddress}</span>
-                  <span>Trang: <strong className="text-slate-700">{getFriendlyPath(log.path)}</strong></span>
-                </div>
-                <div className="text-[11px] text-slate-400">{parseDeviceLabel(log.userAgent)}</div>
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className="py-8 text-center text-sm text-slate-400">
               {loading ? "Đang tải nhật ký..." : "Không có bản ghi truy cập phù hợp."}
@@ -820,42 +1172,117 @@ export default function GiamSatTruyCapPage() {
                 <th className="py-2.5 px-3">Trạng thái</th>
                 <th className="py-2.5 px-3">Ai truy cập</th>
                 <th className="py-2.5 px-3">Trang mở</th>
-                <th className="py-2.5 px-4">Thiết bị</th>
+                <th className="py-2.5 px-3">Thiết bị</th>
+                <th className="py-2.5 px-4">Xử lý cảnh báo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data && data.logs.length > 0 ? (
-                data.logs.map((log) => (
-                  <tr
-                    key={log.id}
-                    className={log.eventType === "login_failed" ? "bg-red-50/50" : "hover:bg-slate-50"}
-                  >
-                    <td className="py-2.5 px-4 text-xs text-slate-600 whitespace-nowrap">
-                      {formatDateTimeVN(log.createdAt)}
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-xs text-slate-800 whitespace-nowrap">
-                      {log.ipAddress}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">{renderEventBadge(log)}</td>
-                    <td className="py-2.5 px-3">
-                      <div className="text-slate-800 text-xs font-medium">
-                        {log.userName || "Khách chưa đăng nhập"}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        {log.userEmail || "Không có tài khoản"}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 text-xs text-slate-700">
-                      {getFriendlyPath(log.path)}
-                    </td>
-                    <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
-                      {parseDeviceLabel(log.userAgent)}
-                    </td>
-                  </tr>
-                ))
+                data.logs.map((log) => {
+                  const isFailed = log.eventType === "login_failed";
+                  const isBlocked = Boolean(log.blockedUntil);
+                  const canBlock = isBlockableIpClient(log.ipAddress);
+                  const blockKey = `d-block-${log.id}`;
+                  const allowKey = `d-allow-${log.id}`;
+                  const rowClass = isFailed
+                    ? log.reviewStatus === "accidental"
+                      ? "bg-emerald-50/40"
+                      : log.reviewStatus === "illegal"
+                      ? "bg-rose-50/60"
+                      : "bg-red-50/50"
+                    : "hover:bg-slate-50";
+
+                  return (
+                    <tr key={log.id} className={rowClass}>
+                      <td className="py-2.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                        {formatDateTimeVN(log.createdAt)}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono text-xs text-slate-800 whitespace-nowrap">
+                        <div>{log.ipAddress}</div>
+                        {isFailed && isBlocked && (
+                          <div className="font-sans text-[10px] font-semibold text-rose-700 mt-0.5">
+                            Đang chặn ({log.remainingBlockMinutes}p)
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">{renderEventBadge(log)}</td>
+                      <td className="py-2.5 px-3">
+                        <div className="text-slate-800 text-xs font-medium">
+                          {log.userName || "Khách chưa đăng nhập"}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {log.userEmail || "Không có tài khoản"}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-slate-700">
+                        {getFriendlyPath(log.path)}
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">
+                        {parseDeviceLabel(log.userAgent)}
+                      </td>
+                      <td className="py-2.5 px-4 align-middle">
+                        {isFailed ? (
+                          <div className="space-y-1.5 min-w-[210px]">
+                            {isAdmin && (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {(!isBlocked || log.reviewStatus !== "illegal") && (
+                                  <button
+                                    type="button"
+                                    disabled={!canBlock || busyKey === blockKey || busyKey === allowKey}
+                                    title={!canBlock ? "Không thể chặn IP không xác định" : "Đánh dấu bất hợp pháp & chặn IP 30 phút"}
+                                    onClick={() =>
+                                      handleReviewAction(
+                                        { logId: log.id, ipAddress: log.ipAddress, action: "illegal_block" },
+                                        blockKey
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                                  >
+                                    <Ban className="w-3 h-3" />
+                                    {busyKey === blockKey ? "Đang chặn..." : "Chặn IP 30p"}
+                                  </button>
+                                )}
+                                {(log.reviewStatus !== "accidental" || isBlocked) && (
+                                  <button
+                                    type="button"
+                                    disabled={busyKey === blockKey || busyKey === allowKey}
+                                    onClick={() =>
+                                      handleReviewAction(
+                                        { logId: log.id, ipAddress: log.ipAddress, action: "accidental_allow" },
+                                        allowKey
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                                  >
+                                    <Check className="w-3 h-3" />
+                                    {busyKey === allowKey ? "Đang lưu..." : "Đăng nhập nhầm"}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            {log.reviewedBy ? (
+                              <div className="text-[10px] text-slate-500">
+                                {log.reviewedBy}
+                                {log.reviewedAt && <> · {formatDateTimeVN(log.reviewedAt)}</>}
+                              </div>
+                            ) : log.reviewNote ? (
+                              <div className="text-[10px] text-slate-500 max-w-[230px] truncate" title={log.reviewNote}>
+                                {log.reviewNote}
+                              </div>
+                            ) : !isAdmin ? (
+                              <span className="text-[11px] text-slate-400">Chờ Admin xử lý</span>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-300">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
                     {loading ? "Đang tải nhật ký..." : "Không có bản ghi truy cập phù hợp."}
                   </td>
                 </tr>

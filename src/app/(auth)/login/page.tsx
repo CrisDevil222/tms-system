@@ -27,7 +27,13 @@ export default function LoginPage() {
       });
 
       if (res?.error) {
-        setError("Email hoặc mật khẩu không đúng.");
+        if (res.code === "ip_blocked") {
+          setError(
+            "Địa chỉ IP của bạn đang tạm thời bị khóa đăng nhập (30 phút) do cảnh báo đăng nhập bất thường. Vui lòng thử lại sau hoặc liên hệ Admin."
+          );
+        } else {
+          setError("Email hoặc mật khẩu không đúng.");
+        }
       } else {
         router.push("/");
         router.refresh();

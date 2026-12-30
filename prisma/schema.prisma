@@ -554,20 +554,38 @@ model GhepXeTaiXe {
 }
 
 model AccessLog {
-  id         Int      @id @default(autoincrement())
-  userId     Int?
-  userEmail  String?
-  userName   String?
-  ipAddress  String
-  path       String
-  userAgent  String?
-  method     String?  @default("GET")
-  eventType  String   @default("page_view") // "login" | "page_view"
-  createdAt  DateTime @default(now())
+  id           Int       @id @default(autoincrement())
+  userId       Int?
+  userEmail    String?
+  userName     String?
+  ipAddress    String
+  path         String
+  userAgent    String?
+  method       String?   @default("GET")
+  eventType    String    @default("page_view") // "login" | "page_view" | "login_failed"
+  reviewStatus String?   // "illegal" | "accidental" | null
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime  @default(now())
 
   @@index([createdAt])
   @@index([ipAddress])
   @@index([userEmail])
+  @@index([reviewStatus])
+}
+
+model BlockedIp {
+  id           Int      @id @default(autoincrement())
+  ipAddress    String   @unique
+  reason       String?
+  blockedBy    String?
+  sourceLogId  Int?
+  blockedUntil DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([blockedUntil])
 }
 
 

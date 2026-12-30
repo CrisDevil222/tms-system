@@ -1,9 +1,10 @@
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import { headers } from 'next/headers';
 import { authConfig } from './auth.config';
 import Credentials from 'next-auth/providers/credentials';
 import prisma from '@/lib/prisma';
 import { extractClientIp } from '@/lib/accessMonitor';
+import { getActiveIpBlock, getRemainingBlockMinutes } from '@/lib/ipBlock';
 import {
   getMaxConcurrentSessions,
   registerSessionToken,
@@ -12,45 +13,77 @@ import {
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
+class IpBlockedError extends CredentialsSignin {
+  code = 'ip_blocked';
+}
+
 export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
-        
+
+        let ipAddress = 'unknown';
+        let userAgent: string | null = null;
         try {
+          const reqHeaders = await headers();
+          ipAddress = extractClientIp(reqHeaders);
+          userAgent = reqHeaders.get('user-agent')?.slice(0, 300) ?? null;
+        } catch {
+          // Non-priority: ignore header extraction failures during auth
+        }
+
+        const logAuthEvent = async (
+          eventType: 'login' | 'login_failed',
+          payload: {
+            userId?: number | null;
+            email: string;
+            name?: string | null;
+            reviewStatus?: string | null;
+            reviewNote?: string | null;
+          }
+        ) => {
+          try {
+            void prisma.accessLog
+              .create({
+                data: {
+                  userId: payload.userId ?? null,
+                  userEmail: payload.email.slice(0, 120),
+                  userName: payload.name ?? null,
+                  ipAddress,
+                  path: '/login',
+                  userAgent,
+                  method: 'POST',
+                  eventType,
+                  reviewStatus: payload.reviewStatus ?? null,
+                  reviewNote: payload.reviewNote ?? null,
+                },
+              })
+              .catch(() => {});
+          } catch {
+            // Non-priority: ignore logging failures during auth
+          }
+        };
+
+        try {
+          const activeBlock = await getActiveIpBlock(ipAddress);
+          if (activeBlock) {
+            const remaining = getRemainingBlockMinutes(activeBlock.blockedUntil);
+            await logAuthEvent('login_failed', {
+              userId: null,
+              email: String(credentials.email),
+              name: `IP đang bị tạm khóa (còn ${remaining} phút)`,
+              reviewStatus: 'illegal',
+              reviewNote: `Tự động từ chối do IP đang bị chặn đến ${activeBlock.blockedUntil.toISOString()}`,
+            });
+            throw new IpBlockedError();
+          }
+
           const user = await prisma.user.findUnique({ 
             where: { email: credentials.email as string },
             include: { vaiTroRef: { select: { laHeThong: true, tenVaiTro: true } } },
           });
-          
-          const logAuthEvent = async (
-            eventType: 'login' | 'login_failed',
-            payload: { userId?: number | null; email: string; name?: string | null }
-          ) => {
-            try {
-              const reqHeaders = await headers();
-              const ipAddress = extractClientIp(reqHeaders);
-              const userAgent = reqHeaders.get('user-agent')?.slice(0, 300) ?? null;
-              void prisma.accessLog
-                .create({
-                  data: {
-                    userId: payload.userId ?? null,
-                    userEmail: payload.email.slice(0, 120),
-                    userName: payload.name ?? null,
-                    ipAddress,
-                    path: '/login',
-                    userAgent,
-                    method: 'POST',
-                    eventType,
-                  },
-                })
-                .catch(() => {});
-            } catch {
-              // Non-priority: ignore logging failures during auth
-            }
-          };
 
           if (!user || user.trangThai === 'khoa') {
             await logAuthEvent('login_failed', {
@@ -100,6 +133,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
             });
           }
         } catch (error) {
+          if (error instanceof IpBlockedError) throw error;
           console.error('Auth error:', error);
         }
         
