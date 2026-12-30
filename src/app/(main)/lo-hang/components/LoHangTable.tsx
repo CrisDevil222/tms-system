@@ -447,7 +447,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.stt}px`,
             maxWidth: `${columnWidths.stt}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none group/th align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             STT
@@ -463,7 +463,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.ngayKeoVe}px`,
             maxWidth: `${columnWidths.ngayKeoVe}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none group/th align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Ngày KH
@@ -479,7 +479,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.gioHenLay}px`,
             maxWidth: `${columnWidths.gioHenLay}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1 py-1.5 text-center border-r border-gray-200 select-none group/th align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Giờ KH
@@ -495,7 +495,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.tenKhachHang}px`,
             maxWidth: `${columnWidths.tenKhachHang}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1.5 py-1.5 text-center border-r border-gray-200 select-none relative group/th align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1.5 py-1.5 text-center border-r border-gray-200 select-none group/th align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Tên KH
@@ -511,7 +511,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.loaiCont}px`,
             maxWidth: `${columnWidths.loaiCont}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Loại xe
@@ -527,7 +527,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.loaiHangHoa}px`,
             maxWidth: `${columnWidths.loaiHangHoa}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Phân loại
@@ -544,7 +544,7 @@ export default function LoHangTable({
               minWidth: `${columnWidths.trangThai || DEFAULT_COLUMN_WIDTHS.trangThai}px`,
               maxWidth: `${columnWidths.trangThai || DEFAULT_COLUMN_WIDTHS.trangThai}px`
             }}
-            className="sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+            className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
           >
             <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
               Trạng thái
@@ -561,7 +561,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.soToKhai}px`,
             maxWidth: `${columnWidths.soToKhai}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Số tờ khai
@@ -577,7 +577,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.soBookBill}px`,
             maxWidth: `${columnWidths.soBookBill}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r border-gray-200 text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Bill/Booking
@@ -593,7 +593,7 @@ export default function LoHangTable({
             minWidth: `${columnWidths.soChi}px`,
             maxWidth: `${columnWidths.soChi}px`
           }}
-          className="sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] text-center group/th select-none align-middle"
+          className="max-lg:relative max-lg:!left-auto lg:sticky bg-slate-100 z-40 px-1.5 py-1.5 border-r lg:border-r-2 border-gray-200 lg:border-r-slate-300 lg:shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] text-center group/th select-none align-middle"
         >
           <div className="w-full text-center whitespace-normal break-words leading-tight flex items-center justify-center min-h-[24px] px-0.5">
             Chi tiết hàng/CON&apos;T #
@@ -848,7 +848,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.stt}px`
           }}
           className={clsx(
-            "sticky z-20 px-1 text-center font-semibold border-r border-gray-200 select-none overflow-hidden whitespace-nowrap",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1 text-center font-semibold border-r border-gray-200 select-none overflow-hidden whitespace-nowrap",
             hasDuplicate
               ? "text-red-700 border-l-4 border-l-red-500"
               : isChiDinh
@@ -871,7 +871,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.ngayKeoVe}px`
           }}
           className={clsx(
-            "sticky z-20 px-1 text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center overflow-hidden",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1 text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center overflow-hidden",
             solidStickyBg,
             cellPy
           )}
@@ -888,7 +888,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.gioHenLay}px`
           }}
           className={clsx(
-            "sticky z-20 px-1 font-medium text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center overflow-hidden",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1 font-medium text-slate-700 border-r border-gray-200 select-none whitespace-nowrap text-center overflow-hidden",
             solidStickyBg,
             cellPy
           )}
@@ -905,7 +905,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.tenKhachHang}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 font-semibold text-slate-800 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1.5 font-semibold text-slate-800 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis",
             solidStickyBg,
             cellPy
           )}
@@ -923,7 +923,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.loaiCont}px`
           }}
           className={clsx(
-            "sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center font-medium text-slate-700 overflow-hidden text-ellipsis",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center font-medium text-slate-700 overflow-hidden text-ellipsis",
             solidStickyBg,
             cellPy
           )}
@@ -940,7 +940,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.loaiHangHoa}px`
           }}
           className={clsx(
-            "sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center overflow-hidden",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center overflow-hidden",
             solidStickyBg,
             cellPy
           )}
@@ -1022,7 +1022,7 @@ export default function LoHangTable({
               maxWidth: `${columnWidths.trangThai || DEFAULT_COLUMN_WIDTHS.trangThai}px`
             }}
             className={clsx(
-              "sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center overflow-hidden",
+              "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1 border-r border-gray-200 whitespace-nowrap text-center overflow-hidden",
               solidStickyBg,
               cellPy
             )}
@@ -1048,7 +1048,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soToKhai}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
             solidStickyBg,
             cellPy
           )}
@@ -1066,7 +1066,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soBookBill}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1.5 border-r border-gray-200 whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
             solidStickyBg,
             cellPy
           )}
@@ -1084,7 +1084,7 @@ export default function LoHangTable({
             maxWidth: `${columnWidths.soChi}px`
           }}
           className={clsx(
-            "sticky z-20 px-1.5 border-r-2 border-r-slate-300 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
+            "max-lg:static max-lg:!left-auto lg:sticky z-20 px-1.5 border-r lg:border-r-2 border-gray-200 lg:border-r-slate-300 lg:shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] whitespace-nowrap overflow-hidden text-ellipsis text-slate-700",
             solidStickyBg,
             cellPy
           )}

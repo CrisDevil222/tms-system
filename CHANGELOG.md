@@ -47,6 +47,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Gỡ bỏ widget chuyển đổi chế độ hiển thị (`Tự động / Di động / Máy tính`) trên `Sidebar.tsx` theo yêu cầu.
   - Tự động bỏ qua bot/trình duyệt chụp ảnh tự động (`HeadlessChrome`, `vercel-screenshot`, crawler...) ở `/api/access-logs/track`, loại khỏi KPI/biểu đồ và gắn nhãn riêng **`Bot / Tự động`** cho các bản ghi lịch sử để số liệu **Người ngoài** không bị nhiễu.
   - Đổi tiêu đề trang `/giam-sat-truy-cap` thành **`Giám sát truy cập`** (ngắn gọn, đồng bộ với thanh menu bên trái).
+- **Tự động mở khóa cột cố định trên điện thoại / màn hình nhỏ (`LoHangTable.tsx`, `DataTable.tsx`)**:
+  - Chuyển 10 cột khóa cứng (`STT` → `Chi tiết hàng/CON'T #`) ở bảng Lô hàng & Điều xe sang `lg:sticky` kèm `max-lg:static / max-lg:!left-auto` (chỉ khóa trên máy tính `>= 1024px`). Trên điện thoại (dọc & ngang) toàn bộ cột trượt ngang mượt để xem đủ thông tin từ đầu đến cuối.
+  - Chuyển `stickyFirstColumns` và cột `Thao tác` của `DataTable.tsx` sang `md:sticky` (chỉ khóa trên màn `>= 768px`).
+  - Giữ nguyên `thead` cố định phía trên (`sticky top-0`) khi cuộn dọc và giữ nguyên 100% hành vi khóa cột trên máy tính.
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).

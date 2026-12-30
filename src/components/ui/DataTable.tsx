@@ -153,9 +153,9 @@ export default function DataTable<TData>({
                       className={clsx(
                         isCompact ? "px-2.5 py-2" : "px-4 py-3",
                         "border-r last:border-r-0 border-gray-200 whitespace-nowrap select-none bg-slate-50",
-                        isStickyCol0 && "sticky left-0 bg-slate-50 z-20 shadow-[1px_0_0_0_#e2e8f0]",
-                        isStickyCol1 && "sticky left-[64px] bg-slate-50 z-20 shadow-[2px_0_4px_rgba(0,0,0,0.06)] border-r-2 border-slate-300",
-                        isActions && stickyFirstColumns > 0 && "sticky right-0 bg-slate-50 z-20 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300"
+                        isStickyCol0 && "md:sticky md:left-0 bg-slate-50 md:z-20 md:shadow-[1px_0_0_0_#e2e8f0]",
+                        isStickyCol1 && "md:sticky md:left-[64px] bg-slate-50 md:z-20 md:shadow-[2px_0_4px_rgba(0,0,0,0.06)] md:border-r-2 md:border-slate-300",
+                        isActions && stickyFirstColumns > 0 && "md:sticky md:right-0 bg-slate-50 md:z-20 md:shadow-[-2px_0_4px_rgba(0,0,0,0.06)] md:border-l-2 md:border-slate-300"
                       )}
                     >
                       {header.isPlaceholder
@@ -212,11 +212,11 @@ export default function DataTable<TData>({
                           className={clsx(
                             isCompact ? "px-2.5 py-1.5" : "px-4 py-3",
                             "align-middle whitespace-nowrap border-r last:border-r-0 border-gray-100",
-                            isStickyCol0 && "sticky left-0 z-10 shadow-[1px_0_0_0_#e2e8f0]",
+                            isStickyCol0 && "md:sticky md:left-0 md:z-10 md:shadow-[1px_0_0_0_#e2e8f0]",
                             isStickyCol0 && stickyBg,
-                            isStickyCol1 && "sticky left-[64px] z-10 shadow-[2px_0_4px_rgba(0,0,0,0.06)] border-r-2 border-slate-300",
+                            isStickyCol1 && "md:sticky md:left-[64px] md:z-10 md:shadow-[2px_0_4px_rgba(0,0,0,0.06)] md:border-r-2 md:border-slate-300",
                             isStickyCol1 && stickyBg,
-                            isActions && stickyFirstColumns > 0 && "sticky right-0 z-10 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] border-l-2 border-slate-300",
+                            isActions && stickyFirstColumns > 0 && "md:sticky md:right-0 md:z-10 md:shadow-[-2px_0_4px_rgba(0,0,0,0.06)] md:border-l-2 md:border-slate-300",
                             isActions && stickyFirstColumns > 0 && stickyBg
                           )}
                         >
