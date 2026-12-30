@@ -1,5 +1,5 @@
 import { checkPermission, hasUnlimitedLoHangDateAccess } from "@/lib/checkPermission";
-import { getVnLoHangDateWindow } from "@/lib/loHangDateLimit";
+import { getVnLoHangDateWindow, formatVnYmdToDmy } from "@/lib/loHangDateLimit";
 import { auth } from "@/auth";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -33,15 +33,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         Boolean(loHang.ngayKeoVe) &&
         loHang.ngayKeoVe! >= window.minDate &&
         loHang.ngayKeoVe! < window.maxDateExclusive;
-      const inOwnFutureWindow =
+      const inOwnMutateWindow =
         Boolean(currentUserId && !Number.isNaN(currentUserId) && loHang.saleId === currentUserId) &&
         Boolean(loHang.ngayKeoVe) &&
-        loHang.ngayKeoVe! >= window.maxDateExclusive &&
+        loHang.ngayKeoVe! >= window.createMinDate &&
         loHang.ngayKeoVe! < window.createMaxDateExclusive;
 
-      if (!inGeneralViewWindow && !inOwnFutureWindow) {
+      if (!inGeneralViewWindow && !inOwnMutateWindow) {
         return NextResponse.json(
-          { error: "Bạn chỉ được phép xem các lô hàng trong phạm vi từ D-10 đến D+7 (hoặc lô do chính bạn tạo trong vòng 1 tháng tới)" },
+          { error: "Bạn chỉ được phép xem các lô hàng trong phạm vi từ D-10 đến D+7 (hoặc lô do chính bạn tạo trong vòng ±1 tháng)" },
           { status: 403 }
         );
       }
@@ -171,6 +171,39 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "Lô hàng không tồn tại" }, { status: 404 });
     }
 
+    const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
+    if (!hasUnlimitedDateAccess) {
+      const window = getVnLoHangDateWindow();
+      const inCurrentMutateWindow =
+        Boolean(currentLoHang.ngayKeoVe) &&
+        currentLoHang.ngayKeoVe! >= window.createMinDate &&
+        currentLoHang.ngayKeoVe! < window.createMaxDateExclusive;
+
+      if (!inCurrentMutateWindow) {
+        return NextResponse.json(
+          {
+            error: `Tài khoản thường chỉ được phép sửa lô hàng trong phạm vi 1 tháng quá khứ đến 1 tháng tương lai (từ ${formatVnYmdToDmy(window.createMin)} đến ${formatVnYmdToDmy(window.createMax)})`,
+          },
+          { status: 403 }
+        );
+      }
+
+      if (restBody.ngayKeoVe) {
+        const inputDateKey = String(restBody.ngayKeoVe).slice(0, 10);
+        if (
+          /^\d{4}-\d{2}-\d{2}$/.test(inputDateKey) &&
+          (inputDateKey < window.createMin || inputDateKey > window.createMax)
+        ) {
+          return NextResponse.json(
+            {
+              error: `Ngày kế hoạch mới phải nằm trong phạm vi 1 tháng quá khứ đến 1 tháng tương lai (từ ${formatVnYmdToDmy(window.createMin)} đến ${formatVnYmdToDmy(window.createMax)})`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
     const updatedLoHang = await prisma.$transaction(async (tx) => {
       const updated = await tx.loHang.update({
         where: { id },
@@ -206,6 +239,31 @@ export async function DELETE(
 
     const resolvedParams = await params;
     const id = parseInt(resolvedParams.id);
+
+    const currentLoHang = await prisma.loHang.findUnique({
+      where: { id },
+      select: { id: true, ngayKeoVe: true },
+    });
+    if (!currentLoHang) {
+      return NextResponse.json({ error: "Lô hàng không tồn tại" }, { status: 404 });
+    }
+
+    const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
+    if (!hasUnlimitedDateAccess) {
+      const window = getVnLoHangDateWindow();
+      const inMutateWindow =
+        Boolean(currentLoHang.ngayKeoVe) &&
+        currentLoHang.ngayKeoVe! >= window.createMinDate &&
+        currentLoHang.ngayKeoVe! < window.createMaxDateExclusive;
+      if (!inMutateWindow) {
+        return NextResponse.json(
+          {
+            error: `Tài khoản thường chỉ được phép xóa lô hàng trong phạm vi 1 tháng quá khứ đến 1 tháng tương lai (từ ${formatVnYmdToDmy(window.createMin)} đến ${formatVnYmdToDmy(window.createMax)})`,
+          },
+          { status: 403 }
+        );
+      }
+    }
     
     const deletedLoHang = await prisma.loHang.update({
       where: { id },

@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Cập nhật quyền thêm, sửa, xóa lô hàng trong phạm vi ±1 tháng cho tài khoản thường (`src/lib/loHangDateLimit.ts`, `src/app/api/lo-hang/route.ts`, `src/app/api/lo-hang/[id]/route.ts`, `LoHangFormModal.tsx`, `lo-hang/page.tsx`, `SystemClockBadge.tsx`)**:
+  - Mở rộng cửa sổ thao tác của tài khoản thường sang **1 tháng trong quá khứ đến 1 tháng trong tương lai** (`createMin → createMax`, tính theo tháng lịch giờ Việt Nam `UTC+7`) cho cả **Thêm (`POST`)**, **Sửa (`PATCH`)** và **Xóa (`DELETE`)** lô hàng (chặn thao tác ngoài phạm vi kèm thông báo rõ ràng; tài khoản có quyền không giới hạn giữ nguyên toàn quyền).
+  - Cho phép tài khoản thường xem lại và lọc các lô hàng **do chính mình tạo** (`saleId === currentUserId`) trong toàn bộ phạm vi `±1 tháng` (vẫn giữ nguyên giới hạn `D-10 → D+7` đối với lô hàng chung).
 - **Cho phép tài khoản thường thêm lô hàng lên đến 1 tháng trong tương lai (`src/lib/loHangDateLimit.ts`, `src/app/api/lo-hang/route.ts`, `src/app/api/lo-hang/[id]/route.ts`, `LoHangFormModal.tsx`, `lo-hang/page.tsx`, `SystemClockBadge.tsx`)**:
   - Bổ sung mốc `createMax` (**+1 tháng lịch** theo giờ Việt Nam `UTC+7`, xử lý đúng ngày cuối tháng và năm nhuận) trong `getVnLoHangDateWindow`.
   - Kiểm tra chặt chẽ ở cả giao diện và API (`POST /api/lo-hang`): tài khoản thường được phép thêm lô hàng từ ngày hiện tại (`D`) đến tối đa `+1 tháng`; tài khoản có quyền không giới hạn (`Admin`, `Nguyễn Quang Hùng`, `Phạm Thị Liên` hoặc quyền đặc biệt) không bị chặn.

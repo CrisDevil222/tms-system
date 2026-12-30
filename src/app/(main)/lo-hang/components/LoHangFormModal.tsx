@@ -107,6 +107,7 @@ export default function LoHangFormModal({
   onSuccess,
   requireDateChange = false,
   originalNgayKeoVe = "",
+  minCreateDate,
   maxCreateDate,
 }: {
   isOpen: boolean;
@@ -115,6 +116,7 @@ export default function LoHangFormModal({
   onSuccess: () => void;
   requireDateChange?: boolean;
   originalNgayKeoVe?: string;
+  minCreateDate?: string;
   maxCreateDate?: string;
 }) {
   const isEditMode = Boolean(initialData);
@@ -379,15 +381,12 @@ export default function LoHangFormModal({
 
     if (!isEditMode) {
       const ngayVal = (getValues("ngayKeoVe") || "").trim();
-      const todayYMD = getTodayLocalYMD();
-      if (ngayVal && ngayVal < todayYMD) {
-        setError("ngayKeoVe", { type: "manual", message: "Không thể thêm lô hàng vào ngày trong quá khứ" });
-        setFormErrorSummary("Không thể thêm lô hàng vào ngày trong quá khứ.");
-        return false;
-      } else if (ngayVal && maxCreateDate && ngayVal > maxCreateDate) {
-        const parts = maxCreateDate.split("-");
-        const dmy = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : maxCreateDate;
-        const msg = `Chỉ được tạo lô hàng tối đa 1 tháng trong tương lai (đến ${dmy})`;
+      const formatDmy = (ymd: string) => {
+        const parts = ymd.split("-");
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : ymd;
+      };
+      if (ngayVal && minCreateDate && maxCreateDate && (ngayVal < minCreateDate || ngayVal > maxCreateDate)) {
+        const msg = `Chỉ được thêm lô hàng trong phạm vi ±1 tháng (từ ${formatDmy(minCreateDate)} đến ${formatDmy(maxCreateDate)})`;
         setError("ngayKeoVe", { type: "manual", message: msg });
         setFormErrorSummary(msg);
         return false;
@@ -494,6 +493,20 @@ export default function LoHangFormModal({
         setStep(2);
         return;
       }
+    } else if (minCreateDate && maxCreateDate) {
+      const ngayVal = (payload.ngayKeoVe || "").trim();
+      if (ngayVal && (ngayVal < minCreateDate || ngayVal > maxCreateDate)) {
+        const formatDmy = (ymd: string) => {
+          const parts = ymd.split("-");
+          return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : ymd;
+        };
+        const msg = `Chỉ được sửa lô hàng trong phạm vi ±1 tháng (từ ${formatDmy(minCreateDate)} đến ${formatDmy(maxCreateDate)})`;
+        setError("ngayKeoVe", { type: "manual", message: msg });
+        setFormErrorSummary(msg);
+        return;
+      }
+    }
+    if (!isEditMode) {
 
       const transportOrders: { loaiCont: string; soChi: string; soSeal: string }[] = [];
       for (const group of transportGroups) {
@@ -827,8 +840,8 @@ export default function LoHangFormModal({
         </label>
         <input
           type="date"
-          min={!isEditMode ? getTodayLocalYMD() : undefined}
-          max={!isEditMode && maxCreateDate ? maxCreateDate : undefined}
+          min={minCreateDate || undefined}
+          max={maxCreateDate || undefined}
           {...register("ngayKeoVe")}
           className={clsx(
             "w-full h-8 px-2.5 py-1 text-sm border rounded-md focus:outline-none focus:ring-1",
@@ -837,9 +850,9 @@ export default function LoHangFormModal({
               : "focus:ring-blue-500"
           )}
         />
-        {!isEditMode && maxCreateDate && !errors.ngayKeoVe && (
+        {minCreateDate && maxCreateDate && !errors.ngayKeoVe && (
           <p className="text-slate-500 text-[10px] mt-0.5">
-            Cho phép thêm đến {maxCreateDate.split("-").reverse().join("/")} (+1 tháng)
+            Phạm vi cho phép: {minCreateDate.split("-").reverse().join("/")} → {maxCreateDate.split("-").reverse().join("/")} (±1 tháng)
           </p>
         )}
         {errors.ngayKeoVe && <p className="text-red-500 text-[11px] mt-0.5">{(errors.ngayKeoVe as any)?.message}</p>}

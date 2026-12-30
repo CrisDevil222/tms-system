@@ -77,9 +77,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Giới hạn phạm vi D-10 đến D+7 cho lô hàng chung; tài khoản thường vẫn xem được lô do chính mình tạo đến +1 tháng
+    // Giới hạn phạm vi D-10 đến D+7 cho lô hàng chung; tài khoản thường vẫn xem được lô do chính mình tạo trong phạm vi ±1 tháng
     const andFilters: any[] = [];
-    let dateLimitWindow: { min: string; max: string; today: string; createMax: string } | null = null;
+    let dateLimitWindow: { min: string; max: string; today: string; createMin: string; createMax: string } | null = null;
     if (!hasUnlimitedDateAccess) {
       const window = getVnLoHangDateWindow();
       const session = await auth();
@@ -89,6 +89,7 @@ export async function GET(req: NextRequest) {
         today: window.today,
         min: window.min,
         max: window.max,
+        createMin: window.createMin,
         createMax: window.createMax,
       };
 
@@ -98,7 +99,7 @@ export async function GET(req: NextRequest) {
             { ngayKeoVe: { gte: window.minDate, lt: window.maxDateExclusive } },
             {
               saleId: currentUserId,
-              ngayKeoVe: { gte: window.maxDateExclusive, lt: window.createMaxDateExclusive },
+              ngayKeoVe: { gte: window.createMinDate, lt: window.createMaxDateExclusive },
             },
           ],
         });
@@ -467,17 +468,14 @@ export async function POST(req: NextRequest) {
       const window = getVnLoHangDateWindow();
       const inputDateKey = String(body.ngayKeoVe).slice(0, 10);
       if (/^\d{4}-\d{2}-\d{2}$/.test(inputDateKey)) {
-        if (inputDateKey < window.today) {
-          return NextResponse.json(
-            { error: "Không thể thêm lô hàng vào ngày trong quá khứ" },
-            { status: 400 }
-          );
-        }
         const hasUnlimitedDateAccess = await hasUnlimitedLoHangDateAccess();
-        if (!hasUnlimitedDateAccess && inputDateKey > window.createMax) {
+        if (
+          !hasUnlimitedDateAccess &&
+          (inputDateKey < window.createMin || inputDateKey > window.createMax)
+        ) {
           return NextResponse.json(
             {
-              error: `Tài khoản thường chỉ được phép thêm lô hàng tối đa 1 tháng trong tương lai (đến ${formatVnYmdToDmy(window.createMax)})`,
+              error: `Tài khoản thường chỉ được phép thêm lô hàng trong phạm vi 1 tháng quá khứ đến 1 tháng tương lai (từ ${formatVnYmdToDmy(window.createMin)} đến ${formatVnYmdToDmy(window.createMax)})`,
             },
             { status: 400 }
           );
