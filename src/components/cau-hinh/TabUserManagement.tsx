@@ -22,7 +22,9 @@ import {
   AlertCircle,
   CheckCircle2,
   ShieldCheck,
+  FileSpreadsheet,
 } from "lucide-react";
+import { exportUsersToExcel } from "@/lib/exportUsersExcel";
 
 const columnHelper = createColumnHelper<any>();
 
@@ -36,6 +38,8 @@ export default function AccountsPage({
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState<any>(null);
+  const [sessionPasswords, setSessionPasswords] = useState<Record<number, string>>({});
+  const [isExporting, setIsExporting] = useState(false);
 
   // Modal cấp lại / đổi mật khẩu nhanh
   const [resetTarget, setResetTarget] = useState<any>(null);
@@ -119,10 +123,20 @@ export default function AccountsPage({
       }
 
       if (!editingData && result.tempPassword) {
+        if (result.data?.id) {
+          setSessionPasswords((prev) => ({
+            ...prev,
+            [result.data.id]: result.tempPassword,
+          }));
+        }
         setPwdModalTitle("Tạo tài khoản thành công!");
         setTempPassword(result.tempPassword);
         setCopiedPwd(false);
       } else if (editingData && formData.matKhau) {
+        setSessionPasswords((prev) => ({
+          ...prev,
+          [editingData.id]: formData.matKhau,
+        }));
         showToast("Cập nhật tài khoản và đổi mật khẩu thành công!", "success");
       } else {
         showToast(editingData ? "Cập nhật tài khoản thành công!" : "Tạo tài khoản thành công!", "success");
@@ -180,7 +194,12 @@ export default function AccountsPage({
         setResetPwdError(result.error || "Không thể đặt lại mật khẩu");
         return;
       }
+      const targetId = resetTarget.id;
       const targetEmail = resetTarget.email;
+      setSessionPasswords((prev) => ({
+        ...prev,
+        [targetId]: resetPwdInput,
+      }));
       setResetTarget(null);
       setPwdModalTitle(`Đã đặt lại mật khẩu cho ${targetEmail}`);
       setTempPassword(resetPwdInput);
@@ -208,9 +227,14 @@ export default function AccountsPage({
         setResetPwdError(result.error || "Không thể cấp lại mật khẩu");
         return;
       }
+      const targetId = resetTarget.id;
       const targetEmail = resetTarget.email;
       setResetTarget(null);
       if (result.tempPassword) {
+        setSessionPasswords((prev) => ({
+          ...prev,
+          [targetId]: result.tempPassword,
+        }));
         setPwdModalTitle(`Đã cấp mật khẩu mới cho ${targetEmail}`);
         setTempPassword(result.tempPassword);
         setCopiedPwd(false);
@@ -231,6 +255,23 @@ export default function AccountsPage({
       setTimeout(() => setCopiedPwd(false), 2000);
     } catch (e) {
       showToast("Không thể sao chép tự động, vui lòng copy thủ công", "error");
+    }
+  };
+
+  const handleExportExcel = async () => {
+    if (data.length === 0) {
+      showToast("Không có tài khoản nào để xuất Excel", "error");
+      return;
+    }
+    setIsExporting(true);
+    try {
+      await exportUsersToExcel(data, sessionPasswords);
+      showToast(`Đã xuất Excel danh sách ${data.length} tài khoản!`, "success");
+    } catch (error) {
+      console.error("Export users Excel error:", error);
+      showToast("Lỗi khi xuất file Excel tài khoản", "error");
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -368,17 +409,34 @@ export default function AccountsPage({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setEditingData(null);
-            setIsModalOpen(true);
-          }}
-          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center gap-1.5 text-sm font-medium shadow-sm transition cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4" />
-          Thêm tài khoản
-        </button>
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <button
+            type="button"
+            disabled={loading || isExporting || data.length === 0}
+            onClick={handleExportExcel}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center justify-center gap-1.5 text-sm font-medium shadow-sm transition cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Xuất danh sách tài khoản ra file Excel (Email, Họ tên, Vai trò, Mật khẩu)"
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="w-4 h-4" />
+            )}
+            Xuất Excel
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingData(null);
+              setIsModalOpen(true);
+            }}
+            className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center gap-1.5 text-sm font-medium shadow-sm transition cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            Thêm tài khoản
+          </button>
+        </div>
       </div>
 
       {/* Thông báo trạng thái */}
