@@ -78,8 +78,8 @@ export default function CangDepotFormModal({
     <div><label className="block text-sm font-medium mb-1">Loại</label>
       <select {...register("loai")} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 bg-white">
         <option value="Cảng nâng">Cảng nâng</option>
-        <option value="Bãi nâng">Bãi nâng</option>
         <option value="Cảng hạ">Cảng hạ</option>
+        <option value="Bãi nâng">Bãi nâng</option>
         <option value="Bãi hạ">Bãi hạ</option>
         <option value="CFS">CFS</option>
         <option value="Cảng">Cảng</option>

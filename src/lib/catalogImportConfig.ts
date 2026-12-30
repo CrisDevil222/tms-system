@@ -126,8 +126,8 @@ export const CATALOG_IMPORT_CONFIG: Record<CatalogEntityKey, CatalogImportDefini
     key: "cang-depot",
     title: "Cảng/Depot",
     maChucNang: "cang_depot",
-    headers: ["Cảng nâng", "Bãi nâng", "Cảng hạ", "Bãi hạ", "CFS"],
-    sampleRow: ["Tân Vũ", "GFT", "Lạch Huyện", "SITC-DV", "CFS Hải An"],
+    headers: ["Cảng nâng", "Cảng hạ", "Bãi nâng", "Bãi hạ", "CFS"],
+    sampleRow: ["Tân Vũ", "Lạch Huyện", "GFT", "SITC-DV", "CFS Hải An"],
     description:
       "Điều kiện bắt buộc: File Excel gồm đúng 5 cột theo thứ tự sau (mỗi cột là một danh sách độc lập, có thể bỏ trống ô):",
     routingNote:

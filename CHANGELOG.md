@@ -6,7 +6,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
 - **Thiết kế lại Nhập Excel Cảng/Depot & phân luồng menu Thêm Lô Hàng (`src/lib/catalogImportConfig.ts`, `src/components/ui/CatalogExcelImportButton.tsx`, `src/app/api/danh-muc/import/route.ts`, `CangDepotFormModal.tsx`, `LoHangFormModal.tsx`)**:
-  - Cập nhật file mẫu và quy tắc **Nhập Excel** tại `Cảng/Depot` với đúng 5 cột: `1. Cảng nâng`, `2. Bãi nâng`, `3. Cảng hạ`, `4. Bãi hạ`, `5. CFS`; đọc độc lập từng cột (bỏ qua ô trống, chống trùng theo cặp `(tenCang, loai)`) và cập nhật lựa chọn `Loại` trong form thêm/sửa `Cảng/Depot`.
+  - Cập nhật file mẫu và quy tắc **Nhập Excel** tại `Cảng/Depot` với đúng 5 cột theo thứ tự: `1. Cảng nâng`, `2. Cảng hạ`, `3. Bãi nâng`, `4. Bãi hạ`, `5. CFS`; đọc độc lập từng cột (bỏ qua ô trống, chống trùng theo cặp `(tenCang, loai)`) và cập nhật lựa chọn `Loại` trong form thêm/sửa `Cảng/Depot`.
   - Phân lọc tự động danh sách hiển thị tại màn hình **Thêm Lô Hàng**: các mục thuộc `Cảng nâng`, `Bãi nâng` hiển thị ở menu **Cảng nâng**; các mục thuộc `Cảng hạ`, `Bãi hạ`, `CFS` hiển thị ở menu **Cảng hạ / CFS**.
 - **Bổ sung nút Xuất Excel tại mục Cảng/Depot (`src/lib/exportCangDepotExcel.ts`, `src/app/(main)/cang-depot/page.tsx`)**:
   - Thêm nút **Xuất Excel** bên cạnh **Nhập Excel** xuất danh sách `Cảng/Depot` đang hiển thị (theo bộ lọc tìm kiếm và thứ tự sắp xếp trên web) ra file `.xlsx`.

@@ -212,7 +212,7 @@ export async function POST(req: NextRequest) {
           });
           inserted++;
         } else if (entity === "cang-depot") {
-          const categoryNames = ["Cảng nâng", "Bãi nâng", "Cảng hạ", "Bãi hạ", "CFS"] as const;
+          const categoryNames = ["Cảng nâng", "Cảng hạ", "Bãi nâng", "Bãi hạ", "CFS"] as const;
           const existingCangs = await prisma.cangDepot.findMany({
             where: { deletedAt: null },
             select: { tenCang: true, loai: true },
