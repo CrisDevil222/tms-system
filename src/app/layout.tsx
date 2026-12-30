@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Hệ thống TMS",
+  title: "PMQL Hùng Liên",
   description: "Quản lý Lô Hàng & Mẫu in",
 };
 

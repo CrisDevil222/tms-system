@@ -48,7 +48,7 @@ function getMobileTitle(pathname: string): string {
   const matched = ROUTE_TITLES.find(
     (r) => pathname === r.match || pathname.startsWith(r.match + "/")
   );
-  return matched?.title || "TMS System";
+  return matched?.title || "PMQL Hùng Liên";
 }
 
 export default function MainShell({ children }: { children: React.ReactNode }) {

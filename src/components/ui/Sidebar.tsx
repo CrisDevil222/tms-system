@@ -242,8 +242,8 @@ export default function Sidebar() {
         >
           {!effectiveCollapsed && (
             <div className="flex items-center gap-2 min-w-0 pl-1">
-              <span className="text-xl font-bold tracking-wider text-white truncate">
-                TMS System
+              <span className="text-lg font-bold tracking-wide text-white truncate">
+                PMQL Hùng Liên
               </span>
               {isMobile && isSamsungS10Plus && (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-sky-300 shrink-0">

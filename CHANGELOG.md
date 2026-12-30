@@ -5,6 +5,8 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Đổi tên hiển thị hệ thống sang `PMQL Hùng Liên` (`src/components/ui/Sidebar.tsx`, `src/components/ui/MainShell.tsx`, `src/app/layout.tsx`)**:
+  - Thay `TMS System` bằng `PMQL Hùng Liên` trên thanh điều hướng bên trái (điều chỉnh `text-lg tracking-wide` để hiển thị gọn trên 1 dòng), tiêu đề mặc định trên mobile và tiêu đề tab trình duyệt (`metadata.title`).
 - **Nhận diện trình duyệt di động & tối ưu theo chuẩn Samsung Galaxy S10+ (`src/hooks/useDevice.tsx`, `src/components/ui/MainShell.tsx`, `Sidebar.tsx`, `layout.tsx`, `globals.css`, `PageHeader.tsx`, `FormModal.tsx`, `DataTable.tsx`, `page.tsx`, `lo-hang/page.tsx`, `dieu-xe/page.tsx`)**:
   - Thêm `DeviceProvider` / `useDevice` nhận diện tự động thiết bị di động (dọc & ngang, UA Android/iOS/SamsungBrowser/`SM-G975`, cảm ứng, chuẩn tham chiếu **Samsung Galaxy S10+ `412×869` / `869×412`**) và đồng bộ thuộc tính `data-device`, `data-mobile`, `data-orientation`, `data-touch`, `data-s10-profile` lên `<html>`.
   - Bổ sung `viewport` (`viewportFit: "cover"`, `themeColor: "#0f172a"`), safe-area CSS (`pt-safe`, `pb-safe`, `px-safe`) tránh cụm camera đục lỗ trên S10+ và tối ưu thao tác cảm ứng (`touch-action: manipulation`, `100dvh`).
