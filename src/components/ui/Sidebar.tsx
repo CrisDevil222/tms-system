@@ -123,18 +123,18 @@ export default function Sidebar() {
       
       <div className="p-3 border-b border-sidebar-hover shrink-0">
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-sidebar-muted" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder="Tìm kiếm menu..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-sidebar-hover/30 border border-sidebar-hover rounded-md text-sm text-white placeholder-sidebar-muted focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="w-full pl-9 pr-3 py-2 bg-sidebar-hover/40 border border-slate-700 rounded-md text-[13px] text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-2">
+      <div className="flex-1 overflow-y-auto py-3">
         <nav className="px-3 space-y-1">
           {MENU_DATA.map((group) => {
             const filteredItems = group.items.filter((item: any) => {
@@ -154,14 +154,14 @@ export default function Sidebar() {
                     key={item.name}
                     href={item.href}
                     className={clsx(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors uppercase",
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-bold uppercase tracking-wider transition-colors",
                       isActive 
-                        ? "bg-primary-600 text-white" 
-                        : "text-sidebar-muted hover:bg-sidebar-hover hover:text-white"
+                        ? "bg-primary-600 text-white shadow-sm" 
+                        : "text-slate-100 hover:bg-slate-800/70 hover:text-white"
                     )}
                   >
-                    <Icon className={clsx("w-5 h-5", isActive ? "text-white" : "text-sidebar-icon")} />
-                    {item.name}
+                    <Icon className={clsx("w-[18px] h-[18px] shrink-0", isActive ? "text-white" : "text-slate-300")} />
+                    <span className="truncate">{item.name}</span>
                   </Link>
                 );
               });
@@ -169,26 +169,43 @@ export default function Sidebar() {
 
             const GroupIcon = group.icon;
             const isExpanded = isSearching || expandedGroups[group.groupName];
+            const hasActiveChild = filteredItems.some(
+              (item) => pathname === item.href || pathname.startsWith(item.href + "/")
+            );
 
             return (
-              <div key={group.groupName} className="mb-1">
+              <div key={group.groupName} className="pt-0.5">
                 <button
                   onClick={() => toggleGroup(group.groupName!)}
-                  className="flex items-center justify-between w-full px-3 py-2 text-sidebar-muted hover:text-white hover:bg-sidebar-hover/50 rounded-lg transition-colors group"
+                  className={clsx(
+                    "flex items-center justify-between w-full px-3 py-2.5 rounded-lg transition-colors group",
+                    hasActiveChild
+                      ? "bg-slate-800/80 text-white"
+                      : isExpanded
+                        ? "bg-slate-800/40 text-slate-100 hover:bg-slate-800/70 hover:text-white"
+                        : "text-slate-100 hover:bg-slate-800/70 hover:text-white"
+                  )}
                 >
-                  <div className="flex items-center gap-3 font-semibold text-sm uppercase tracking-wider">
-                    {GroupIcon && <GroupIcon className="w-4 h-4 text-sidebar-icon group-hover:text-sidebar-muted transition-colors" />}
-                    {group.groupName}
+                  <div className="flex items-center gap-3 text-[13.5px] font-bold uppercase tracking-wider min-w-0">
+                    {GroupIcon && (
+                      <GroupIcon
+                        className={clsx(
+                          "w-[18px] h-[18px] shrink-0 transition-colors",
+                          hasActiveChild ? "text-primary-400" : "text-slate-300 group-hover:text-white"
+                        )}
+                      />
+                    )}
+                    <span className="truncate">{group.groupName}</span>
                   </div>
                   {isExpanded ? (
-                    <ChevronDown className="w-4 h-4" />
+                    <ChevronDown className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-slate-200" />
                   ) : (
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-slate-200" />
                   )}
                 </button>
                 
                 {isExpanded && (
-                  <div className="mt-1 space-y-1 pl-2">
+                  <div className="mt-1 mb-1.5 ml-4 pl-2.5 border-l border-slate-700/80 space-y-0.5">
                     {filteredItems.map(item => {
                       const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
                       const Icon = item.icon;
@@ -197,14 +214,14 @@ export default function Sidebar() {
                           key={item.name}
                           href={item.href}
                           className={clsx(
-                            "flex items-center gap-3 px-3 py-2 rounded-md font-medium text-sm transition-colors relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-1 before:rounded-full before:bg-sidebar-muted uppercase",
+                            "flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[12.5px] leading-snug normal-case tracking-normal transition-colors",
                             isActive 
-                              ? "bg-primary-600/10 text-primary-400 before:bg-primary-500" 
-                              : "text-sidebar-muted hover:text-white hover:bg-sidebar-hover before:opacity-0 hover:before:opacity-100"
+                              ? "bg-primary-600/20 text-primary-300 font-medium" 
+                              : "text-slate-300/90 font-normal hover:text-white hover:bg-slate-800/50"
                           )}
                         >
-                          <Icon className={clsx("w-4 h-4", isActive ? "text-primary-400" : "text-sidebar-icon")} />
-                          {item.name}
+                          <Icon className={clsx("w-3.5 h-3.5 shrink-0", isActive ? "text-primary-400" : "text-slate-400")} />
+                          <span className="truncate">{item.name}</span>
                         </Link>
                       );
                     })}
@@ -225,14 +242,14 @@ export default function Sidebar() {
             <p className="text-sm font-medium text-white truncate">
               {session?.user?.name}
             </p>
-            <p className="text-xs text-sidebar-muted truncate">
+            <p className="text-xs text-slate-400 truncate">
               {session?.user?.email}
             </p>
           </div>
         </div>
         <button
           onClick={() => signOut()}
-          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg font-medium text-sidebar-muted hover:bg-red-500/10 hover:text-red-400 transition-colors"
+          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-400 transition-colors"
         >
           <LogOut className="w-5 h-5" />
           Đăng xuất

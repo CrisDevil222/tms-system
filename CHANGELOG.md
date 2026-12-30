@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
+- **Thiết kế lại phông chữ & phân cấp thanh điều hướng bên trái (`src/components/ui/Sidebar.tsx`)**:
+  - Phân tách rõ hai cấp hiển thị: **mục lớn** (`Tổng quan`, `Điều hành`, `Danh mục`, `Nhiên liệu`, `Kế toán`, `Sửa chữa`, `Báo cáo`, `Mẫu đơn phiếu`, `Cấu hình`) dùng chữ in hoa đậm (`13.5px`, `font-bold`, `tracking-wider`, màu sáng nổi bật, icon `18px`); **mục nhỏ** (`Lô hàng`, `Điều xe`, `Khách hàng`, v.v.) dùng chữ thường tự nhiên (`12.5px`, `font-normal`, icon `14px`, màu dịu hơn, thụt lề kèm đường kẻ phân cấp).
+  - Làm nổi bật nhóm lớn đang chứa trang hiện hành và thay thế các token màu chưa định nghĩa (`sidebar-muted`, `sidebar-icon`) bằng bảng màu `slate` tương phản rõ nét.
 - **Thiết kế lại Nhập Excel Cảng/Depot & phân luồng menu Thêm Lô Hàng (`src/lib/catalogImportConfig.ts`, `src/components/ui/CatalogExcelImportButton.tsx`, `src/app/api/danh-muc/import/route.ts`, `CangDepotFormModal.tsx`, `LoHangFormModal.tsx`)**:
   - Cập nhật file mẫu và quy tắc **Nhập Excel** tại `Cảng/Depot` với đúng 5 cột theo thứ tự: `1. Cảng nâng`, `2. Cảng hạ`, `3. Bãi nâng`, `4. Bãi hạ`, `5. CFS`; đọc độc lập từng cột (bỏ qua ô trống, chống trùng theo cặp `(tenCang, loai)`) và cập nhật lựa chọn `Loại` trong form thêm/sửa `Cảng/Depot`.
   - Phân lọc tự động danh sách hiển thị tại màn hình **Thêm Lô Hàng**: các mục thuộc `Cảng nâng`, `Bãi nâng` hiển thị ở menu **Cảng nâng**; các mục thuộc `Cảng hạ`, `Bãi hạ`, `CFS` hiển thị ở menu **Cảng hạ / CFS**.
