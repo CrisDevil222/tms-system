@@ -167,6 +167,13 @@ function parseDeviceLabel(ua: string | null): string {
   return `${os} · ${browser}`;
 }
 
+const BOT_UA_PATTERN =
+  /HeadlessChrome|vercel-screenshot|bot|crawler|spider|slurp|lighthouse|uptimerobot|pingdom|prerender|phantomjs|puppeteer|playwright/i;
+
+function isBotUserAgent(ua?: string | null): boolean {
+  return Boolean(ua && BOT_UA_PATTERN.test(ua));
+}
+
 function renderEventBadge(log: AccessLogRow) {
   if (log.eventType === "login_failed") {
     return (
@@ -179,6 +186,13 @@ function renderEventBadge(log: AccessLogRow) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
         Đăng nhập OK
+      </span>
+    );
+  }
+  if (isBotUserAgent(log.userAgent)) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+        Bot / Tự động
       </span>
     );
   }

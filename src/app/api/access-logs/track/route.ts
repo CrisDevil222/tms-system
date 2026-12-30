@@ -5,19 +5,28 @@ import { extractClientIp } from "@/lib/accessMonitor";
 
 export const dynamic = "force-dynamic";
 
+const BOT_UA_PATTERN =
+  /HeadlessChrome|vercel-screenshot|bot|crawler|spider|slurp|lighthouse|uptimerobot|pingdom|prerender|phantomjs|puppeteer|playwright/i;
+
 /**
  * Lightweight, non-priority access logger.
+ * Skips automated headless/preview bots on page_view so reports stay clean.
  * Never throws or blocks normal user workflows.
  */
 export async function POST(req: Request) {
   try {
+    const userAgent = req.headers.get("user-agent")?.slice(0, 300) ?? null;
     const body = await req.json().catch(() => ({}));
     const rawPath = typeof body?.path === "string" ? body.path.trim() : "/";
     const safePath = rawPath.startsWith("/") ? rawPath.slice(0, 200) : "/";
     const eventType = body?.eventType === "login" ? "login" : "page_view";
 
+    // Ignore automated screenshot/crawler bots on normal page views
+    if (eventType === "page_view" && userAgent && BOT_UA_PATTERN.test(userAgent)) {
+      return new NextResponse(null, { status: 204 });
+    }
+
     const ipAddress = extractClientIp(req.headers);
-    const userAgent = req.headers.get("user-agent")?.slice(0, 300) ?? null;
 
     const session = await auth().catch(() => null);
     const userIdRaw = session?.user?.id ? parseInt(session.user.id as string, 10) : null;
@@ -36,7 +45,6 @@ export async function POST(req: Request) {
       },
     });
   } catch (err) {
-    // Non-priority: swallow errors so app UX is never impacted
     console.warn("AccessLog track warning:", err);
   }
 

@@ -4,6 +4,13 @@ import { canCurrentUserAccessMonitor } from "@/lib/accessMonitor";
 
 export const dynamic = "force-dynamic";
 
+const BOT_UA_PATTERN =
+  /HeadlessChrome|vercel-screenshot|bot|crawler|spider|slurp|lighthouse|uptimerobot|pingdom|prerender|phantomjs|puppeteer|playwright/i;
+
+function isBotUserAgent(ua?: string | null): boolean {
+  return Boolean(ua && BOT_UA_PATTERN.test(ua));
+}
+
 function toVietnamDateKey(date: Date): string {
   const vn = new Date(date.getTime() + 7 * 60 * 60 * 1000);
   const y = vn.getUTCFullYear();
@@ -82,6 +89,7 @@ export async function GET(req: Request) {
           ipAddress: true,
           userEmail: true,
           userName: true,
+          userAgent: true,
           eventType: true,
           createdAt: true,
         },
@@ -93,6 +101,7 @@ export async function GET(req: Request) {
     const todayKey = toVietnamDateKey(new Date());
     const uniqueIpSet = new Set<string>();
     const uniqueUserSet = new Set<string>();
+    let totalVisits = 0;
     let totalLogins = 0;
     let failedLogins = 0;
     let guestVisits = 0;
@@ -143,10 +152,14 @@ export async function GET(req: Request) {
     for (const row of allInRange) {
       const isFailed = row.eventType === "login_failed";
       const isLogin = row.eventType === "login";
-      const isGuest = !row.userEmail || isFailed;
+      const isBot = !isLogin && !isFailed && isBotUserAgent(row.userAgent);
+      const isGuest = !isBot && (!row.userEmail || isFailed);
       const dayKey = toVietnamDateKey(row.createdAt);
       const isToday = dayKey === todayKey;
 
+      if (isBot) continue;
+
+      totalVisits += 1;
       uniqueIpSet.add(row.ipAddress);
       if (row.userEmail && !isFailed) uniqueUserSet.add(row.userEmail.toLowerCase());
       if (isLogin) totalLogins += 1;
@@ -246,7 +259,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       summary: {
-        totalVisits: allInRange.length,
+        totalVisits,
         todayVisits,
         uniqueIps: uniqueIpSet.size,
         uniqueUsers: uniqueUserSet.size,

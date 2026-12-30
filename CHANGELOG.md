@@ -11,6 +11,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
   - Bổ sung thanh **Tóm tắt tình hình** bằng tiếng Việt dễ hiểu (Xanh / Vàng / Đỏ), mục **Cách đọc** giải thích thuật ngữ cho người không chuyên, dịch tên đường dẫn sang tiếng Việt thân thiện, và **5 thẻ KPI** bấm lọc nhanh (`Tổng truy cập`, `IP khác nhau`, `Người ngoài`, `Đăng nhập OK`, `Đăng nhập sai`).
   - Tối ưu **Mobile-first** cho `/giam-sat-truy-cap` (sẵn sàng khi đóng gói app Android / Google Play): hiển thị dạng thẻ gọn gàng trên điện thoại thay cho bảng cuộn ngang, thanh lọc cuộn mượt dễ chạm.
   - Gỡ bỏ widget chuyển đổi chế độ hiển thị (`Tự động / Di động / Máy tính`) trên `Sidebar.tsx` theo yêu cầu.
+  - Tự động bỏ qua bot/trình duyệt chụp ảnh tự động (`HeadlessChrome`, `vercel-screenshot`, crawler...) ở `/api/access-logs/track`, loại khỏi KPI/biểu đồ và gắn nhãn riêng **`Bot / Tự động`** cho các bản ghi lịch sử để số liệu **Người ngoài** không bị nhiễu.
 - **Cho phép tài khoản Admin đăng nhập tối đa 3 thiết bị cùng lúc (`src/lib/sessionTokens.ts`, `src/auth.ts`, `src/lib/checkPermission.ts`, `src/lib/accessMonitor.ts`, `src/app/api/auth/check-session/route.ts`)**:
   - Hỗ trợ lưu danh sách phiên hoạt động (tối đa **3 phiên đồng thời** theo cơ chế FIFO cho tài khoản Admin; đăng nhập thiết bị thứ 4 sẽ tự đăng xuất phiên cũ nhất), các tài khoản còn lại giữ nguyên giới hạn **1 thiết bị**.
   - Tương thích ngược hoàn toàn với dữ liệu `activeSessionToken` cũ (không cần thay đổi schema DB) và tự động giải phóng đúng slot của thiết bị khi đăng xuất (`events.signOut`).
