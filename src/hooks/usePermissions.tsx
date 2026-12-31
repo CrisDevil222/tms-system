@@ -18,18 +18,21 @@ export interface Permission {
 interface PermissionContextType {
   permissions: Permission[];
   isLoading: boolean;
+  canAccessMonitor: boolean;
   can: (maChucNang: string, hanhDong: HanhDong) => boolean;
 }
 
 const PermissionContext = createContext<PermissionContextType>({
   permissions: [],
   isLoading: true,
+  canAccessMonitor: false,
   can: () => false
 });
 
 export const PermissionProvider = ({ children }: { children: ReactNode }) => {
   const { data: session, status, update } = useSession();
   const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [canAccessMonitor, setCanAccessMonitor] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const sessionUserId = session?.user?.id;
@@ -41,6 +44,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
     
     if (status === "unauthenticated" || !sessionUserId) {
       setPermissions([]);
+      setCanAccessMonitor(false);
       setIsLoading(false);
       return;
     }
@@ -51,12 +55,15 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
         if (res.ok) {
           const json = await res.json();
           setPermissions(json.data || []);
+          setCanAccessMonitor(Boolean(json.canAccessMonitor));
         } else {
           setPermissions([]);
+          setCanAccessMonitor(false);
         }
       } catch (err) {
         console.error("Failed to fetch permissions", err);
         setPermissions([]);
+        setCanAccessMonitor(false);
       } finally {
         setIsLoading(false);
       }
@@ -122,7 +129,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <PermissionContext.Provider value={{ permissions, isLoading, can }}>
+    <PermissionContext.Provider value={{ permissions, isLoading, canAccessMonitor, can }}>
       {children}
     </PermissionContext.Provider>
   );

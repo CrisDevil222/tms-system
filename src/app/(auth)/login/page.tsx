@@ -103,7 +103,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-[14.5px] text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-xl shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-[3px] focus:ring-[#c8102e]/15 focus:border-[#c8102e] transition"
-                placeholder="admin@hunglien.com.vn"
+                placeholder="Nhập email tài khoản..."
               />
             </div>
 

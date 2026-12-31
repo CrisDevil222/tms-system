@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Wrench, LogOut, LayoutDashboard, Package, FileText, Settings, Users, Truck, UserCircle, Car, Anchor, Map, Route, Box, Droplet, DollarSign, Coins, BoxSelect, Fuel, Droplets, ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Activity, X } from "lucide-react";
 import clsx from "clsx";
 import { usePermissions } from "@/hooks/usePermissions";
-import { isAccessMonitorAllowedClient } from "@/lib/accessMonitorShared";
 import { useDevice } from "@/hooks/useDevice";
 
 const MENU_DATA = [
@@ -85,7 +84,7 @@ const MENU_DATA = [
 export default function Sidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
-  const { can, isLoading } = usePermissions();
+  const { can, isLoading, canAccessMonitor } = usePermissions();
   const {
     isMobile,
     isSamsungS10Plus,
@@ -183,7 +182,7 @@ export default function Sidebar() {
 
   const visibleGroups = MENU_DATA.map((group) => {
     const filteredItems = group.items.filter((item: any) => {
-      if (item.requireMonitorAccess && !isAccessMonitorAllowedClient(session?.user?.email, (session?.user as any)?.vaiTro)) return false;
+      if (item.requireMonitorAccess && !canAccessMonitor) return false;
       if (item.maChucNang && !isLoading && !can(item.maChucNang, "xem")) return false;
       if (isSearching && !item.name.toLowerCase().includes(lowerSearch)) return false;
       return true;

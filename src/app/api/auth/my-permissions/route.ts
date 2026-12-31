@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
+import { isUserAllowedAccessMonitor } from "@/lib/accessMonitor";
 
 export async function GET() {
   try {
     const session = await auth();
     if (!session || !session.user || !session.user.id) {
-      return NextResponse.json({ data: [] });
+      return NextResponse.json({ data: [], canAccessMonitor: false });
     }
 
     const userId = parseInt(session.user.id as string);
     if (isNaN(userId)) {
-      return NextResponse.json({ data: [] });
+      return NextResponse.json({ data: [], canAccessMonitor: false });
     }
 
     const user = await prisma.user.findUnique({
@@ -20,8 +21,10 @@ export async function GET() {
     });
 
     if (!user || user.trangThai === "khoa") {
-      return NextResponse.json({ data: [] });
+      return NextResponse.json({ data: [], canAccessMonitor: false });
     }
+
+    const canAccessMonitor = isUserAllowedAccessMonitor(user);
 
     const vaiTro = user.vaiTroRef;
     const chucNangs = await prisma.chucNang.findMany({
@@ -40,7 +43,7 @@ export async function GET() {
         xuatDuLieu: true,
         toanQuyen: true,
       }));
-      return NextResponse.json({ data: allPerms });
+      return NextResponse.json({ data: allPerms, canAccessMonitor });
     }
 
     const [rolePerms, userPerms] = await Promise.all([
@@ -84,7 +87,7 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ data: perms });
+    return NextResponse.json({ data: perms, canAccessMonitor });
   } catch (error) {
     console.error("Error fetching permissions:", error);
     return NextResponse.json({ data: [] }, { status: 500 });

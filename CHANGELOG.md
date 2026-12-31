@@ -115,7 +115,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 - **Chuẩn hóa đuôi email mặc định `@hunglien.com.vn` cho toàn hệ thống**:
   - **Helper, Giao diện tạo/sửa tài khoản & API (`src/lib/emailDomain.ts`, `UserFormModal.tsx`, `POST /api/users`, `PATCH /api/users/[id]`)**: Khi tạo mới hoặc sửa tài khoản chỉ cần nhập phần tên phía trước, phần đuôi `@hunglien.com.vn` hiển thị cố định bên ngoài khung nhập; backend tự động chuẩn hóa, kiểm tra trùng lặp và bắt buộc tên miền `@hunglien.com.vn`.
   - **Cập nhật seed, script & trang Auth (`prisma/seed.ts`, `scripts/migrate-email-domain.ts`, `scripts/cleanup-non-admin-users.ts`, `scripts/update-admin-email.ts`, `login/page.tsx`, `quen-mat-khau/page.tsx`)**: Thêm lệnh `npm run migrate:email-domain` (`--dry-run` / `--confirm`) và đồng bộ `seed.ts` + placeholder trang Đăng nhập/Quên mật khẩu về `@hunglien.com.vn`.
-  - **Áp dụng cho toàn bộ tài khoản hiện tại trên Neon PostgreSQL**: Chuẩn hóa thành công **2/2 tài khoản** hiện có (`admin@vthl.com → admin@hunglien.com.vn`, `mrhung@vthl.com → mrhung@hunglien.com.vn`) và làm mới `activeSessionToken`.
+  - **Áp dụng cho toàn bộ tài khoản hiện tại trên Neon PostgreSQL**: Chuẩn hóa thành công **2/2 tài khoản** hiện có sang tên miền nội bộ và làm mới `activeSessionToken`.
 - **Bổ sung tính năng Phân quyền riêng theo từng tài khoản, tách biệt với phân quyền theo loại tài khoản (`VaiTro`)**:
   - **Cơ sở dữ liệu (`prisma/schema.prisma`, Neon PostgreSQL)**: Thêm bảng `PhanQuyenTaiKhoan` (`@@unique([userId, chucNangId])`, `onDelete: Cascade`) lưu các quyền ghi đè riêng của từng `User`, đã đồng bộ lên Neon qua `prisma db push`.
   - **Logic & API (`checkPermission.ts`, `/api/auth/my-permissions`, `/api/phan-quyen-tai-khoan`, `/api/phan-quyen`, `/api/users`)**:
@@ -138,7 +138,7 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 - **Dashboard Giám sát truy cập & IP (`non-priority`) (`prisma/schema.prisma`, `src/lib/accessMonitor*.ts`, `src/components/providers/AccessTracker.tsx`, `src/app/api/access-logs/*`, `src/app/(main)/giam-sat-truy-cap/page.tsx`, `src/auth.ts`, `Sidebar.tsx`)**:
   - Thêm bảng `AccessLog` (an toàn, chỉ bổ sung bảng & index mới — không ảnh hưởng bảng dữ liệu hiện có).
   - Ghi nhận nền không chặn (`requestIdleCallback` + `keepalive: true`, chống trùng lặp 5 giây/trang) cho cả lượt truy cập trang (`page_view`) và đăng nhập thành công (`login`) kèm địa chỉ IP thực (`x-forwarded-for` / `x-real-ip`), đường dẫn và thiết bị/trình duyệt.
-  - Phân quyền chặt chẽ ở cả UI Sidebar lẫn API (`/api/access-logs` trả `403` cho tài khoản không được phép): chỉ cho phép **Admin** và các tài khoản `admin@hunglien.com.vn`, `lienpham@hunglien.com.vn` (Phạm Thị Liên), `hungnguyenquang@hunglien.com.vn` (Nguyễn Quang Hùng).
+  - Phân quyền chặt chẽ ở cả UI Sidebar lẫn API (`/api/access-logs` trả `403` cho tài khoản không được phép): chỉ cho phép **Admin** và các tài khoản quản lý được cấu hình qua biến môi trường `ACCESS_MONITOR_EMAILS`.
   - Giao diện `/giam-sat-truy-cap` hiển thị 4 thẻ KPI, biểu đồ lượt truy cập/IP/đăng nhập theo ngày, bảng Top IP, Top tài khoản hoạt động, và nhật ký chi tiết có lọc/tìm kiếm/phân trang.
 - **Kiểm chứng**: Pass ESLint (`0` lỗi trên các file thay đổi) và `npm run build` (`84/84` trang).
 
