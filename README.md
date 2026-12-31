@@ -1,4 +1,4 @@
-# Hệ thống Quản Lý Vận Tải (TMS System) A
+# Hệ thống Quản Lý Vận Tải (TMS System)
 
 > 📋 **Nhật ký thay đổi (Changelog):** Xem toàn bộ lịch sử cập nhật chi tiết từ khi khởi tạo dự án tại **[CHANGELOG.md](./CHANGELOG.md)**  
 > 🌐 **Triển khai & Tên miền `hunglien.com.vn`:** Xem bản giải trình đầy đủ hoặc tài liệu tách riêng tại **[DEPLOY_DOMAIN.md](./DEPLOY_DOMAIN.md)**
