@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [31/12/2026] — Làm mới danh mục Cảng/Depot chuẩn hóa từ Excel
+- **Xóa toàn bộ dữ liệu danh sách Nhà thầu (DB Neon `NhaThau`)**:
+  - Xóa sạch toàn bộ **`246`** bản ghi trong bảng `NhaThau` trên Neon PostgreSQL (bảng độc lập, không có khóa ngoại ràng buộc) và đặt lại bộ đếm ID (`NhaThau_id_seq`) về `1`.
+  - Xác nhận `prisma/seed-data.json` không chứa khóa `nhaThau` và không có dữ liệu nhà thầu gắn cứng trong mã nguồn; giữ nguyên toàn bộ các bảng và lô hàng hiện có.
 - **Xóa toàn bộ dữ liệu trong mục Khách hàng (`prisma/seed-data.json`, DB Neon `KhachHang`)**:
   - Xóa sạch toàn bộ **`398`** bản ghi trong bảng `KhachHang` trên Neon PostgreSQL (xác nhận `0` bản ghi `CongNo` đang tham chiếu khóa ngoại) và đặt lại bộ đếm ID (`KhachHang_id_seq`) về `1`.
   - Làm rỗng mảng `khachHang` (**`395 → 0`** bản ghi) trong `prisma/seed-data.json`; giữ nguyên toàn bộ các bảng/danh mục khác và dữ liệu `LoHang` hiện có.
