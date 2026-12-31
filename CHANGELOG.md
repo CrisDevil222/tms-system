@@ -1,8 +1,14 @@
 # CHANGELOG — Lịch sử Phát triển Hệ thống TMS
 
-Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**30/12/2026**).
+Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải tiến giao diện và bản sửa lỗi từ khi khởi tạo dự án (**16/09/2026**) đến hiện tại (**31/12/2026**).
 
 ---
+
+## [31/12/2026] — Làm mới danh mục Cảng/Depot chuẩn hóa từ Excel
+- **Xóa toàn bộ dữ liệu cũ và nạp lại danh mục Cảng/Depot từ file Excel đã chuẩn hóa (`prisma/seed-data.json`, DB Neon `CangDepot`)**:
+  - Xóa `138` bản ghi cũ, đặt lại bộ đếm ID (`CangDepot_id_seq`) về `1`, và nạp **`132` bản ghi duy nhất** từ `134` dòng Excel (loại bỏ 2 dòng trùng lặp `JINGDONG` — `CFS` và `TASA DH` — `CFS`, chuyển giá trị địa chỉ `"-"`/trống về `null`): `Cảng nâng` (`14`), `Cảng hạ` (`13`), `Bãi nâng` (`36`), `Bãi hạ` (`33`), `CFS` (`36`).
+  - Bảo toàn liên kết cho toàn bộ `5` lô hàng (`LoHang`) đang tham chiếu tới `CangDepot` bằng cách ánh xạ lại `cangNangId`/`cangHaId` sang ID mới ngay trong cùng transaction.
+  - Đồng bộ lại khóa `cangDepot` trong `prisma/seed-data.json` khớp với dữ liệu Neon DB (giữ nguyên toàn bộ các bảng khác).
 
 ## [30/12/2026] — Quyền hạn đặc biệt giới hạn ngày xem Lô hàng (`D-10 → D+7`), Xuất Excel tài khoản, Chuẩn hóa `@hunglien.com.vn` & Phân quyền theo tài khoản
 - **Đối chiếu, bổ sung dữ liệu Cảng/Depot/CFS từ `danh_sách_cảng_nâng_hạ_1.xlsx` & dùng chung danh sách cho 2 menu Cảng nâng / Cảng hạ-CFS (`prisma/seed-data.json`, DB Neon `CangDepot`, `src/app/(main)/lo-hang/components/LoHangFormModal.tsx`)**:
