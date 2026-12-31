@@ -2,17 +2,19 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { isUserAllowedAccessMonitor } from "@/lib/accessMonitor";
+import { isUserAllowedOverview } from "@/lib/checkPermission";
+import { isSessionTokenValid } from "@/lib/sessionTokens";
 
 export async function GET() {
   try {
     const session = await auth();
     if (!session || !session.user || !session.user.id) {
-      return NextResponse.json({ data: [], canAccessMonitor: false });
+      return NextResponse.json({ data: [], canAccessMonitor: false, canAccessOverview: false });
     }
 
-    const userId = parseInt(session.user.id as string);
+    const userId = parseInt(session.user.id as string, 10);
     if (isNaN(userId)) {
-      return NextResponse.json({ data: [], canAccessMonitor: false });
+      return NextResponse.json({ data: [], canAccessMonitor: false, canAccessOverview: false });
     }
 
     const user = await prisma.user.findUnique({
@@ -21,10 +23,16 @@ export async function GET() {
     });
 
     if (!user || user.trangThai === "khoa") {
-      return NextResponse.json({ data: [], canAccessMonitor: false });
+      return NextResponse.json({ data: [], canAccessMonitor: false, canAccessOverview: false });
+    }
+
+    const tokenSession = (session.user as { sessionToken?: string }).sessionToken;
+    if (!isSessionTokenValid(user.activeSessionToken, tokenSession)) {
+      return NextResponse.json({ data: [], canAccessMonitor: false, canAccessOverview: false });
     }
 
     const canAccessMonitor = isUserAllowedAccessMonitor(user);
+    const canAccessOverview = isUserAllowedOverview(user);
 
     const vaiTro = user.vaiTroRef;
     const chucNangs = await prisma.chucNang.findMany({
@@ -43,7 +51,7 @@ export async function GET() {
         xuatDuLieu: true,
         toanQuyen: true,
       }));
-      return NextResponse.json({ data: allPerms, canAccessMonitor });
+      return NextResponse.json({ data: allPerms, canAccessMonitor, canAccessOverview });
     }
 
     const [rolePerms, userPerms] = await Promise.all([
@@ -87,10 +95,13 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ data: perms, canAccessMonitor });
+    return NextResponse.json({ data: perms, canAccessMonitor, canAccessOverview });
   } catch (error) {
     console.error("Error fetching permissions:", error);
-    return NextResponse.json({ data: [] }, { status: 500 });
+    return NextResponse.json(
+      { data: [], canAccessMonitor: false, canAccessOverview: false },
+      { status: 500 }
+    );
   }
 }
 

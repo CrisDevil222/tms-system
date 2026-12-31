@@ -5,6 +5,10 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [31/12/2026] — Làm mới danh mục Cảng/Depot chuẩn hóa từ Excel
+- **Giới hạn quyền truy cập danh mục Tổng quan chỉ cho Admin, Nguyễn Quang Hùng và Phạm Thị Liên (`src/lib/checkPermission.ts`, `src/app/(main)/page.tsx`, `src/app/(main)/components/OverviewDashboard.tsx`, `src/app/api/dashboard/summary/route.ts`, `src/app/api/auth/my-permissions/route.ts`, `src/app/api/auth/profile/route.ts`, `src/hooks/usePermissions.tsx`, `src/components/ui/Sidebar.tsx`, `src/components/ui/PageHeader.tsx`, `src/app/(main)/lo-hang/page.tsx`, `src/app/(main)/dieu-xe/page.tsx`, `src/components/cau-hinh/TabProfile.tsx`)**:
+  - Chỉ các tài khoản mang quyền `Admin`, `Nguyễn Quang Hùng` hoặc `Phạm Thị Liên` (hỗ trợ cấu hình bổ sung qua biến môi trường `OVERVIEW_ALLOWED_EMAILS`, chuẩn hóa Unicode tiếng Việt `NFC`) mới được phép thấy và truy cập trang **Tổng quan** (`/`).
+  - Tự động ẩn mục **Tổng quan** trên thanh menu (`Sidebar`) và liên kết breadcrumb (`PageHeader`, `lo-hang`, `dieu-xe`) đối với tài khoản không có quyền; chuyển hướng phía server từ `/` sang chức năng đầu tiên tài khoản được phép xem (mặc định `/cau-hinh` nếu chưa có quyền khác) và chặn `403` trên API `/api/dashboard/summary`.
+  - Siết chặt API `/api/auth/profile` (kiểm tra phiên hoạt động, không trả các trường mật khẩu và chặn người dùng tự đổi họ tên trùng với tài khoản quản trị được bảo vệ).
 - **Xóa toàn bộ dữ liệu danh sách Nhà thầu (DB Neon `NhaThau`)**:
   - Xóa sạch toàn bộ **`246`** bản ghi trong bảng `NhaThau` trên Neon PostgreSQL (bảng độc lập, không có khóa ngoại ràng buộc) và đặt lại bộ đếm ID (`NhaThau_id_seq`) về `1`.
   - Xác nhận `prisma/seed-data.json` không chứa khóa `nhaThau` và không có dữ liệu nhà thầu gắn cứng trong mã nguồn; giữ nguyên toàn bộ các bảng và lô hàng hiện có.

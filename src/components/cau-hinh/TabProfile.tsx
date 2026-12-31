@@ -23,7 +23,8 @@ export default function TabProfile() {
         alert("Cập nhật thông tin thành công!");
         await update(); // refresh session data
       } else {
-        alert("Có lỗi xảy ra khi cập nhật!");
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.error || "Có lỗi xảy ra khi cập nhật!");
       }
     } finally {
       setIsSaving(false);

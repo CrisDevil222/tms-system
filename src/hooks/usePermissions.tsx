@@ -19,6 +19,7 @@ interface PermissionContextType {
   permissions: Permission[];
   isLoading: boolean;
   canAccessMonitor: boolean;
+  canAccessOverview: boolean;
   can: (maChucNang: string, hanhDong: HanhDong) => boolean;
 }
 
@@ -26,6 +27,7 @@ const PermissionContext = createContext<PermissionContextType>({
   permissions: [],
   isLoading: true,
   canAccessMonitor: false,
+  canAccessOverview: false,
   can: () => false
 });
 
@@ -33,6 +35,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
   const { data: session, status, update } = useSession();
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [canAccessMonitor, setCanAccessMonitor] = useState(false);
+  const [canAccessOverview, setCanAccessOverview] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const sessionUserId = session?.user?.id;
@@ -45,6 +48,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
     if (status === "unauthenticated" || !sessionUserId) {
       setPermissions([]);
       setCanAccessMonitor(false);
+      setCanAccessOverview(false);
       setIsLoading(false);
       return;
     }
@@ -56,21 +60,24 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
           const json = await res.json();
           setPermissions(json.data || []);
           setCanAccessMonitor(Boolean(json.canAccessMonitor));
+          setCanAccessOverview(Boolean(json.canAccessOverview));
         } else {
           setPermissions([]);
           setCanAccessMonitor(false);
+          setCanAccessOverview(false);
         }
       } catch (err) {
         console.error("Failed to fetch permissions", err);
         setPermissions([]);
         setCanAccessMonitor(false);
+        setCanAccessOverview(false);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchPermissions();
-  }, [status, sessionUserId]);
+  }, [status, sessionUserId, sessionUserEmail, sessionUserName]);
 
   const kickedRef = useRef(false);
   const lastSyncKeyRef = useRef<string | null>(null);
@@ -129,7 +136,7 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <PermissionContext.Provider value={{ permissions, isLoading, canAccessMonitor, can }}>
+    <PermissionContext.Provider value={{ permissions, isLoading, canAccessMonitor, canAccessOverview, can }}>
       {children}
     </PermissionContext.Provider>
   );

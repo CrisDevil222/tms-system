@@ -9,7 +9,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useDevice } from "@/hooks/useDevice";
 
 const MENU_DATA = [
-  { items: [{ name: "Tổng quan", href: "/", icon: LayoutDashboard }] },
+  { items: [{ name: "Tổng quan", href: "/", icon: LayoutDashboard, requireOverviewAccess: true }] },
   {
     groupName: "Điều hành",
     icon: Route,
@@ -84,7 +84,7 @@ const MENU_DATA = [
 export default function Sidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
-  const { can, isLoading, canAccessMonitor } = usePermissions();
+  const { can, isLoading, canAccessMonitor, canAccessOverview } = usePermissions();
   const {
     isMobile,
     isSamsungS10Plus,
@@ -182,6 +182,7 @@ export default function Sidebar() {
 
   const visibleGroups = MENU_DATA.map((group) => {
     const filteredItems = group.items.filter((item: any) => {
+      if (item.requireOverviewAccess && !canAccessOverview) return false;
       if (item.requireMonitorAccess && !canAccessMonitor) return false;
       if (item.maChucNang && !isLoading && !can(item.maChucNang, "xem")) return false;
       if (isSearching && !item.name.toLowerCase().includes(lowerSearch)) return false;

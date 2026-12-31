@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
+import { canCurrentUserAccessOverview } from "@/lib/checkPermission";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user) {
       return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
+    const allowed = await canCurrentUserAccessOverview();
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Bạn không có quyền truy cập danh mục Tổng quan." },
+        { status: 403 }
+      );
     }
     const searchParams = req.nextUrl.searchParams;
     const yearParam = searchParams.get("year");

@@ -24,7 +24,7 @@ function getLocalYMD(offsetDays = 0): string {
 }
 
 export default function LoHangPage() { 
-  const { can, isLoading: permLoading } = usePermissions();
+  const { can, isLoading: permLoading, canAccessOverview } = usePermissions();
   const canAdd = !permLoading && can("lo_hang", "them");
   const canEdit = !permLoading && can("lo_hang", "sua");
   const canDelete = !permLoading && can("lo_hang", "xoa");
@@ -414,8 +414,12 @@ export default function LoHangPage() {
         <div className="flex items-center gap-3 min-w-0">
           <h1 className="text-sm font-bold text-gray-800 tracking-tight uppercase leading-none truncate">Danh sách lô hàng</h1>
           <nav className="hidden sm:flex items-center text-[11px] text-gray-400 uppercase">
-            <Link href="/" className="hover:text-blue-600 hover:underline">Trang chủ</Link>
-            <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
+            {canAccessOverview && (
+              <>
+                <Link href="/" className="hover:text-blue-600 hover:underline">Trang chủ</Link>
+                <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
+              </>
+            )}
             <Link href="/lo-hang" className="hover:text-blue-600 hover:underline">Điều hành</Link>
             <ChevronRight className="w-3 h-3 mx-1 text-gray-300" />
             <span className="text-gray-600 font-medium">Lô hàng</span>
