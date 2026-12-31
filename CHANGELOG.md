@@ -5,7 +5,6 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [31/12/2026] — Làm mới danh mục Cảng/Depot chuẩn hóa từ Excel
-- **Ẩn mật khẩu cứng khỏi repo công khai (`prisma/seed.ts`)**: Loại bỏ mật khẩu mặc định gắn cứng (`"Admin@123"`), chuyển sang đọc từ biến môi trường `SEED_ADMIN_PASSWORD` để an toàn khi repo ở chế độ `Public`.
 - **Xóa toàn bộ dữ liệu danh sách Nhà thầu (DB Neon `NhaThau`)**:
   - Xóa sạch toàn bộ **`246`** bản ghi trong bảng `NhaThau` trên Neon PostgreSQL (bảng độc lập, không có khóa ngoại ràng buộc) và đặt lại bộ đếm ID (`NhaThau_id_seq`) về `1`.
   - Xác nhận `prisma/seed-data.json` không chứa khóa `nhaThau` và không có dữ liệu nhà thầu gắn cứng trong mã nguồn; giữ nguyên toàn bộ các bảng và lô hàng hiện có.
