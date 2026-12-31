@@ -19,7 +19,13 @@ async function main() {
   }
   console.log("Đã tạo Vai trò");
 
-  const adminPassword = await bcrypt.hash("Admin@123", 10);
+  const rawAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!rawAdminPassword) {
+    throw new Error(
+      "Thiếu biến môi trường SEED_ADMIN_PASSWORD. Hãy đặt SEED_ADMIN_PASSWORD trong .env trước khi chạy seed (không lưu mật khẩu cứng trong repo)."
+    );
+  }
+  const adminPassword = await bcrypt.hash(rawAdminPassword, 10);
   const existingAdminHungLien = await prisma.user.findUnique({ where: { email: "admin@hunglien.com.vn" } });
   const existingAdminLegacy = !existingAdminHungLien
     ? await prisma.user.findFirst({
