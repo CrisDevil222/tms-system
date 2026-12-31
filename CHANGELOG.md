@@ -5,6 +5,9 @@ Tài liệu này ghi lại toàn bộ các thay đổi, tính năng mới, cải
 ---
 
 ## [31/12/2026] — Làm mới danh mục Cảng/Depot chuẩn hóa từ Excel
+- **Xóa toàn bộ dữ liệu trong mục Khách hàng (`prisma/seed-data.json`, DB Neon `KhachHang`)**:
+  - Xóa sạch toàn bộ **`398`** bản ghi trong bảng `KhachHang` trên Neon PostgreSQL (xác nhận `0` bản ghi `CongNo` đang tham chiếu khóa ngoại) và đặt lại bộ đếm ID (`KhachHang_id_seq`) về `1`.
+  - Làm rỗng mảng `khachHang` (**`395 → 0`** bản ghi) trong `prisma/seed-data.json`; giữ nguyên toàn bộ các bảng/danh mục khác và dữ liệu `LoHang` hiện có.
 - **Xóa toàn bộ dữ liệu cũ và nạp lại danh mục Cảng/Depot từ file Excel đã chuẩn hóa (`prisma/seed-data.json`, DB Neon `CangDepot`)**:
   - Xóa `138` bản ghi cũ, đặt lại bộ đếm ID (`CangDepot_id_seq`) về `1`, và nạp **`132` bản ghi duy nhất** từ `134` dòng Excel (loại bỏ 2 dòng trùng lặp `JINGDONG` — `CFS` và `TASA DH` — `CFS`, chuyển giá trị địa chỉ `"-"`/trống về `null`): `Cảng nâng` (`14`), `Cảng hạ` (`13`), `Bãi nâng` (`36`), `Bãi hạ` (`33`), `CFS` (`36`).
   - Bảo toàn liên kết cho toàn bộ `5` lô hàng (`LoHang`) đang tham chiếu tới `CangDepot` bằng cách ánh xạ lại `cangNangId`/`cangHaId` sang ID mới ngay trong cùng transaction.
